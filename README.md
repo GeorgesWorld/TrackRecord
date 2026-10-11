@@ -22,6 +22,7 @@ CrateMaster/ListenList is a album focussed music player client that displays you
 - Integration with local music library, ListenBrainz/Last.FM, Navidrome and Lidarr for requesting
 - Vinyl Collection Manager and Discogs integration
 ## Potential Features
+- Links to Spotify/Apple for use without local MP3s
 - Genre map (like obsidian)
 - Shuffle algorithms based on mood
 
