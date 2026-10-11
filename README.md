@@ -1,6 +1,8 @@
 # CrateMaster/ListenList
 A selfhosted Letterboxd/Goodreads for music with clean visuals-first UI. (Disclaimer: Vibecoded 🤖)
 
+CrateMaster/ListenList is a album focussed music player client that displays your digital and physical music collections as a dynamic interactive 'wall' that can be made into desktop wallpapers and even posters. Organise, sort and rate your collection much like you would books and films on GoodReads or Letterboxd. The app is designed as a complimentary visual aid to your usual music service.
+
 
 ## Planned Features 
 
@@ -19,6 +21,9 @@ A selfhosted Letterboxd/Goodreads for music with clean visuals-first UI. (Discla
   - New release alerts from followed artists
 - Integration with local music library, Navidrome and Lidarr for requesting
 - Vinyl Collection Manager and Discogs integration
+## Potential Features
+- Genre map (like obsidian)
+- Shuffle algorithms based on mood
 
 
 ## Docker Install
