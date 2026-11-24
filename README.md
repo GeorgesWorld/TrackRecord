@@ -15,6 +15,7 @@ CrateMaster/ListenList is a album focussed music player client that displays you
   - Mobile UI
   - Tablet UI for standalone streamers
   - Crate view for browsing Alphabetically/Artist/Genre
+  - Similar to: https://listenbrainz.org/explore/art-creator
 - Music Release Tracking and Rating
   - Listen List
   - Desert Island Disks and Favourite Tracks
