@@ -9,6 +9,7 @@ CrateMaster/ListenList is a album focussed music player client that displays you
 - Album Wall - Interactive album cover grid 
   - Albums flip periodically to slowly change
   - Can be sorted and filtered
+  -   rating, scrobble frequency, date range etc.
   - Hover over albums to hear preview
   - Click on albums to see info and play tracks
   - Live wallpaper for Linux & Windows
