@@ -19,7 +19,7 @@ CrateMaster/ListenList is a album focussed music player client that displays you
   - Listen List
   - Desert Island Disks and Favourite Tracks
   - New release alerts from followed artists
-- Integration with local music library, ListenBrainz/Last.FM, Navidrome and Lidarr for requesting
+- Integration with local music library, ListenBrainz/Last.FM, Navidrome and Lidarr for requesting new files as well as youtube/soundcloud for previewing albums that are not in library
 - Vinyl Collection Manager and Discogs integration
 ## Potential Features
 - Links to Spotify/Apple for use without local MP3s
