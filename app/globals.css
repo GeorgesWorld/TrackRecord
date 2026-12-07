@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0a0a0c;
+  --color-surface: #131317;
+  --color-surface-raised: #1a1a20;
+  --color-line: #26262e;
+  --color-muted: #8c8c99;
+  --color-cream: #f3efe6;
+  --color-accent: #f0a33c;
+  --color-accent-soft: #2a2013;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+    "Times New Roman", serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background-color: var(--color-ink);
+}
+
+body {
+  background-color: var(--color-ink);
+  color: var(--color-cream);
+  background-image:
+    radial-gradient(60rem 40rem at 85% -10%, rgb(240 163 60 / 0.07), transparent),
+    radial-gradient(50rem 30rem at 5% 110%, rgb(255 255 255 / 0.03), transparent);
+  background-repeat: no-repeat;
+  min-height: 100dvh;
+}
+
+::selection {
+  background-color: var(--color-accent);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

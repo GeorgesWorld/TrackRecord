@@ -21,12 +21,50 @@ CrateMaster/ListenList is a album focussed music player client that displays you
   - Listen List
   - Desert Island Disks and Favourite Tracks
   - New release alerts from followed artists
+  - ListenBrainz Integration for rating prompt
 - Integration with local music library, ListenBrainz/Last.FM, Navidrome and Lidarr for requesting new files as well as youtube/soundcloud for previewing albums that are not in library
 - Vinyl Collection Manager and Discogs integration
 ## Potential Features
 - Links to Spotify/Apple for use without local MP3s
-- Genre map (like obsidian)
+- Genre map (like obsidian graph view)
 - Shuffle algorithms based on mood
 
 
 ## Docker Install
+
+Requires Docker with Compose v2.
+
+```bash
+cp .env.example .env
+# set SESSION_SECRET, APP_EMAIL and (later) APP_PASSWORD_HASH
+docker compose up -d --build
+```
+
+The app runs at <http://localhost:3000>. The database lives in the `db_data` volume and migrations are applied by the `migrate` service before the app starts.
+
+Check it is alive at <http://localhost:3000/api/health>.
+
+## Local Development
+
+Requires Node 22+ and Postgres 16 (the compose `db` service is fine).
+
+```bash
+npm install
+cp .env.example .env
+npm run db:migrate
+npm run dev
+```
+
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Next.js dev server |
+| `npm run build` | production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript check |
+| `npm run db:generate` | generate a migration from schema changes |
+| `npm run db:migrate` | apply pending migrations |
+| `npm run db:studio` | Drizzle Studio |
+
+## Status
+
+Milestone 1 (foundation): Next.js scaffold, dark art-first theme, full database schema, Docker Compose and health check.

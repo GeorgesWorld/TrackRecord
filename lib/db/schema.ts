@@ -1,0 +1,131 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const albums = pgTable(
+  "albums",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // MusicBrainz release-group id: pressings collapse into one album.
+    mbid: text("mbid").notNull().unique(),
+    title: text("title").notNull(),
+    artist: text("artist").notNull(),
+    artistMbid: text("artist_mbid"),
+    year: integer("year"),
+    primaryType: text("primary_type"),
+    // Manual by default; optional MusicBrainz auto-fill.
+    genres: text("genres")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    coverUrl: text("cover_url"),
+    // null until the user explicitly fetches the tracklist.
+    tracklist: jsonb("tracklist"),
+    tracklistFetchedAt: timestamp("tracklist_fetched_at", {
+      withTimezone: true,
+    }),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("albums_artist_idx").on(table.artist)],
+);
+
+export const entries = pgTable(
+  "entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => albums.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("want"),
+    // 0.5–5.0 half stars, 6.0 heart, 7.0 desert island.
+    rating: numeric("rating", { precision: 2, scale: 1 }),
+    review: text("review"),
+    listenedOn: date("listened_on"),
+    // Up to 3 entries of { title: string, position: number | null }.
+    favouriteTracks: jsonb("favourite_tracks")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("entries_user_album_unique").on(table.userId, table.albumId),
+    index("entries_user_idx").on(table.userId),
+    check(
+      "entries_status_check",
+      sql`${table.status} in ('want', 'listened')`,
+    ),
+    check(
+      "entries_rating_check",
+      sql`${table.rating} is null or ${table.rating} in (0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0)`,
+    ),
+    check(
+      "entries_favourite_tracks_check",
+      sql`jsonb_array_length(${table.favouriteTracks}) <= 3`,
+    ),
+  ],
+);
+
+export const tags = pgTable(
+  "tags",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+  },
+  (table) => [uniqueIndex("tags_user_name_unique").on(table.userId, table.name)],
+);
+
+export const entryTags = pgTable(
+  "entry_tags",
+  {
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => entries.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.entryId, table.tagId] }),
+    index("entry_tags_tag_idx").on(table.tagId),
+  ],
+);
+
+export type User = typeof users.$inferSelect;
+export type Album = typeof albums.$inferSelect;
+export type Entry = typeof entries.$inferSelect;
+export type Tag = typeof tags.$inferSelect;
