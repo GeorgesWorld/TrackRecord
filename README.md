@@ -67,4 +67,5 @@ npm run dev
 
 ## Status
 
-Milestone 1 (foundation): Next.js scaffold, dark art-first theme, full database schema, Docker Compose and health check.
+- **Milestone 1 (foundation):** Next.js scaffold, dark art-first theme, full database schema, Docker Compose and health check.
+- **Milestone 2 (metadata):** MusicBrainz search with a 1 req/sec queue and retries, `/api/search`, on-demand album caching via `/api/albums`, cover art with an initials fallback, and the `/search` page.

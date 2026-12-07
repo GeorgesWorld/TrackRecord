@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
+
+import { AlbumCover } from "@/components/album-cover";
+import type { AlbumSearchResult } from "@/lib/musicbrainz/types";
+
+type SearchState = {
+  status: "idle" | "loading" | "success" | "error";
+  results: AlbumSearchResult[];
+  error?: string;
+};
+
+const initialState: SearchState = { status: "idle", results: [] };
+
+export default function SearchClient() {
+  const inputId = useId();
+  const [query, setQuery] = useState("");
+  const [state, setState] = useState<SearchState>(initialState);
+
+  const isIdle = query.trim().length < 2;
+
+  useEffect(() => {
+    const trimmed = query.trim();
+
+    if (trimmed.length < 2) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setState((previous) => ({ ...previous, status: "loading" }));
+
+      try {
+        const response = await fetch(
+          `/api/search?q=${encodeURIComponent(trimmed)}`,
+          { signal: controller.signal },
+        );
+
+        if (!response.ok) {
+          throw new Error(`Search failed with ${response.status}`);
+        }
+
+        const data = (await response.json()) as {
+          results: AlbumSearchResult[];
+        };
+        setState({ status: "success", results: data.results });
+      } catch {
+        if (controller.signal.aborted) return;
+        setState({
+          status: "error",
+          results: [],
+          error: "Could not reach MusicBrainz. Try again in a moment.",
+        });
+      }
+    }, 350);
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  return (
+    <div className="mt-8">
+      <label
+        htmlFor={inputId}
+        className="mb-2 block text-xs font-medium tracking-[0.16em] text-muted uppercase"
+      >
+        Album or artist
+      </label>
+      <div className="relative">
+        <input
+          id={inputId}
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="e.g. Random Access Memories"
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 pr-12 text-base text-cream placeholder:text-muted/60 focus:border-accent/60 focus:ring-2 focus:ring-accent/20 focus:outline-none"
+        />
+        {state.status === "loading" ? (
+          <span
+            aria-hidden
+            className="absolute top-1/2 right-4 size-4 -translate-y-1/2 animate-spin rounded-full border-2 border-accent/30 border-t-accent"
+          />
+        ) : null}
+      </div>
+
+      <div aria-live="polite" className="mt-6">
+        {isIdle ? (
+          <p className="text-sm text-muted">
+            Type at least two characters to search. Pressing enter is not
+            required.
+          </p>
+        ) : null}
+
+        {!isIdle && state.status === "error" ? (
+          <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            {state.error}
+          </p>
+        ) : null}
+
+        {!isIdle && state.status === "success" && state.results.length === 0 ? (
+          <p className="text-sm text-muted">
+            No matches for “{query.trim()}”. Try the artist name as well.
+          </p>
+        ) : null}
+
+        {!isIdle && state.status === "success" && state.results.length > 0 ? (
+          <>
+            <p className="mb-3 text-xs tracking-[0.16em] text-muted uppercase">
+              {state.results.length} result
+              {state.results.length === 1 ? "" : "s"}
+            </p>
+            <ul className="space-y-2">
+              {state.results.map((result) => (
+                <li
+                  key={result.mbid}
+                  className="flex items-center gap-4 rounded-xl border border-line bg-surface/60 p-3 transition-colors hover:border-line/80 hover:bg-surface-raised/60"
+                >
+                  <AlbumCover
+                    src={result.coverUrl}
+                    alt={`${result.title} cover`}
+                    title={result.title}
+                    className="size-16 shrink-0 rounded-lg border border-white/5"
+                  />
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-cream">
+                      {result.title}
+                    </p>
+                    <p className="truncate text-sm text-muted">
+                      {result.artist || "Unknown artist"}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted/80">
+                      {[result.year ?? "Year unknown", result.primaryType]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <a
+                      href={`https://musicbrainz.org/release-group/${result.mbid}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="hidden rounded-md border border-line px-2.5 py-1.5 text-xs text-muted transition-colors hover:text-cream sm:inline-block"
+                    >
+                      MusicBrainz ↗
+                    </a>
+                    <span
+                      aria-disabled
+                      title="Logging arrives in the next milestone"
+                      className="cursor-not-allowed rounded-md bg-accent/15 px-3 py-1.5 text-xs font-medium text-accent/70"
+                    >
+                      Log
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}

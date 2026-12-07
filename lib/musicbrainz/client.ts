@@ -1,0 +1,241 @@
+import type {
+  AlbumSearchResult,
+  ReleaseGroupDetails,
+  Track,
+} from "./types";
+
+const MB_BASE = "https://musicbrainz.org/ws/2";
+const USER_AGENT =
+  "CrateMaster/0.1 (https://github.com/GeorgesWorld/CrateMaster)";
+
+/** MusicBrainz asks for no more than one request per second. */
+const MIN_INTERVAL_MS = 1000;
+const MAX_ATTEMPTS = 4;
+const SEARCH_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 100;
+
+type RawArtistCredit = {
+  name: string;
+  joinphrase?: string;
+  artist?: { id?: string; name?: string };
+};
+
+type RawReleaseGroup = {
+  id: string;
+  title: string;
+  score?: number;
+  "first-release-date"?: string;
+  "primary-type"?: string;
+  "artist-credit"?: RawArtistCredit[];
+  genres?: { name: string }[];
+  releases?: { id: string; status?: string; date?: string }[];
+};
+
+type RawTrack = {
+  position?: number;
+  number?: string;
+  title: string;
+  length?: number | null;
+  recording?: { id?: string };
+};
+
+type RawMedium = { position?: number; tracks?: RawTrack[] };
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Serialises every MusicBrainz request through a single queue so that we
+ * never exceed the 1 request/second guideline, even across concurrent
+ * searches. Retries are spaced separately.
+ */
+let queue: Promise<unknown> = Promise.resolve();
+let lastRequestAt = 0;
+
+function throttledFetch(url: string): Promise<Response> {
+  const run = async (): Promise<Response> => {
+    const wait = lastRequestAt + MIN_INTERVAL_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastRequestAt = Date.now();
+    return fetch(url, {
+      headers: {
+        "User-Agent": USER_AGENT,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+  };
+
+  const result = queue.then(run, run);
+  queue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
+async function mbGet<T>(path: string): Promise<T> {
+  let lastError: Error | undefined;
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const response = await throttledFetch(`${MB_BASE}${path}`);
+
+    if (response.ok) {
+      return (await response.json()) as T;
+    }
+
+    if (response.status === 429 || response.status === 503) {
+      lastError = new Error(
+        `MusicBrainz temporarily unavailable (${response.status})`,
+      );
+      if (attempt < MAX_ATTEMPTS) {
+        await sleep(1000 * 2 ** (attempt - 1));
+      }
+      continue;
+    }
+
+    throw new Error(`MusicBrainz request failed (${response.status})`);
+  }
+
+  throw lastError ?? new Error("MusicBrainz request failed");
+}
+
+function sanitizeQuery(value: string): string {
+  // Strip Lucene operators so user input cannot change the query semantics.
+  return value
+    .replace(/[^\p{L}\p{N}\s'’.,]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function joinArtistCredits(credits?: RawArtistCredit[]): string {
+  if (!credits?.length) return "";
+  return credits
+    .map((credit) => `${credit.name}${credit.joinphrase ?? ""}`)
+    .join("");
+}
+
+function yearFromDate(date?: string): number | null {
+  const year = date?.slice(0, 4);
+  return year && /^\d{4}$/.test(year) ? Number(year) : null;
+}
+
+export function coverArtUrl(mbid: string): string {
+  return `https://coverartarchive.org/release-group/${mbid}/front-250`;
+}
+
+const searchCache = new Map<
+  string,
+  { expiresAt: number; results: AlbumSearchResult[] }
+>();
+
+function mapSearchResult(group: RawReleaseGroup): AlbumSearchResult {
+  return {
+    mbid: group.id,
+    title: group.title,
+    artist: joinArtistCredits(group["artist-credit"]),
+    artistMbid: group["artist-credit"]?.[0]?.artist?.id ?? null,
+    year: yearFromDate(group["first-release-date"]),
+    primaryType: group["primary-type"] ?? null,
+    coverUrl: coverArtUrl(group.id),
+    score: group.score ?? 0,
+  };
+}
+
+export async function searchReleaseGroups(
+  query: string,
+  limit = 25,
+): Promise<AlbumSearchResult[]> {
+  const sanitized = sanitizeQuery(query);
+  if (!sanitized) return [];
+
+  const cacheKey = `${sanitized.toLowerCase()}|${limit}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.results;
+  }
+
+  const params = new URLSearchParams({
+    query: sanitized,
+    fmt: "json",
+    limit: String(limit),
+  });
+  const data = await mbGet<{ "release-groups"?: RawReleaseGroup[] }>(
+    `/release-group/?${params.toString()}`,
+  );
+
+  const results = (data["release-groups"] ?? []).map(mapSearchResult);
+
+  if (searchCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = searchCache.keys().next().value;
+    if (oldestKey) searchCache.delete(oldestKey);
+  }
+  searchCache.set(cacheKey, {
+    expiresAt: Date.now() + SEARCH_TTL_MS,
+    results,
+  });
+
+  return results;
+}
+
+export async function getReleaseGroup(
+  mbid: string,
+): Promise<ReleaseGroupDetails> {
+  const params = new URLSearchParams({
+    inc: "artist-credits+genres",
+    fmt: "json",
+  });
+  const data = await mbGet<RawReleaseGroup>(
+    `/release-group/${mbid}?${params.toString()}`,
+  );
+
+  const genres = Array.from(
+    new Set(
+      (data.genres ?? [])
+        .map((genre) => genre.name.trim())
+        .filter(Boolean),
+    ),
+  );
+
+  return {
+    mbid: data.id,
+    title: data.title,
+    artist: joinArtistCredits(data["artist-credit"]),
+    artistMbid: data["artist-credit"]?.[0]?.artist?.id ?? null,
+    year: yearFromDate(data["first-release-date"]),
+    primaryType: data["primary-type"] ?? null,
+    genres,
+  };
+}
+
+/**
+ * Resolves a representative official release for the release group and
+ * returns its tracklist. Fetched only on demand and cached by the caller.
+ */
+export async function getReleaseGroupTracklist(mbid: string): Promise<Track[]> {
+  const group = await mbGet<RawReleaseGroup>(
+    `/release-group/${mbid}?inc=releases&fmt=json`,
+  );
+
+  const releases = group.releases ?? [];
+  const official = releases.filter((release) => release.status === "Official");
+  const candidates = (official.length ? official : releases).slice().sort((a, b) =>
+    (a.date ?? "9999").localeCompare(b.date ?? "9999"),
+  );
+
+  const release = candidates[0];
+  if (!release) return [];
+
+  const releaseData = await mbGet<{ media?: RawMedium[] }>(
+    `/release/${release.id}?inc=recordings&fmt=json`,
+  );
+
+  return (releaseData.media ?? []).flatMap((medium) =>
+    (medium.tracks ?? []).map((track, index) => ({
+      position: track.position ?? index + 1,
+      title: track.title,
+      length: track.length ?? null,
+      recordingMbid: track.recording?.id ?? null,
+    })),
+  );
+}

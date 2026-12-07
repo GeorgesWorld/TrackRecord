@@ -1,0 +1,27 @@
+export type AlbumSearchResult = {
+  mbid: string;
+  title: string;
+  artist: string;
+  artistMbid: string | null;
+  year: number | null;
+  primaryType: string | null;
+  coverUrl: string;
+  score: number;
+};
+
+export type ReleaseGroupDetails = {
+  mbid: string;
+  title: string;
+  artist: string;
+  artistMbid: string | null;
+  year: number | null;
+  primaryType: string | null;
+  genres: string[];
+};
+
+export type Track = {
+  position: number;
+  title: string;
+  length: number | null;
+  recordingMbid: string | null;
+};

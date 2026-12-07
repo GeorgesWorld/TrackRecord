@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const placeholderTiles = [
   "from-amber-500/25 to-rose-900/20",
   "from-sky-500/20 to-indigo-900/20",
@@ -24,9 +26,17 @@ export default function Home() {
             CrateMaster
           </span>
         </div>
-        <span className="text-xs tracking-[0.18em] text-muted uppercase">
-          Foundation · v0.1
-        </span>
+        <nav className="flex items-center gap-5">
+          <Link
+            href="/search"
+            className="text-xs font-medium tracking-[0.16em] text-cream uppercase underline-offset-4 transition-colors hover:text-accent hover:underline"
+          >
+            Search
+          </Link>
+          <span className="hidden text-xs tracking-[0.18em] text-muted uppercase sm:inline">
+            v0.1
+          </span>
+        </nav>
       </header>
 
       <main className="flex flex-1 flex-col gap-20 pb-24">
@@ -97,16 +107,15 @@ export default function Home() {
               <div className="mx-4 max-w-sm rounded-xl border border-line bg-ink/90 p-6 text-center shadow-2xl">
                 <p className="font-display text-2xl">Nothing on the wall yet</p>
                 <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Album search and logging arrive in the next milestone. This
-                  build is the foundation: database schema, Docker setup and
-                  theme.
+                  Album search is live. Logging, ratings and your wall arrive in
+                  the next milestone.
                 </p>
-                <span
-                  aria-disabled
-                  className="mt-5 inline-block cursor-not-allowed rounded-md bg-accent/15 px-4 py-2 text-sm font-medium text-accent/70"
+                <Link
+                  href="/search"
+                  className="mt-5 inline-block rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90"
                 >
-                  Search albums — coming soon
-                </span>
+                  Search albums
+                </Link>
               </div>
             </div>
           </div>
