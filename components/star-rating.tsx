@@ -1,0 +1,124 @@
+"use client";
+
+type StarRatingProps = {
+  value: string;
+  onChange: (value: string) => void;
+  islandDisabled?: boolean;
+};
+
+function StarIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      fill="currentColor"
+      className={className}
+    >
+      <path d="M12 2.6l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.16l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93L12 2.6z" />
+    </svg>
+  );
+}
+
+export function StarRating({
+  value,
+  onChange,
+  islandDisabled = false,
+}: StarRatingProps) {
+  const numeric = Number(value);
+  const starValue =
+    Number.isFinite(numeric) && numeric > 0 && numeric <= 5 ? numeric : 0;
+  const units = Math.round(starValue * 2);
+
+  const isHeart = value === "6" || value === "6.0";
+  const isIsland = value === "7" || value === "7.0";
+
+  const label = isIsland
+    ? "Desert island disc"
+    : isHeart
+      ? "Heart"
+      : starValue > 0
+        ? `${starValue} star${starValue === 1 ? "" : "s"}`
+        : "Not rated";
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-0.5" role="group" aria-label="Star rating">
+          {[0, 1, 2, 3, 4].map((star) => {
+            const fill = Math.max(0, Math.min(2, units - star * 2)) / 2;
+
+            return (
+              <div key={star} className="relative">
+                <StarIcon className="size-7 text-line" />
+                <div
+                  className="absolute inset-0 overflow-hidden"
+                  style={{ width: `${fill * 100}%` }}
+                >
+                  <StarIcon className="size-7 text-accent" />
+                </div>
+                <button
+                  type="button"
+                  aria-label={`${star + 0.5} stars`}
+                  onClick={() => onChange(String((star * 2 + 1) / 2))}
+                  className="absolute inset-y-0 left-0 w-1/2 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-accent"
+                />
+                <button
+                  type="button"
+                  aria-label={`${star + 1} stars`}
+                  onClick={() => onChange(String(star + 1))}
+                  className="absolute inset-y-0 right-0 w-1/2 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-accent"
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onChange(isHeart ? "" : "6")}
+          aria-pressed={isHeart}
+          className={`rounded-md border px-2.5 py-1.5 text-sm transition-colors ${
+            isHeart
+              ? "border-rose-400/50 bg-rose-400/10 text-rose-300"
+              : "border-line text-muted hover:text-cream"
+          }`}
+        >
+          ♥
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onChange(isIsland ? "" : "7")}
+          disabled={islandDisabled && !isIsland}
+          title={
+            islandDisabled && !isIsland
+              ? "You already have 5 desert island discs"
+              : "Desert island disc"
+          }
+          aria-pressed={isIsland}
+          className={`rounded-md border px-2.5 py-1.5 text-sm transition-colors ${
+            isIsland
+              ? "border-accent/50 bg-accent/10 text-accent"
+              : islandDisabled
+                ? "cursor-not-allowed border-line/60 text-muted/40"
+                : "border-line text-muted hover:text-cream"
+          }`}
+        >
+          🏝
+        </button>
+
+        {value ? (
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            className="text-xs text-muted underline-offset-4 hover:text-cream hover:underline"
+          >
+            Clear
+          </button>
+        ) : null}
+      </div>
+
+      <p className="mt-2 text-xs text-muted">{label}</p>
+    </div>
+  );
+}

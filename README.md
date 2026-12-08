@@ -69,3 +69,4 @@ npm run dev
 
 - **Milestone 1 (foundation):** Next.js scaffold, dark art-first theme, full database schema, Docker Compose and health check.
 - **Milestone 2 (metadata):** MusicBrainz search with a 1 req/sec queue and retries, `/api/search`, on-demand album caching via `/api/albums`, cover art with an initials fallback, and the `/search` page.
+- **Milestone 3 (entries):** album pages, log/edit/delete entries, half-star ratings plus heart and desert island tiers, review, listened date, up to three favourite tracks, tags, and a separate record-collection tracker (`Vested vinyl` / `Disk desired`).

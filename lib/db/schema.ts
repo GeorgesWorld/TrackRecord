@@ -97,6 +97,44 @@ export const entries = pgTable(
   ],
 );
 
+/**
+ * Physical/digital collection membership, independent of whether the album
+ * has been listened to or rated. One status per album for now:
+ *   owned  = displayed as "Vested vinyl"
+ *   wanted = displayed as "Disk desired"
+ */
+export const collectionItems = pgTable(
+  "collection_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => albums.id, { onDelete: "cascade" }),
+    status: text("status").notNull(),
+    format: text("format").notNull().default("vinyl"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("collection_items_user_album_unique").on(
+      table.userId,
+      table.albumId,
+    ),
+    index("collection_items_user_idx").on(table.userId),
+    check(
+      "collection_items_status_check",
+      sql`${table.status} in ('owned', 'wanted')`,
+    ),
+  ],
+);
+
 export const tags = pgTable(
   "tags",
   {
@@ -128,4 +166,5 @@ export const entryTags = pgTable(
 export type User = typeof users.$inferSelect;
 export type Album = typeof albums.$inferSelect;
 export type Entry = typeof entries.$inferSelect;
+export type CollectionItem = typeof collectionItems.$inferSelect;
 export type Tag = typeof tags.$inferSelect;

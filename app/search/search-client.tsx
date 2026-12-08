@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 
 import { AlbumCover } from "@/components/album-cover";
+import { LogAlbumButton } from "@/components/log-album-button";
 import type { AlbumSearchResult } from "@/lib/musicbrainz/types";
 
 type SearchState = {
@@ -149,13 +150,7 @@ export default function SearchClient() {
                     >
                       MusicBrainz ↗
                     </a>
-                    <span
-                      aria-disabled
-                      title="Logging arrives in the next milestone"
-                      className="cursor-not-allowed rounded-md bg-accent/15 px-3 py-1.5 text-xs font-medium text-accent/70"
-                    >
-                      Log
-                    </span>
+                    <LogAlbumButton mbid={result.mbid} />
                   </div>
                 </li>
               ))}

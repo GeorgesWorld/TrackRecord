@@ -107,8 +107,8 @@ export default function Home() {
               <div className="mx-4 max-w-sm rounded-xl border border-line bg-ink/90 p-6 text-center shadow-2xl">
                 <p className="font-display text-2xl">Nothing on the wall yet</p>
                 <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Album search is live. Logging, ratings and your wall arrive in
-                  the next milestone.
+                  Search an album to log your first listen, rate it and start
+                  building your wall.
                 </p>
                 <Link
                   href="/search"
