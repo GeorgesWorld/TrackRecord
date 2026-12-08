@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { SiteHeader } from "@/components/site-header";
+
 import SearchClient from "./search-client";
 
 export const metadata: Metadata = {
@@ -10,23 +12,14 @@ export const metadata: Metadata = {
 export default function SearchPage() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 sm:px-10">
-      <header className="flex items-center justify-between py-8">
-        <Link href="/" className="flex items-center gap-3">
-          <span
-            aria-hidden
-            className="size-2.5 rounded-[2px] bg-accent shadow-[0_0_18px_rgba(240,163,60,0.55)]"
-          />
-          <span className="text-sm font-semibold tracking-[0.28em] uppercase">
-            TrackRecord
-          </span>
-        </Link>
+      <SiteHeader>
         <Link
           href="/"
-          className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+          className="text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
         >
           ← Back to the wall
         </Link>
-      </header>
+      </SiteHeader>
 
       <main className="flex-1 pb-24">
         <p className="mb-4 text-xs font-medium tracking-[0.22em] text-accent uppercase">

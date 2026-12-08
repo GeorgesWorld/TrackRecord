@@ -7,6 +7,7 @@ import { AlbumCover } from "@/components/album-cover";
 import EntryForm from "@/components/entry-form";
 import { GenreEditor } from "@/components/genre-editor";
 import { RefreshMetadataButton } from "@/components/refresh-metadata-button";
+import { SiteHeader } from "@/components/site-header";
 import { TracklistPanel } from "@/components/tracklist-panel";
 import { collectionLabel } from "@/lib/collection";
 import { getDb } from "@/lib/db/client";
@@ -96,31 +97,20 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-6 sm:px-10">
-      <header className="flex items-center justify-between py-8">
-        <Link href="/" className="flex items-center gap-3">
-          <span
-            aria-hidden
-            className="size-2.5 rounded-[2px] bg-accent shadow-[0_0_18px_rgba(240,163,60,0.55)]"
-          />
-          <span className="text-sm font-semibold tracking-[0.28em] uppercase">
-            TrackRecord
-          </span>
+      <SiteHeader>
+        <Link
+          href="/search"
+          className="text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+        >
+          Search
         </Link>
-        <div className="flex items-center gap-5 text-xs">
-          <Link
-            href="/search"
-            className="text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
-          >
-            Search
-          </Link>
-          <Link
-            href="/"
-            className="text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
-          >
-            ← Back to the wall
-          </Link>
-        </div>
-      </header>
+        <Link
+          href="/"
+          className="text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+        >
+          ← Back to the wall
+        </Link>
+      </SiteHeader>
 
       <main className="flex-1 pb-24">
         <div className="grid gap-6 sm:grid-cols-[200px_1fr] sm:items-start sm:gap-8">
@@ -154,7 +144,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                 </span>
               ) : null}
               {isLoved(entry?.rating) ? (
-                <span className="rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1 text-xs text-rose-300">
+                <span className="rounded-full border border-love/40 bg-love/10 px-3 py-1 text-xs text-love">
                   ♥ Loved
                 </span>
               ) : null}

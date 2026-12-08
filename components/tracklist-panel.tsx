@@ -100,7 +100,7 @@ export function TracklistPanel({
       {state ? (
         <p
           className={`mt-2 text-xs ${
-            state.status === "saved" ? "text-emerald-300" : "text-red-300"
+            state.status === "saved" ? "text-success" : "text-danger"
           }`}
         >
           {state.message}

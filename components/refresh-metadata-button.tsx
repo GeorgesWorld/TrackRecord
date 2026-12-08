@@ -37,7 +37,7 @@ export function RefreshMetadataButton({ albumId }: { albumId: string }) {
       {state ? (
         <span
           className={`text-[11px] ${
-            state.status === "saved" ? "text-emerald-300" : "text-red-300"
+            state.status === "saved" ? "text-success" : "text-danger"
           }`}
         >
           {state.message}

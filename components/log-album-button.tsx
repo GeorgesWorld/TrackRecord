@@ -45,7 +45,7 @@ export function LogAlbumButton({ mbid }: { mbid: string }) {
         {busy ? "Adding…" : "Log"}
       </button>
       {error ? (
-        <span className="max-w-36 text-right text-[10px] text-red-300">
+        <span className="max-w-36 text-right text-[10px] text-danger">
           {error}
         </span>
       ) : null}

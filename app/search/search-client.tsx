@@ -97,7 +97,7 @@ export default function SearchClient() {
         ) : null}
 
         {!isIdle && state.status === "error" ? (
-          <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          <p className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
             {state.error}
           </p>
         ) : null}
@@ -124,7 +124,7 @@ export default function SearchClient() {
                     src={result.coverUrl}
                     alt={`${result.title} cover`}
                     title={result.title}
-                    className="size-16 shrink-0 rounded-lg border border-white/5"
+                    className="size-16 shrink-0 rounded-lg border border-line/60"
                   />
 
                   <div className="min-w-0 flex-1">

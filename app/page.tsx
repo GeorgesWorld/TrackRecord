@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { SiteHeader } from "@/components/site-header";
 import { WallCard } from "@/components/wall-card";
 import { WallFilters } from "@/components/wall-filters";
 import {
@@ -13,16 +14,16 @@ import {
 export const dynamic = "force-dynamic";
 
 const placeholderTiles = [
-  "from-amber-500/25 to-rose-900/20",
-  "from-sky-500/20 to-indigo-900/20",
-  "from-emerald-500/20 to-teal-900/20",
-  "from-fuchsia-500/20 to-purple-900/20",
-  "from-orange-500/20 to-red-900/20",
-  "from-cyan-500/20 to-blue-900/20",
-  "from-lime-500/15 to-emerald-900/20",
-  "from-pink-500/20 to-rose-900/20",
-  "from-violet-500/20 to-indigo-900/20",
-  "from-yellow-500/20 to-amber-900/20",
+  "from-cream/20 to-cream/5",
+  "from-cream/10 to-cream/5",
+  "from-cream/15 to-cream/5",
+  "from-cream/5 to-cream/15",
+  "from-cream/20 to-cream/10",
+  "from-cream/5 to-cream/10",
+  "from-cream/15 to-cream/10",
+  "from-cream/10 to-cream/15",
+  "from-cream/20 to-cream/5",
+  "from-cream/5 to-cream/20",
 ];
 
 function parseView(value: string | string[] | undefined): LibraryView {
@@ -54,28 +55,17 @@ export default async function Home({ searchParams }: HomeProps) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-6 sm:px-10">
-      <header className="flex items-center justify-between py-8">
-        <Link href="/" className="flex items-center gap-3">
-          <span
-            aria-hidden
-            className="size-2.5 rounded-[2px] bg-accent shadow-[0_0_18px_rgba(240,163,60,0.55)]"
-          />
-          <span className="text-sm font-semibold tracking-[0.28em] uppercase">
-            TrackRecord
-          </span>
+      <SiteHeader>
+        <Link
+          href="/search"
+          className="font-medium tracking-[0.16em] text-cream uppercase underline-offset-4 transition-colors hover:text-accent hover:underline"
+        >
+          Search
         </Link>
-        <nav className="flex items-center gap-5">
-          <Link
-            href="/search"
-            className="text-xs font-medium tracking-[0.16em] text-cream uppercase underline-offset-4 transition-colors hover:text-accent hover:underline"
-          >
-            Search
-          </Link>
-          <span className="hidden text-xs tracking-[0.18em] text-muted uppercase sm:inline">
-            v0.1
-          </span>
-        </nav>
-      </header>
+        <span className="hidden tracking-[0.18em] text-muted uppercase sm:inline">
+          v0.1
+        </span>
+      </SiteHeader>
 
       <main className="flex flex-1 flex-col pb-24">
         {stats.total === 0 ? (
@@ -135,13 +125,13 @@ export default async function Home({ searchParams }: HomeProps) {
                   {placeholderTiles.map((tile, index) => (
                     <div
                       key={index}
-                      className={`aspect-square rounded-lg border border-white/5 bg-gradient-to-br ${tile}`}
+                      className={`aspect-square rounded-lg border border-line/60 bg-gradient-to-br ${tile}`}
                     />
                   ))}
                 </div>
 
                 <div className="absolute inset-0 flex items-center justify-center bg-ink/55 backdrop-blur-[2px]">
-                  <div className="mx-4 max-w-sm rounded-xl border border-line bg-ink/90 p-6 text-center shadow-2xl">
+                  <div className="mx-4 max-w-sm rounded-xl border border-line bg-surface p-6 text-center shadow-2xl">
                     <p className="font-display text-2xl">
                       Nothing on the wall yet
                     </p>

@@ -85,7 +85,7 @@ export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
                 onClick={() => handleRemove(genre)}
                 disabled={pending}
                 aria-label={`Remove ${genre}`}
-                className="grid size-4 place-items-center rounded-full text-muted transition-colors hover:bg-surface hover:text-red-300 disabled:opacity-60"
+                className="grid size-4 place-items-center rounded-full text-muted transition-colors hover:bg-surface hover:text-danger disabled:opacity-60"
               >
                 ✕
               </button>
@@ -118,7 +118,7 @@ export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
       {state ? (
         <p
           className={`mt-3 text-xs ${
-            state.status === "saved" ? "text-emerald-300" : "text-red-300"
+            state.status === "saved" ? "text-success" : "text-danger"
           }`}
         >
           {state.message}

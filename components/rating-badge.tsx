@@ -28,7 +28,7 @@ export function RatingBadge({ rating, className = "" }: RatingBadgeProps) {
       <span className="tracking-tight text-accent">
         {formatStars(displayStars(rating))}
       </span>
-      {loved ? <span className="text-rose-300">♥</span> : null}
+      {loved ? <span className="text-love">♥</span> : null}
       {island ? <span aria-hidden>🏝</span> : null}
     </span>
   );

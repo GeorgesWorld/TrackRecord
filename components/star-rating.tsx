@@ -83,7 +83,7 @@ export function StarRating({
           aria-pressed={loved}
           className={`rounded-md border px-2.5 py-1.5 text-sm transition-colors ${
             loved
-              ? "border-rose-400/50 bg-rose-400/10 text-rose-300"
+              ? "border-love/50 bg-love/10 text-love"
               : "border-line text-muted hover:text-cream"
           }`}
         >
