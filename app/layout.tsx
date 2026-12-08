@@ -4,12 +4,12 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "CrateMaster — a Letterboxd for music",
-    template: "%s · CrateMaster",
+    default: "TrackRecord — a Letterboxd for music",
+    template: "%s · TrackRecord",
   },
   description:
     "Log the albums you have listened to, rate them, and build a wall of your collection.",
-  applicationName: "CrateMaster",
+  applicationName: "TrackRecord",
 };
 
 export const viewport: Viewport = {

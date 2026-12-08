@@ -1,7 +1,7 @@
-# CrateMaster/ListenList
+# TrackRecord
 A selfhosted Letterboxd/Goodreads for music with clean visuals-first UI. (Disclaimer: Vibecoded 🤖)
 
-CrateMaster/ListenList is a album focussed music player client that displays your digital and physical music collections as a dynamic interactive 'wall' that can be made into desktop wallpapers and even posters. Organise, sort and rate your collection much like you would books and films on GoodReads or Letterboxd. The app is designed as a complimentary visual aid to your usual music service.
+TrackRecord is an album focussed music player client that displays your digital and physical music collections as a dynamic interactive 'wall' that can be made into desktop wallpapers and even posters. Organise, sort and rate your collection much like you would books and films on GoodReads or Letterboxd. The app is designed as a complimentary visual aid to your usual music service.
 
 
 ## Planned Features 
@@ -19,15 +19,29 @@ CrateMaster/ListenList is a album focussed music player client that displays you
   - Similar to: https://listenbrainz.org/explore/art-creator
 - Music Release Tracking and Rating
   - Listen List
+    - Listen Later
+    - Rating 1-5, loved, DID (loved and DID also get 5 stars)
   - Desert Island Disks and Favourite Tracks
   - New release alerts from followed artists
   - ListenBrainz Integration for rating prompt
 - Integration with local music library, ListenBrainz/Last.FM, Navidrome and Lidarr for requesting new files as well as youtube/soundcloud for previewing albums that are not in library
-- Vinyl Collection Manager and Discogs integration
+- Vinyl Collection Manager and Discogs integration - toggle vested/owned desired/wanted
 ## Potential Features
 - Links to Spotify/Apple for use without local MP3s
 - Genre map (like obsidian graph view)
 - Shuffle algorithms based on mood
+
+
+
+## Pages
+
+### Your Track Record
+
+### Record Wall
+
+### Add a Record
+
+
 
 
 ## Docker Install
@@ -70,3 +84,5 @@ npm run dev
 - **Milestone 1 (foundation):** Next.js scaffold, dark art-first theme, full database schema, Docker Compose and health check.
 - **Milestone 2 (metadata):** MusicBrainz search with a 1 req/sec queue and retries, `/api/search`, on-demand album caching via `/api/albums`, cover art with an initials fallback, and the `/search` page.
 - **Milestone 3 (entries):** album pages, log/edit/delete entries, half-star ratings plus heart and desert island tiers, review, listened date, up to three favourite tracks, tags, and a separate record-collection tracker (`Vested vinyl` / `Disk desired`).
+- **Milestone 4 (wall):** the home page is now the wall — cover grid with filters for listened / want to listen / loved / desert island / vested vinyl / disk desired, tag filtering, sorting by recent / rating / artist / year, and a desert-island counter.
+- **Milestone 5 (metadata):** genre chip editor with MusicBrainz auto-fill, on-demand tracklist fetching with cached results, refresh-from-MusicBrainz for album details, and favourite-track suggestions from the tracklist.

@@ -13,6 +13,7 @@ import {
   entryTags,
   tags,
 } from "@/lib/db/schema";
+import type { Track } from "@/lib/musicbrainz/types";
 import { getDefaultUser } from "@/lib/users";
 
 const UUID_PATTERN =
@@ -111,6 +112,15 @@ export async function saveEntry(
     return { status: "error", message: "Album not found." };
   }
 
+  const tracklist = Array.isArray(album.tracklist)
+    ? (album.tracklist as Track[])
+    : [];
+  const positionByTitle = new Map<string, number>();
+  for (const track of tracklist) {
+    const key = track.title.trim().toLowerCase();
+    if (!positionByTitle.has(key)) positionByTitle.set(key, track.position);
+  }
+
   const favouriteTracks = [
     parsed.data.favouriteTrack1,
     parsed.data.favouriteTrack2,
@@ -119,7 +129,10 @@ export async function saveEntry(
     .map((title) => title.trim())
     .filter(Boolean)
     .slice(0, 3)
-    .map((title) => ({ title, position: null }));
+    .map((title) => ({
+      title,
+      position: positionByTitle.get(title.toLowerCase()) ?? null,
+    }));
 
   const tagNames = parseTags(parsed.data.tags);
   const listenedOn = parsed.data.listenedOn || null;

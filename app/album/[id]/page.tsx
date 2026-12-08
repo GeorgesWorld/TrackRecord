@@ -5,6 +5,9 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { AlbumCover } from "@/components/album-cover";
 import EntryForm from "@/components/entry-form";
+import { GenreEditor } from "@/components/genre-editor";
+import { RefreshMetadataButton } from "@/components/refresh-metadata-button";
+import { TracklistPanel } from "@/components/tracklist-panel";
 import { collectionLabel } from "@/lib/collection";
 import { getDb } from "@/lib/db/client";
 import {
@@ -14,6 +17,8 @@ import {
   entryTags,
   tags,
 } from "@/lib/db/schema";
+import type { Track } from "@/lib/musicbrainz/types";
+import { displayStars, formatStars, isDesertIsland, isLoved } from "@/lib/rating";
 import { getDefaultUser } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
@@ -83,6 +88,10 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
     ? (entry.favouriteTracks as { title: string; position: number | null }[])
     : [];
 
+  const tracklist = Array.isArray(album.tracklist)
+    ? (album.tracklist as Track[])
+    : [];
+
   const collectionBadge = collectionLabel(collectionItem?.status);
 
   return (
@@ -94,7 +103,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
             className="size-2.5 rounded-[2px] bg-accent shadow-[0_0_18px_rgba(240,163,60,0.55)]"
           />
           <span className="text-sm font-semibold tracking-[0.28em] uppercase">
-            CrateMaster
+            TrackRecord
           </span>
         </Link>
         <div className="flex items-center gap-5 text-xs">
@@ -139,43 +148,47 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                   {collectionBadge}
                 </span>
               ) : null}
-              {entry?.rating === "6.0" || entry?.rating === "6" ? (
-                <span className="rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1 text-xs text-rose-300">
-                  ♥ Hearted
+              {entry?.rating ? (
+                <span className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs tracking-tight text-accent">
+                  {formatStars(displayStars(entry.rating))}
                 </span>
               ) : null}
-              {entry?.rating === "7.0" || entry?.rating === "7" ? (
+              {isLoved(entry?.rating) ? (
+                <span className="rounded-full border border-rose-400/40 bg-rose-400/10 px-3 py-1 text-xs text-rose-300">
+                  ♥ Loved
+                </span>
+              ) : null}
+              {isDesertIsland(entry?.rating) ? (
                 <span className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs text-accent">
                   🏝 Desert island disc
                 </span>
               ) : null}
             </div>
 
-            {album.genres.length > 0 ? (
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {album.genres.map((genre) => (
-                  <span
-                    key={genre}
-                    className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] text-muted"
-                  >
-                    {genre}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-
-            <a
-              href={`https://musicbrainz.org/release-group/${album.mbid}`}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 inline-block text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
-            >
-              View on MusicBrainz ↗
-            </a>
+            <div className="mt-4 flex flex-wrap items-center gap-4">
+              <a
+                href={`https://musicbrainz.org/release-group/${album.mbid}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+              >
+                View on MusicBrainz ↗
+              </a>
+              <RefreshMetadataButton albumId={album.id} />
+            </div>
           </div>
         </div>
 
-        <div className="mt-10">
+        <div className="mt-8 grid items-start gap-5 lg:grid-cols-2">
+          <GenreEditor albumId={album.id} initialGenres={album.genres} />
+          <TracklistPanel
+            albumId={album.id}
+            tracklist={tracklist}
+            fetchedAt={album.tracklistFetchedAt?.toISOString() ?? null}
+          />
+        </div>
+
+        <div className="mt-5">
           <EntryForm
             albumId={album.id}
             entry={
@@ -198,6 +211,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                 : null
             }
             desertIslandCount={islandCount?.value ?? 0}
+            trackSuggestions={tracklist.map((track) => track.title)}
           />
         </div>
       </main>

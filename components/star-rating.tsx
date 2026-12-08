@@ -25,17 +25,21 @@ export function StarRating({
   islandDisabled = false,
 }: StarRatingProps) {
   const numeric = Number(value);
-  const starValue =
-    Number.isFinite(numeric) && numeric > 0 && numeric <= 5 ? numeric : 0;
+  const isHeart = numeric === 6;
+  const isIsland = numeric === 7;
+  const loved = isHeart || isIsland;
+  // Heart and desert island both present as five stars.
+  const starValue = loved
+    ? 5
+    : Number.isFinite(numeric) && numeric > 0 && numeric <= 5
+      ? numeric
+      : 0;
   const units = Math.round(starValue * 2);
 
-  const isHeart = value === "6" || value === "6.0";
-  const isIsland = value === "7" || value === "7.0";
-
   const label = isIsland
-    ? "Desert island disc"
+    ? "Desert island disc · loved · 5 stars"
     : isHeart
-      ? "Heart"
+      ? "Loved · 5 stars"
       : starValue > 0
         ? `${starValue} star${starValue === 1 ? "" : "s"}`
         : "Not rated";
@@ -75,10 +79,10 @@ export function StarRating({
 
         <button
           type="button"
-          onClick={() => onChange(isHeart ? "" : "6")}
-          aria-pressed={isHeart}
+          onClick={() => onChange(loved ? "" : "6")}
+          aria-pressed={loved}
           className={`rounded-md border px-2.5 py-1.5 text-sm transition-colors ${
-            isHeart
+            loved
               ? "border-rose-400/50 bg-rose-400/10 text-rose-300"
               : "border-line text-muted hover:text-cream"
           }`}

@@ -22,6 +22,7 @@ type EntryFormProps = {
   entry: EntryData | null;
   collectionStatus: "owned" | "wanted" | null;
   desertIslandCount: number;
+  trackSuggestions?: string[];
 };
 
 const initialState: EntryActionState = { status: "idle" };
@@ -43,6 +44,7 @@ export default function EntryForm({
   entry,
   collectionStatus,
   desertIslandCount,
+  trackSuggestions = [],
 }: EntryFormProps) {
   const [rating, setRating] = useState(entry?.rating ?? "");
   const [status, setStatus] = useState(entry?.status ?? "want");
@@ -213,7 +215,9 @@ export default function EntryForm({
         <div>
           <span className={labelClasses}>Favourite tracks</span>
           <p className="mb-2 text-[11px] text-muted/80">
-            Up to three, typed manually.
+            {trackSuggestions.length > 0
+              ? "Up to three. Pick from the tracklist or type your own."
+              : "Up to three, typed manually."}
           </p>
           <div className="grid gap-2 sm:grid-cols-3">
             {[0, 1, 2].map((index) => (
@@ -221,12 +225,24 @@ export default function EntryForm({
                 key={index}
                 name={`favouriteTrack${index + 1}`}
                 maxLength={200}
+                list={
+                  trackSuggestions.length > 0
+                    ? "tracklist-suggestions"
+                    : undefined
+                }
                 defaultValue={entry?.favouriteTracks[index]?.title ?? ""}
                 placeholder={`Track ${index + 1}`}
                 className={inputClasses}
               />
             ))}
           </div>
+          {trackSuggestions.length > 0 ? (
+            <datalist id="tracklist-suggestions">
+              {Array.from(new Set(trackSuggestions)).map((title) => (
+                <option key={title} value={title} />
+              ))}
+            </datalist>
+          ) : null}
         </div>
 
         {state.status === "saved" ? (

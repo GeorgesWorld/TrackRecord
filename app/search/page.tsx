@@ -17,7 +17,7 @@ export default function SearchPage() {
             className="size-2.5 rounded-[2px] bg-accent shadow-[0_0_18px_rgba(240,163,60,0.55)]"
           />
           <span className="text-sm font-semibold tracking-[0.28em] uppercase">
-            CrateMaster
+            TrackRecord
           </span>
         </Link>
         <Link

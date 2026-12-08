@@ -24,7 +24,8 @@ export async function cacheAlbumFromMusicBrainz(mbid: string) {
     artistMbid: details.artistMbid,
     year: details.year,
     primaryType: details.primaryType,
-    genres: details.genres,
+    // Genres are manual-first: start empty and let the user auto-fill on demand.
+    genres: [],
     coverUrl: coverArtUrl(details.mbid),
     fetchedAt: new Date(),
   };

@@ -6,7 +6,7 @@ import type {
 
 const MB_BASE = "https://musicbrainz.org/ws/2";
 const USER_AGENT =
-  "CrateMaster/0.1 (https://github.com/GeorgesWorld/CrateMaster)";
+  "TrackRecord/0.1 (https://github.com/GeorgesWorld/CrateMaster)";
 
 /** MusicBrainz asks for no more than one request per second. */
 const MIN_INTERVAL_MS = 1000;
@@ -230,12 +230,17 @@ export async function getReleaseGroupTracklist(mbid: string): Promise<Track[]> {
     `/release/${release.id}?inc=recordings&fmt=json`,
   );
 
+  // Number tracks sequentially so multi-disc releases do not restart at 1.
+  let position = 0;
   return (releaseData.media ?? []).flatMap((medium) =>
-    (medium.tracks ?? []).map((track, index) => ({
-      position: track.position ?? index + 1,
-      title: track.title,
-      length: track.length ?? null,
-      recordingMbid: track.recording?.id ?? null,
-    })),
+    (medium.tracks ?? []).map((track) => {
+      position += 1;
+      return {
+        position,
+        title: track.title,
+        length: track.length ?? null,
+        recordingMbid: track.recording?.id ?? null,
+      };
+    }),
   );
 }
