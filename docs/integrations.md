@@ -31,7 +31,7 @@ Recommendations from recently scrobbled releases that are not already in TrackRe
 - Configured in **Settings** with the ListenBrainz username; a user token is optional and reserved for private profiles.
 - Reads `GET /1/user/<username>/listens?count=100` from `lib/discovery.ts`, groups listens by release group, and only recommends groups with at least three listens.
 - The top six groups are resolved through MusicBrainz for title, artist, year and cover art.
-- Recommendations are cached in Postgres per user and are only shown on the Track a Record page. The page reads the last snapshot immediately; when it is missing or older than 15 minutes, a refresh runs after the response via `after()` and the page polls briefly for the result.
+- Recommendations are cached in Postgres per user and are only shown on the Track a Record page. The page reads the last snapshot immediately; when it is missing or older than 15 minutes, a refresh runs after the response via `after()` and the page polls briefly for the result. Changing the ListenBrainz username or the release threshold discards the stored snapshot and rebuilds it with the new settings.
 - ListenBrainz does **not** provide genres for release groups. Genre auto-fill uses MusicBrainz plus genres already used in the user's TrackRecord.
 
 ## New release alerts
@@ -43,7 +43,7 @@ For artists with at least one album rated at or above the configured threshold, 
 - Results appear on the Track a Record page. There is deliberately no email or push notification in this version.
 - The release-group browse is rate-limited by the shared MusicBrainz queue. Results are cached in memory for 24 hours, capped at eight artists and eight albums per background refresh.
 - Only albums first released in the current or previous year are shown, and albums already in the library are excluded.
-- Recommendations and alerts share one stored snapshot. Track a Record never waits on either source: the last snapshot is served immediately and refreshed in the background when it is over 15 minutes old.
+- Recommendations and alerts share one stored snapshot. Track a Record never waits on either source: the last snapshot is served immediately and refreshed in the background when it is over 15 minutes old. Saving a new ListenBrainz username or release threshold clears the snapshot so the next visit reflects the change.
 
 ## Streaming search links
 

@@ -15,6 +15,7 @@ import {
   entryTags,
   tags,
 } from "@/lib/db/schema";
+import { resetDiscovery } from "@/lib/discovery";
 import { searchReleaseGroups } from "@/lib/musicbrainz/client";
 import type { Track } from "@/lib/musicbrainz/types";
 import {
@@ -106,6 +107,14 @@ export async function saveSettings(
     updatedAt: new Date(),
   };
 
+  // Suggestions are built from these fields, so a stored snapshot would be
+  // out of date as soon as they change.
+  const previous = await getSettings(user.id);
+  const discoveryChanged =
+    previous.releaseThreshold !== values.releaseThreshold ||
+    previous.listenbrainzUsername !== values.listenbrainzUsername ||
+    previous.listenbrainzToken !== values.listenbrainzToken;
+
   await getDb()
     .insert(appSettings)
     .values(values)
@@ -127,6 +136,11 @@ export async function saveSettings(
 
   revalidatePath("/");
   revalidatePath("/settings");
+
+  if (discoveryChanged) {
+    await resetDiscovery(user.id, values);
+    revalidatePath("/search");
+  }
 
   return { status: "saved", message: "Settings saved." };
 }

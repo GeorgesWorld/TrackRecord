@@ -54,7 +54,7 @@ const artistReleaseCache = new Map<
   string,
   { expiresAt: number; results: AlbumSearchResult[] }
 >();
-const inFlight = new Set<string>();
+const inFlight = new Map<string, number>();
 
 type ListenBrainzListen = {
   track_metadata?: {
@@ -332,8 +332,11 @@ async function refreshDiscovery(
 
 /** Queues a refresh once the response has been sent. */
 function scheduleRefresh(userId: string, settings: Settings): void {
-  if (inFlight.has(userId)) return;
-  inFlight.add(userId);
+  const startedAt = inFlight.get(userId);
+  if (startedAt !== undefined && Date.now() - startedAt < REFRESH_LOCK_MS) {
+    return;
+  }
+  inFlight.set(userId, Date.now());
 
   after(async () => {
     try {
@@ -344,6 +347,22 @@ function scheduleRefresh(userId: string, settings: Settings): void {
       inFlight.delete(userId);
     }
   });
+}
+
+/**
+ * Drops the stored snapshot and queues a fresh one. Used when integration
+ * settings change, so the next visit never serves suggestions built from the
+ * old configuration.
+ */
+export async function resetDiscovery(
+  userId: string,
+  settings: Settings,
+): Promise<void> {
+  await getDb()
+    .delete(discoverySnapshots)
+    .where(eq(discoverySnapshots.userId, userId));
+
+  scheduleRefresh(userId, settings);
 }
 
 function readPayload(value: unknown): SnapshotPayload {
