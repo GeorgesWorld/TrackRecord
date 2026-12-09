@@ -103,6 +103,10 @@ export async function saveEntry(
     return { status: "error", message: "That rating is not allowed." };
   }
 
+  // A rating only makes sense for an album that has been listened to, so the
+  // server enforces it even if a stale form sends "want".
+  const entryStatus = rating.value !== null ? "listened" : parsed.data.status;
+
   const db = getDb();
   const user = await requireUser();
 
@@ -156,7 +160,7 @@ export async function saveEntry(
         .values({
           userId: user.id,
           albumId,
-          status: parsed.data.status,
+          status: entryStatus,
           rating: rating.value,
           ratedAt,
           review: parsed.data.review.trim() || null,
@@ -166,7 +170,7 @@ export async function saveEntry(
         .onConflictDoUpdate({
           target: [entries.userId, entries.albumId],
           set: {
-            status: parsed.data.status,
+            status: entryStatus,
             rating: rating.value,
             ratedAt,
             review: parsed.data.review.trim() || null,

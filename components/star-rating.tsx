@@ -1,9 +1,12 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 type StarRatingProps = {
   value: string;
   onChange: (value: string) => void;
   islandDisabled?: boolean;
+  actions?: ReactNode;
 };
 
 function StarIcon({ className }: { className?: string }) {
@@ -23,6 +26,7 @@ export function StarRating({
   value,
   onChange,
   islandDisabled = false,
+  actions,
 }: StarRatingProps) {
   const numeric = Number(value);
   const isHeart = numeric === 6;
@@ -112,6 +116,8 @@ export function StarRating({
           <span aria-hidden>🏝</span>
           Desert Island Disk
         </button>
+
+        {actions}
 
         {value ? (
           <button

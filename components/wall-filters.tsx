@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 
 import { collectionStatusLabels } from "@/lib/collection";
 import type {
@@ -7,10 +10,15 @@ import type {
   LibraryTag,
   LibraryView,
 } from "@/lib/library";
+import {
+  defaultSortDirections,
+  type LibrarySortDirection,
+} from "@/lib/library-options";
 
 type WallFiltersProps = {
   view: LibraryView;
   sort: LibrarySort;
+  direction: LibrarySortDirection;
   tag: string | null;
   q: string;
   defaultView: LibraryView;
@@ -31,7 +39,7 @@ const viewPresets: ViewPreset[] = [
   { id: "all", label: "All", view: "all", count: (stats) => stats.total },
   {
     id: "rating",
-    label: "Rating",
+    label: "Rated",
     view: "listened",
     sort: "rating",
     count: (stats) => stats.listened,
@@ -87,19 +95,17 @@ const activeClasses = "border-accent/60 bg-accent/15 text-cream";
 const idleClasses =
   "border-line text-muted hover:border-line/80 hover:text-cream";
 
+type FilterState = {
+  view: LibraryView;
+  sort: LibrarySort;
+  direction: LibrarySortDirection;
+  tag: string | null;
+  q: string;
+};
+
 function buildHref(
-  current: {
-    view: LibraryView;
-    sort: LibrarySort;
-    tag: string | null;
-    q: string;
-  },
-  patch: Partial<{
-    view: LibraryView;
-    sort: LibrarySort;
-    tag: string | null;
-    q: string;
-  }>,
+  current: FilterState,
+  patch: Partial<FilterState>,
   defaults: { view: LibraryView; sort: LibrarySort },
 ): string {
   const next = { ...current, ...patch };
@@ -107,6 +113,9 @@ function buildHref(
 
   if (next.view !== defaults.view) params.set("view", next.view);
   if (next.sort !== defaults.sort) params.set("sort", next.sort);
+  if (next.direction !== defaultSortDirections[next.sort]) {
+    params.set("dir", next.direction);
+  }
   if (next.tag) params.set("tag", next.tag);
   if (next.q) params.set("q", next.q);
 
@@ -117,6 +126,7 @@ function buildHref(
 export function WallFilters({
   view,
   sort,
+  direction,
   tag,
   q,
   defaultView,
@@ -124,8 +134,15 @@ export function WallFilters({
   stats,
   tagCounts,
 }: WallFiltersProps) {
-  const current = { view, sort, tag, q };
+  const [open, setOpen] = useState(false);
+  const current = { view, sort, direction, tag, q };
   const defaults = { view: defaultView, sort: defaultSort };
+  const activePreset = viewPresets.find(
+    (preset) => view === preset.view && (!preset.sort || sort === preset.sort),
+  );
+  const sortLabel =
+    sortOptions.find((option) => option.value === sort)?.label ?? sort;
+  const directionArrow = direction === "asc" ? "↑" : "↓";
 
   return (
     <div className="mt-8 rounded-2xl border border-line bg-surface/40 p-3 sm:p-4">
@@ -146,6 +163,9 @@ export function WallFilters({
         {sort !== defaultSort ? (
           <input type="hidden" name="sort" value={sort} />
         ) : null}
+        {direction !== defaultSortDirections[sort] ? (
+          <input type="hidden" name="dir" value={direction} />
+        ) : null}
         {tag ? <input type="hidden" name="tag" value={tag} /> : null}
         <button
           type="submit"
@@ -163,97 +183,161 @@ export function WallFilters({
         ) : null}
       </form>
 
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-line/70 pt-3">
-        {viewPresets.map((preset) => {
-          const active =
-            view === preset.view && (!preset.sort || sort === preset.sort);
-
-          return (
-            <Link
-              key={preset.id}
-              href={buildHref(
-                current,
-                {
-                  view: preset.view,
-                  sort: preset.sort ?? sort,
-                },
-                defaults,
-              )}
-              aria-current={active ? "page" : undefined}
-              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                active ? activeClasses : idleClasses
-              }`}
-            >
-              {preset.label}
-              <span
-                className={`ml-1.5 text-[10px] ${
-                  active ? "text-accent" : "text-muted/60"
-                }`}
-              >
-                {preset.count(stats)}
-              </span>
-            </Link>
-          );
-        })}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
+        <p className="text-xs text-muted">
+          <span className="text-cream">
+            {activePreset?.label ?? "All albums"}
+          </span>
+          <span className="mx-1.5 text-muted/40">·</span>
+          {sortLabel} {directionArrow}
+          {tag ? (
+            <>
+              <span className="mx-1.5 text-muted/40">·</span>
+              <span className="text-accent">#{tag}</span>
+            </>
+          ) : null}
+        </p>
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-controls="wall-filter-menu"
+          className="flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-accent/50 hover:text-cream"
+        >
+          {open ? "Hide filters" : "Filters"}
+          <span aria-hidden className="text-[10px]">
+            {open ? "▴" : "▾"}
+          </span>
+        </button>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line/70 pt-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[10px] font-medium tracking-[0.16em] text-muted/70 uppercase">
-            Sort
-          </span>
-          {sortOptions.map((option) => {
-            const active = sort === option.value;
-
-            return (
-              <Link
-                key={option.value}
-                href={buildHref(current, { sort: option.value }, defaults)}
-                aria-current={active ? "true" : undefined}
-                className={`rounded-md px-2 py-1 text-xs transition-colors ${
-                  active
-                    ? "bg-accent/15 text-accent"
-                    : "text-muted hover:text-cream"
-                }`}
-              >
-                {option.label}
-              </Link>
-            );
-          })}
-        </div>
-
-        {tagCounts.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[10px] font-medium tracking-[0.16em] text-muted/70 uppercase">
-              Tags
-            </span>
-            {tag ? (
-              <Link
-                href={buildHref(current, { tag: null }, defaults)}
-                className="rounded-md bg-accent/15 px-2 py-1 text-xs text-accent"
-              >
-                {tag} ✕
-              </Link>
-            ) : null}
-            {tagCounts.map((tagCount) => {
-              if (tagCount.name === tag) return null;
+      {open ? (
+        <div
+          id="wall-filter-menu"
+          className="mt-3 space-y-3 border-t border-line/70 pt-3"
+        >
+          <div className="flex flex-wrap gap-2">
+            {viewPresets.map((preset) => {
+              const active =
+                view === preset.view &&
+                (!preset.sort || sort === preset.sort);
 
               return (
                 <Link
-                  key={tagCount.name}
-                  href={buildHref(current, { tag: tagCount.name }, defaults)}
-                  className="rounded-md px-2 py-1 text-xs text-muted transition-colors hover:text-cream"
+                  key={preset.id}
+                  href={buildHref(
+                    current,
+                    {
+                      view: preset.view,
+                      sort: preset.sort ?? sort,
+                    },
+                    defaults,
+                  )}
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active ? activeClasses : idleClasses
+                  }`}
                 >
-                  {tagCount.name}
-                  <span className="ml-1 text-[10px] text-muted/50">
-                    {tagCount.count}
+                  {preset.label}
+                  <span
+                    className={`ml-1.5 text-[10px] ${
+                      active ? "text-accent" : "text-muted/60"
+                    }`}
+                  >
+                    {preset.count(stats)}
                   </span>
                 </Link>
               );
             })}
           </div>
-        ) : null}
-      </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line/70 pt-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[10px] font-medium tracking-[0.16em] text-muted/70 uppercase">
+                Sort
+              </span>
+              {sortOptions.map((option) => {
+                const active = sort === option.value;
+
+                return (
+                  <Link
+                    key={option.value}
+                    href={buildHref(current, { sort: option.value }, defaults)}
+                    aria-current={active ? "true" : undefined}
+                    className={`rounded-md px-2 py-1 text-xs transition-colors ${
+                      active
+                        ? "bg-accent/15 text-accent"
+                        : "text-muted hover:text-cream"
+                    }`}
+                  >
+                    {option.label}
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[10px] font-medium tracking-[0.16em] text-muted/70 uppercase">
+                Direction
+              </span>
+              {(["asc", "desc"] as const).map((option) => {
+                const active = direction === option;
+
+                return (
+                  <Link
+                    key={option}
+                    href={buildHref(current, { direction: option }, defaults)}
+                    aria-current={active ? "true" : undefined}
+                    className={`rounded-md px-2 py-1 text-xs transition-colors ${
+                      active
+                        ? "bg-accent/15 text-accent"
+                        : "text-muted hover:text-cream"
+                    }`}
+                  >
+                    {option === "asc" ? "↑ Asc" : "↓ Desc"}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          {tagCounts.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-3">
+              <span className="mr-1 text-[10px] font-medium tracking-[0.16em] text-muted/70 uppercase">
+                Tags
+              </span>
+              {tag ? (
+                <Link
+                  href={buildHref(current, { tag: null }, defaults)}
+                  className="rounded-md bg-accent/15 px-2 py-1 text-xs text-accent"
+                >
+                  {tag} ✕
+                </Link>
+              ) : null}
+              {tagCounts.map((tagCount) => {
+                if (tagCount.name === tag) return null;
+
+                return (
+                  <Link
+                    key={tagCount.name}
+                    href={buildHref(
+                      current,
+                      { tag: tagCount.name },
+                      defaults,
+                    )}
+                    className="rounded-md px-2 py-1 text-xs text-muted transition-colors hover:text-cream"
+                  >
+                    {tagCount.name}
+                    <span className="ml-1 text-[10px] text-muted/50">
+                      {tagCount.count}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

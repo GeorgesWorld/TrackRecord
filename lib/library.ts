@@ -9,6 +9,10 @@ import {
   entryTags,
   tags,
 } from "@/lib/db/schema";
+import {
+  defaultSortDirections,
+  type LibrarySortDirection,
+} from "@/lib/library-options";
 
 export const libraryViews = [
   "all",
@@ -92,6 +96,7 @@ function normalizeSearch(value: string): string {
 export async function getLibrary(options: {
   view: LibraryView;
   sort: LibrarySort;
+  direction?: LibrarySortDirection;
   tag: string | null;
   q?: string;
   artistMbid?: string;
@@ -189,13 +194,31 @@ export async function getLibrary(options: {
     );
   }
 
+  const direction = options.direction ?? defaultSortDirections[options.sort];
+  const ordered = direction === "asc" ? asc : desc;
+
   const orderBy = {
-    updated: [desc(entries.updatedAt)],
-    rated: [sql`${entries.ratedAt} desc nulls last`, desc(entries.createdAt)],
-    rating: [sql`${entries.rating} desc nulls last`, desc(entries.updatedAt)],
-    artist: [asc(albums.artist), asc(albums.title)],
-    year: [sql`${albums.year} desc nulls last`, asc(albums.artist)],
-    added: [desc(entries.createdAt)],
+    updated: [ordered(entries.updatedAt)],
+    rated: [
+      direction === "asc"
+        ? sql`${entries.ratedAt} asc nulls first`
+        : sql`${entries.ratedAt} desc nulls last`,
+      ordered(entries.createdAt),
+    ],
+    rating: [
+      direction === "asc"
+        ? sql`${entries.rating} asc nulls first`
+        : sql`${entries.rating} desc nulls last`,
+      ordered(entries.updatedAt),
+    ],
+    artist: [ordered(albums.artist), ordered(albums.title)],
+    year: [
+      direction === "asc"
+        ? sql`${albums.year} asc nulls first`
+        : sql`${albums.year} desc nulls last`,
+      ordered(albums.artist),
+    ],
+    added: [ordered(entries.createdAt)],
   }[options.sort];
 
   const rows = await db

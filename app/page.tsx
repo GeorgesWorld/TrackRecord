@@ -12,6 +12,11 @@ import {
   type LibrarySort,
   type LibraryView,
 } from "@/lib/library";
+import {
+  defaultSortDirections,
+  isSortDirection,
+  type LibrarySortDirection,
+} from "@/lib/library-options";
 import { isDesertIsland } from "@/lib/rating";
 import { getSettings, homeViewParams } from "@/lib/settings";
 
@@ -50,6 +55,13 @@ function parseSort(
     : fallback;
 }
 
+function parseDirection(
+  value: string | string[] | undefined,
+  fallback: LibrarySortDirection,
+): LibrarySortDirection {
+  return isSortDirection(value) ? value : fallback;
+}
+
 type HomeProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
@@ -62,6 +74,7 @@ export default async function Home({ searchParams }: HomeProps) {
 
   const view = parseView(params.view, defaults.view);
   const sort = parseSort(params.sort, defaults.sort);
+  const direction = parseDirection(params.dir, defaultSortDirections[sort]);
   const rawTag = typeof params.tag === "string" ? params.tag.trim() : "";
   const tag = rawTag ? rawTag.slice(0, 40) : null;
   const rawQuery = typeof params.q === "string" ? params.q.trim() : "";
@@ -70,6 +83,7 @@ export default async function Home({ searchParams }: HomeProps) {
   const { albums, stats, tagCounts } = await getLibrary({
     view,
     sort,
+    direction,
     tag,
     q,
   });
@@ -197,6 +211,7 @@ export default async function Home({ searchParams }: HomeProps) {
             <WallFilters
               view={view}
               sort={sort}
+              direction={direction}
               tag={tag}
               q={q}
               defaultView={defaults.view}

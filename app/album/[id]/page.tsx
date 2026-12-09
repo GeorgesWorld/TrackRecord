@@ -191,7 +191,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
               <a
                 href={`https://open.spotify.com/search/${encodeURIComponent(
                   `${album.artist} ${album.title}`,
-                )}`}
+                )}/albums`}
                 target="_blank"
                 rel="noreferrer"
                 className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
@@ -208,6 +208,9 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
               >
                 Apple Music ↗
               </a>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-4">
               {subsonicConfigured ? (
                 <Suspense
                   fallback={
@@ -252,19 +255,14 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
             }
             desertIslandCount={islandCount?.value ?? 0}
             trackSuggestions={tracklist.map((track) => track.title)}
-          />
-        </div>
-
-        <div className="mt-5">
-          <TracklistPanel
-            albumId={album.id}
-            tracklist={tracklist}
-            fetchedAt={album.tracklistFetchedAt?.toISOString() ?? null}
-          />
-        </div>
-
-        <div className="mt-5">
-          <GenreEditor albumId={album.id} initialGenres={album.genres} />
+          >
+            <TracklistPanel
+              albumId={album.id}
+              tracklist={tracklist}
+              fetchedAt={album.tracklistFetchedAt?.toISOString() ?? null}
+            />
+            <GenreEditor albumId={album.id} initialGenres={album.genres} />
+          </EntryForm>
         </div>
       </main>
     </div>

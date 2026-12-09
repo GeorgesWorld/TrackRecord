@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition } from "react";
 
 import { autofillGenres, saveGenres } from "@/lib/actions/album";
 import type { AlbumActionResult } from "@/lib/actions/album";
@@ -27,8 +27,9 @@ export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
     });
   }
 
-  function handleAdd(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handleAdd() {
+    if (pending || genres.length >= MAX_GENRES) return;
+
     const additions = draft
       .split(",")
       .map((part) => part.trim())
@@ -94,17 +95,24 @@ export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
         )}
       </div>
 
-      <form onSubmit={handleAdd} className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              handleAdd();
+            }
+          }}
           maxLength={120}
           placeholder="Add a genre…"
           aria-label="Add a genre"
           className="min-w-40 flex-1 rounded-lg border border-line bg-ink/60 px-3 py-2 text-sm text-cream placeholder:text-muted/50 focus:border-accent/60 focus:ring-2 focus:ring-accent/20 focus:outline-none"
         />
         <button
-          type="submit"
+          type="button"
+          onClick={handleAdd}
           disabled={pending || !draft.trim() || genres.length >= MAX_GENRES}
           className="rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-50"
         >
@@ -113,7 +121,7 @@ export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
         <span className="self-center text-[11px] text-muted/70">
           {genres.length}/{MAX_GENRES}
         </span>
-      </form>
+      </div>
 
       {state ? (
         <p
