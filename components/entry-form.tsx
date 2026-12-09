@@ -135,7 +135,7 @@ export default function EntryForm({
                       ? "Remove the rating to mark this album as Listen Later"
                       : "Listen Later"
                   }
-                  className={`rounded-lg border px-4 py-2.5 text-sm transition-colors ${
+                  className={`min-w-44 flex-1 rounded-lg border px-4 py-2.5 text-sm transition-colors ${
                     rating
                       ? "cursor-not-allowed border-line/60 text-muted/40"
                       : status === "want"
