@@ -88,6 +88,19 @@ Single row per user, created lazily. Stores preferences that are account-level r
 
 Credentials stay server-side and are never sent to the browser.
 
+### `discovery_snapshots`
+
+One row per user holding the last ListenBrainz and new-release results, so Track a Record renders from Postgres instead of waiting on the network.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `user_id` | uuid | primary key, references `users` |
+| `payload` | jsonb | recommendations, releases and notices |
+| `refreshed_at` | timestamptz | null until the first successful refresh |
+| `refreshing_since` | timestamptz | claim for the running refresh; cleared when it ends |
+
+A refresh is claimed with a conditional update on `refreshing_since`, so repeated page loads and multiple app instances cannot start duplicates. Claims older than five minutes are treated as abandoned, which recovers from a crash or restart mid-refresh.
+
 ## Account seeding
 
 `ensureSeedUser()` reads `APP_USERNAME`, `APP_EMAIL`, and `APP_PASSWORD_HASH` on each sign-in. It creates the account when missing and synchronises the email and password hash when the environment values change; that is how password rotation works without a database client.

@@ -20,11 +20,11 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 14 — Lidarr requests:** album pages can request the release group in Lidarr, adding missing artists unmonitored and reporting existing albums.
 - **Milestone 15 — Lidarr settings actions:** Test and save validates credentials before storing them, and Look for albums in Lidarr bulk-requests the library or a chosen filter with a per-run summary. New albums also sync automatically when their first entry is saved.
 - **Milestone 16 — music server lookup:** album pages check a configured Subsonic-compatible server and link to the album when it is present.
+- **Milestone 17 — background discovery:** ListenBrainz recommendations and new-release alerts are stored per user and refreshed after the response, so Track a Record never waits on the network.
 - **Polish** — tidy up, snagging, skeletons, empty states, error handling
 
 ## Next
 
-- **Background refresh for discovery:** move ListenBrainz and MusicBrainz alert refresh out of the page request so Track a Record stays fast with many artists.
 - **Recommendation tuning:** let the user dismiss a recommendation or hide it for a period, and tune the minimum-listen count.
 
 ## Later

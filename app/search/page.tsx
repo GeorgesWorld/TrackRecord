@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function SearchPage() {
   const user = await requireUser();
   const settings = await getSettings(user.id);
-  const discovery = await getDiscovery(user.id, settings);
+  const { discovery, refreshing } = await getDiscovery(user.id, settings);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 sm:px-10">
@@ -49,6 +49,7 @@ export default async function SearchPage() {
         <DiscoveryPanel
           discovery={discovery}
           listenbrainzConfigured={Boolean(settings.listenbrainzUsername)}
+          refreshing={refreshing}
         />
       </main>
     </div>

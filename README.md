@@ -14,7 +14,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
 - **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold, and ListenBrainz, Lidarr and Subsonic credentials. Lidarr credentials are validated before saving, new albums sync automatically when first tracked, and a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter.
 - **CSV import** for albums and entries, with a documented format and downloadable template.
-- ListenBrainz recommendations and new-release alerts from artists you rate highly, shown on the Track a Record page.
+- ListenBrainz recommendations and new-release alerts from artists you rate highly, shown on the Track a Record page and refreshed in the background so the page stays fast.
 
 ## Planned Features
 
@@ -110,3 +110,4 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 14 (Lidarr):** Request in Lidarr on album pages, including unmonitored artist creation and duplicate detection.
 - **Milestone 15 (Lidarr settings):** Test and save validates credentials before storing them, Look for albums in Lidarr bulk-requests the library or a chosen filter, and new albums sync automatically when first tracked.
 - **Milestone 16 (music server):** album pages check a configured Subsonic-compatible server and link to the album when it is present.
+- **Milestone 17 (background discovery):** ListenBrainz recommendations and new-release alerts are stored per user and refreshed after the response, so Track a Record stays fast.

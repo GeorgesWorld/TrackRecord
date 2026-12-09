@@ -201,6 +201,21 @@ export const appSettings = pgTable(
   ],
 );
 
+/**
+ * Last discovery result per user, so Track a Record can render from the
+ * database instead of waiting on ListenBrainz and MusicBrainz. `refreshedAt`
+ * stays null until the first successful refresh; `refreshingSince` claims a
+ * refresh so parallel page loads do not start duplicates.
+ */
+export const discoverySnapshots = pgTable("discovery_snapshots", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  payload: jsonb("payload").notNull(),
+  refreshedAt: timestamp("refreshed_at", { withTimezone: true }),
+  refreshingSince: timestamp("refreshing_since", { withTimezone: true }),
+});
+
 export type User = typeof users.$inferSelect;
 export type Album = typeof albums.$inferSelect;
 export type Entry = typeof entries.$inferSelect;

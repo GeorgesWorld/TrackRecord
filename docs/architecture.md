@@ -36,7 +36,8 @@ TrackRecord is a single-user, self-hosted music journal. It is a Next.js App Rou
 1. `proxy.ts` reads the encrypted session cookie. Unauthenticated page requests redirect to `/login?next=…`; API requests return `401`.
 2. Pages call `requireUser()` from `lib/auth/session.ts`. This is a second check because proxy matchers can drift, and Server Actions always re-check before writing.
 3. Page data comes from `lib/library.ts`, `lib/albums.ts`, or direct Drizzle queries. All queries are scoped to the signed-in user even though the app is single-user.
-4. Mutations run as Server Actions in `lib/actions/`, validate input with Zod, write in a transaction where needed, then `revalidatePath()` the affected routes. Best-effort integration work, such as the automatic Lidarr request after an album is tracked, is scheduled with `after()` so the response is not delayed.
+4. Suggestions come from a per-user `discovery_snapshots` row, so Track a Record renders without calling ListenBrainz or MusicBrainz. A stale or missing snapshot is refreshed after the response with `after()`, and the client polls the route briefly until it lands.
+5. Mutations run as Server Actions in `lib/actions/`, validate input with Zod, write in a transaction where needed, then `revalidatePath()` the affected routes. Best-effort integration work, such as the automatic Lidarr request after an album is tracked, is scheduled with `after()` so the response is not delayed.
 
 ## MusicBrainz client
 
@@ -64,7 +65,7 @@ lib/auth/            password hashing, session config, route helpers
 lib/db/              Drizzle client and schema
 lib/integrations/    third-party clients such as Lidarr
 lib/musicbrainz/     MusicBrainz client and types
-lib/discovery.ts     ListenBrainz recommendations and new-release alerts
+lib/discovery.ts     ListenBrainz recommendations and new-release alerts, with the stored snapshot
 lib/settings.ts      account settings defaults and validation
 docs/                architecture, data model, terminology, integrations, CSV import, roadmap
 proxy.ts             Next 16 request guard (formerly middleware)

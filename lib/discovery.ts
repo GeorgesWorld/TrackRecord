@@ -1,9 +1,10 @@
 import "server-only";
 
-import { and, eq, gte, isNotNull } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { after } from "next/server";
 
 import { getDb } from "@/lib/db/client";
-import { albums, entries } from "@/lib/db/schema";
+import { albums, discoverySnapshots, entries } from "@/lib/db/schema";
 import type { AlbumSearchResult } from "@/lib/musicbrainz/types";
 import {
   browseArtistReleaseGroups,
@@ -23,6 +24,14 @@ export type Discovery = {
   notices: string[];
 };
 
+export type DiscoveryResult = {
+  discovery: Discovery;
+  /** True while a refresh is running or queued, so the page can poll for it. */
+  refreshing: boolean;
+};
+
+type SnapshotPayload = Discovery;
+
 const LISTENBRAINZ_BASE = "https://api.listenbrainz.org/1";
 const USER_AGENT =
   "TrackRecord/0.1 (https://github.com/GeorgesWorld/CrateMaster)";
@@ -32,6 +41,11 @@ const MAX_ALERT_ARTISTS = 8;
 const MAX_RELEASES = 8;
 const RECENT_YEARS = 1;
 
+/** How long a stored discovery result is served before a background refresh. */
+const SNAPSHOT_TTL_MS = 15 * 60 * 1000;
+/** A claim older than this is treated as abandoned, e.g. after a restart. */
+const REFRESH_LOCK_MS = 5 * 60 * 1000;
+
 const recommendationCache = new Map<
   string,
   { expiresAt: number; albums: DiscoveryAlbum[] }
@@ -40,6 +54,7 @@ const artistReleaseCache = new Map<
   string,
   { expiresAt: number; results: AlbumSearchResult[] }
 >();
+const inFlight = new Set<string>();
 
 type ListenBrainzListen = {
   track_metadata?: {
@@ -51,6 +66,10 @@ type ListenBrainzListen = {
     };
   };
 };
+
+export function emptyDiscovery(): Discovery {
+  return { recommendations: [], releases: [], notices: [] };
+}
 
 function thresholdRating(threshold: ReleaseThreshold): string {
   switch (threshold) {
@@ -100,7 +119,9 @@ async function loadRecommendations(
     throw new Error(`ListenBrainz returned ${response.status}`);
   }
 
-  const data = (await response.json()) as { payload?: { listens?: ListenBrainzListen[] } };
+  const data = (await response.json()) as {
+    payload?: { listens?: ListenBrainzListen[] };
+  };
   const counts = new Map<string, number>();
 
   for (const listen of data.payload?.listens ?? []) {
@@ -210,10 +231,14 @@ async function loadReleaseAlerts(
   return releases.slice(0, MAX_RELEASES);
 }
 
-export async function getDiscovery(
+/**
+ * Fetches suggestions from ListenBrainz and MusicBrainz. The caller decides
+ * when this runs; it is never part of a page response.
+ */
+async function buildDiscovery(
   userId: string,
   settings: Settings,
-): Promise<Discovery> {
+): Promise<SnapshotPayload> {
   const notices: string[] = [];
   const tracked = await getTrackedMbids(userId);
 
@@ -253,5 +278,128 @@ export async function getDiscovery(
     recommendations,
     releases: dedupedReleases,
     notices,
+  };
+}
+
+/**
+ * Claims the refresh for this user and replaces the stored snapshot. Claiming
+ * is a conditional update, so concurrent requests and multiple app instances
+ * only ever run one refresh.
+ */
+async function refreshDiscovery(
+  userId: string,
+  settings: Settings,
+): Promise<void> {
+  const db = getDb();
+
+  // The claim below needs an existing row; create an empty one on first use.
+  await db
+    .insert(discoverySnapshots)
+    .values({ userId, payload: emptyDiscovery() })
+    .onConflictDoNothing();
+
+  const staleLock = new Date(Date.now() - REFRESH_LOCK_MS);
+  const [claimed] = await db
+    .update(discoverySnapshots)
+    .set({ refreshingSince: new Date() })
+    .where(
+      and(
+        eq(discoverySnapshots.userId, userId),
+        or(
+          isNull(discoverySnapshots.refreshingSince),
+          lt(discoverySnapshots.refreshingSince, staleLock),
+        ),
+      ),
+    )
+    .returning({ userId: discoverySnapshots.userId });
+
+  if (!claimed) return;
+
+  try {
+    const payload = await buildDiscovery(userId, settings);
+    await db
+      .update(discoverySnapshots)
+      .set({ payload, refreshedAt: new Date(), refreshingSince: null })
+      .where(eq(discoverySnapshots.userId, userId));
+  } catch (error) {
+    console.error("Discovery refresh failed", error);
+    await db
+      .update(discoverySnapshots)
+      .set({ refreshingSince: null })
+      .where(eq(discoverySnapshots.userId, userId));
+  }
+}
+
+/** Queues a refresh once the response has been sent. */
+function scheduleRefresh(userId: string, settings: Settings): void {
+  if (inFlight.has(userId)) return;
+  inFlight.add(userId);
+
+  after(async () => {
+    try {
+      await refreshDiscovery(userId, settings);
+    } catch (error) {
+      console.error("Discovery refresh failed", error);
+    } finally {
+      inFlight.delete(userId);
+    }
+  });
+}
+
+function readPayload(value: unknown): SnapshotPayload {
+  if (!value || typeof value !== "object") return emptyDiscovery();
+  const candidate = value as Partial<SnapshotPayload>;
+  return {
+    recommendations: Array.isArray(candidate.recommendations)
+      ? candidate.recommendations
+      : [],
+    releases: Array.isArray(candidate.releases) ? candidate.releases : [],
+    notices: Array.isArray(candidate.notices) ? candidate.notices : [],
+  };
+}
+
+function withoutTracked(
+  payload: SnapshotPayload,
+  tracked: Set<string>,
+): Discovery {
+  return {
+    recommendations: payload.recommendations.filter(
+      (album) => !tracked.has(album.mbid),
+    ),
+    releases: payload.releases.filter((album) => !tracked.has(album.mbid)),
+    notices: payload.notices,
+  };
+}
+
+/**
+ * Returns the last stored suggestions immediately and refreshes them in the
+ * background when they are missing or older than the snapshot TTL. Track a
+ * Record therefore never waits on ListenBrainz or MusicBrainz.
+ */
+export async function getDiscovery(
+  userId: string,
+  settings: Settings,
+): Promise<DiscoveryResult> {
+  const now = Date.now();
+  const [snapshot] = await getDb()
+    .select()
+    .from(discoverySnapshots)
+    .where(eq(discoverySnapshots.userId, userId))
+    .limit(1);
+
+  const tracked = await getTrackedMbids(userId);
+  const refreshingSince = snapshot?.refreshingSince?.getTime() ?? null;
+  const refreshRunning =
+    refreshingSince !== null && now - refreshingSince < REFRESH_LOCK_MS;
+  const stale =
+    !snapshot?.refreshedAt || now - snapshot.refreshedAt.getTime() > SNAPSHOT_TTL_MS;
+
+  if (stale && !refreshRunning) {
+    scheduleRefresh(userId, settings);
+  }
+
+  return {
+    discovery: withoutTracked(readPayload(snapshot?.payload), tracked),
+    refreshing: stale || refreshRunning,
   };
 }

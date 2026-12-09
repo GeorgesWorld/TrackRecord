@@ -31,7 +31,7 @@ Recommendations from recently scrobbled releases that are not already in TrackRe
 - Configured in **Settings** with the ListenBrainz username; a user token is optional and reserved for private profiles.
 - Reads `GET /1/user/<username>/listens?count=100` from `lib/discovery.ts`, groups listens by release group, and only recommends groups with at least three listens.
 - The top six groups are resolved through MusicBrainz for title, artist, year and cover art.
-- Recommendations are cached in memory for ten minutes and are only shown on the Track a Record page.
+- Recommendations are cached in Postgres per user and are only shown on the Track a Record page. The page reads the last snapshot immediately; when it is missing or older than 15 minutes, a refresh runs after the response via `after()` and the page polls briefly for the result.
 - ListenBrainz does **not** provide genres for release groups. Genre auto-fill uses MusicBrainz plus genres already used in the user's TrackRecord.
 
 ## New release alerts
@@ -41,8 +41,9 @@ For artists with at least one album rated at or above the configured threshold, 
 - Threshold options: 3 stars, 4 stars, 5 stars and above, Loved, Desert Island Disks only.
 - Default threshold: Loved (6.0 and above). The comparison uses the stored rating scale, so 6.0 and 7.0 are included.
 - Results appear on the Track a Record page. There is deliberately no email or push notification in this version.
-- The release-group browse is rate-limited by the shared MusicBrainz queue. Results are cached in memory for 24 hours, capped at eight artists and eight albums per page load.
+- The release-group browse is rate-limited by the shared MusicBrainz queue. Results are cached in memory for 24 hours, capped at eight artists and eight albums per background refresh.
 - Only albums first released in the current or previous year are shown, and albums already in the library are excluded.
+- Recommendations and alerts share one stored snapshot. Track a Record never waits on either source: the last snapshot is served immediately and refreshed in the background when it is over 15 minutes old.
 
 ## Streaming search links
 
