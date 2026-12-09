@@ -216,6 +216,11 @@ export function SettingsForm({ settings }: { settings: Settings }) {
                 />
               </div>
             </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
+              Once saved, every album page gets a Request in Lidarr action.
+              Missing artists are added unmonitored so only the requested album
+              is searched.
+            </p>
           </div>
 
           <div className="border-t border-line/70 pt-4">

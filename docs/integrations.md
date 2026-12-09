@@ -12,7 +12,7 @@ TrackRecord is local-first. Integrations are optional, configured in **Settings*
 | MusicBrainz new releases | Built | releases by artists rated at or above the threshold |
 | Streaming search links | Built | YouTube, Spotify, Apple Music search links |
 | CSV import | Built | importing albums and entries from a file |
-| Lidarr | Planned | requesting albums, bulk requests by filter |
+| Lidarr | Built | requesting an album from its page; bulk requests still planned |
 | Subsonic / Navidrome | Planned | searching a local music server |
 | Discogs | Later | importing vinyl collection and wish list |
 
@@ -56,12 +56,14 @@ Exact-album links require Spotify/Apple developer applications and token storage
 
 ## Lidarr
 
-Planned use: request albums and monitor download status.
+Album pages show **Request in Lidarr** when the server address and API key are saved in Settings. The button is hidden otherwise.
 
-- Needs the Lidarr base URL and API key.
-- Lidarr identifies artists and albums by MusicBrainz IDs, which TrackRecord already stores.
-- Requests happen when an album is tracked, plus a bulk action in Settings for a filter such as Rated, Listen Later, or In Vinyl Collection.
-- The app should never block entry saving on a Lidarr error; failures are surfaced as a non-blocking status.
+- Lidarr identifies artists and albums by MusicBrainz IDs, so TrackRecord matches on the stored artist and release-group MBIDs.
+- Requesting an album adds the artist unmonitored when it is not in Lidarr, then adds the release group monitored and starts a search. Nothing else by the artist is downloaded.
+- If the album is already in Lidarr, the request is a no-op that reports the existing album instead of duplicating it.
+- Errors are returned as inline status text and never block the journal; a request failure leaves the entry untouched.
+- The client lives in `lib/integrations/lidarr.ts`, uses `X-Api-Key`, and gives up after 20 seconds.
+- Bulk requests by filter (Rated, Listen Later, In Vinyl Collection) are still planned.
 
 ## Subsonic / Navidrome
 

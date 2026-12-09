@@ -25,7 +25,7 @@ export type AlbumActionResult = {
   trackCount?: number;
 };
 
-export const albumMetadataFields = [
+const albumMetadataFields = [
   "title",
   "artist",
   "year",

@@ -17,11 +17,12 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 11 — discovery:** ListenBrainz recommendations and new-release alerts on the Track a Record page.
 - **Milestone 12 — CSV import:** Settings CSV upload with MusicBrainz matching, documented format and downloadable template.
 - **Milestone 13 — metadata review:** refresh from MusicBrainz now previews a field-by-field diff and only replaces the fields you confirm.
+- **Milestone 14 — Lidarr requests:** album pages can request the release group in Lidarr, adding missing artists unmonitored and reporting existing albums.
 - **Polish** — skeletons, empty states, error handling
 
 ## Next
 
-- **Lidarr:** request on track plus bulk requests by filter. Credentials are stored already; the client and status UI are not built.
+- **Bulk Lidarr requests:** request every album in a filter such as Rated, Listen Later or In Vinyl Collection. Single-album requests are built.
 - **Subsonic / Navidrome:** library lookup and links. Credentials are stored already; `search3` integration is not built.
 - **Background refresh for discovery:** move ListenBrainz and MusicBrainz alert refresh out of the page request so Track a Record stays fast with many artists.
 - **Recommendation tuning:** let the user dismiss a recommendation or hide it for a period, and tune the minimum-listen count.

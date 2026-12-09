@@ -10,7 +10,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - **Track a Record** search with MusicBrainz results, direct tracking, and artist pages for albums already in your journal.
 - Ratings from half a star to five stars, plus **Loved** and **Desert Island Disk** tiers with pink and gold accents.
 - Reviews, listened dates with a custom calendar, up to three favourite tracks, and tags.
-- Album pages with cover art, tracklist, genres, MusicBrainz refresh and streaming search links for YouTube, Spotify and Apple Music.
+- Album pages with cover art, tracklist, genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, and a **Request in Lidarr** action when configured.
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
 - **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold, and ListenBrainz, Lidarr and Subsonic credentials.
 - **CSV import** for albums and entries, with a documented format and downloadable template.
@@ -19,7 +19,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 ## Planned Features
 
 - Record Wall: an interactive full-screen album cover grid with hover navigation and ambient rotation.
-- Lidarr requests and Subsonic/Navidrome library lookup, using the credentials stored in Settings.
+- Bulk Lidarr requests and Subsonic/Navidrome library lookup, using the credentials stored in Settings.
 - Discogs collection import, scrobble history backfill, and statistics.
 - Account management, encrypted credentials at rest, and multi-user profiles.
 - Live wallpaper and printable exports, plus standalone streamer shells.
@@ -103,4 +103,9 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 6 (auth):** single-user password sign-in with scrypt hashing and encrypted session cookies, a `proxy.ts` guard for pages and APIs, and the `npm run auth:hash` helper.
 - **Milestone 7 (identity):** monochrome palette, Light/Dark/Auto theme, wordmark, favicon, Baloo 2 headings and Quicksand UI text.
 - **Milestone 8 (journal):** hamburger navigation, My TrackRecord presets, Desert Island callout, artist pages, in-library search, custom date picker, streaming links and the terminology pass.
-- **Milestone 9 (settings and import):** account settings table and forms, discovery settings, ListenBrainz recommendations, new-release alerts, and CSV import.
+- **Milestone 9 (journal):** hamburger navigation, My TrackRecord presets, Desert Island callout, artist pages, in-library search, custom date picker, streaming links and the terminology pass.
+- **Milestone 10 (settings):** account settings table and forms, default home view, release threshold, Light/Dark/Auto appearance and integration credentials.
+- **Milestone 11 (discovery):** ListenBrainz recommendations and new-release alerts on the Track a Record page.
+- **Milestone 12 (CSV import):** documented CSV upload with MusicBrainz matching and a downloadable template.
+- **Milestone 13 (metadata review):** MusicBrainz refresh shows a field-by-field diff and only replaces the fields you confirm.
+- **Milestone 14 (Lidarr):** Request in Lidarr on album pages, including unmonitored artist creation and duplicate detection.

@@ -7,6 +7,7 @@ import { AlbumCover } from "@/components/album-cover";
 import EntryForm from "@/components/entry-form";
 import { GenreEditor } from "@/components/genre-editor";
 import { RefreshMetadataButton } from "@/components/refresh-metadata-button";
+import { RequestInLidarrButton } from "@/components/request-lidarr-button";
 import { SiteHeader } from "@/components/site-header";
 import { TracklistPanel } from "@/components/tracklist-panel";
 import { requireUser } from "@/lib/auth/session";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/db/schema";
 import type { Track } from "@/lib/musicbrainz/types";
 import { displayStars, formatStars, isDesertIsland, isLoved } from "@/lib/rating";
+import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +62,10 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
   if (!album) notFound();
 
   const user = await requireUser();
+  const settings = await getSettings(user.id);
+  const lidarrConfigured = Boolean(
+    settings.lidarrUrl && settings.lidarrApiKey,
+  );
 
   const entry = await db.query.entries.findFirst({
     where: and(eq(entries.userId, user.id), eq(entries.albumId, id)),
@@ -199,6 +205,9 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
               >
                 Apple Music ↗
               </a>
+              {lidarrConfigured ? (
+                <RequestInLidarrButton albumId={album.id} />
+              ) : null}
               <RefreshMetadataButton albumId={album.id} />
             </div>
           </div>

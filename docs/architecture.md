@@ -59,9 +59,10 @@ The palette is monochrome on `#242424` and `#f6f5ef`, with two semantic accents 
 ```text
 app/                 routes, layouts, route handlers, Server Actions usage
 components/          shared UI, mostly server components
-lib/actions/         Server Actions (auth, entries, album metadata, settings, import)
+lib/actions/         Server Actions (auth, entries, album metadata, settings, import, integrations)
 lib/auth/            password hashing, session config, route helpers
 lib/db/              Drizzle client and schema
+lib/integrations/    third-party clients such as Lidarr
 lib/musicbrainz/     MusicBrainz client and types
 lib/discovery.ts     ListenBrainz recommendations and new-release alerts
 lib/settings.ts      account settings defaults and validation
