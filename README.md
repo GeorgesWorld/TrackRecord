@@ -10,7 +10,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - **Track a Record** search with MusicBrainz results, direct tracking, and artist pages for albums already in your journal.
 - Ratings from half a star to five stars, plus **Loved** and **Desert Island Disk** tiers with pink and gold accents.
 - Reviews, listened dates with a custom calendar, up to three favourite tracks, and tags.
-- Album pages with cover art, tracklist, genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, and a **Request in Lidarr** action when configured.
+- Album pages with cover art, tracklist, genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a **Request in Lidarr** action when configured, and a Subsonic/Navidrome check that links to the album when your music server has it.
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
 - **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold, and ListenBrainz, Lidarr and Subsonic credentials. Lidarr credentials are validated before saving, new albums sync automatically when first tracked, and a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter.
 - **CSV import** for albums and entries, with a documented format and downloadable template.
@@ -19,7 +19,6 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 ## Planned Features
 
 - Record Wall: an interactive full-screen album cover grid with hover navigation and ambient rotation.
-- Subsonic/Navidrome library lookup.
 - Discogs collection import, scrobble history backfill, and statistics.
 - Account management, encrypted credentials at rest, and multi-user profiles.
 - Live wallpaper and printable exports, plus standalone streamer shells.
@@ -110,3 +109,4 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 13 (metadata review):** MusicBrainz refresh shows a field-by-field diff and only replaces the fields you confirm.
 - **Milestone 14 (Lidarr):** Request in Lidarr on album pages, including unmonitored artist creation and duplicate detection.
 - **Milestone 15 (Lidarr settings):** Test and save validates credentials before storing them, Look for albums in Lidarr bulk-requests the library or a chosen filter, and new albums sync automatically when first tracked.
+- **Milestone 16 (music server):** album pages check a configured Subsonic-compatible server and link to the album when it is present.

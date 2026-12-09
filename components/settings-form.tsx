@@ -390,6 +390,11 @@ export function SettingsForm({ settings }: { settings: Settings }) {
                 />
               </div>
             </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
+              When saved, album pages check whether the album is already in your
+              music server, using the Subsonic search API. Navidrome and other
+              Subsonic-compatible servers are supported.
+            </p>
           </div>
         </div>
       </Section>

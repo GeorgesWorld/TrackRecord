@@ -13,7 +13,7 @@ TrackRecord is local-first. Integrations are optional, configured in **Settings*
 | Streaming search links | Built | YouTube, Spotify, Apple Music search links |
 | CSV import | Built | importing albums and entries from a file |
 | Lidarr | Built | requesting an album from its page; bulk requests still planned |
-| Subsonic / Navidrome | Planned | searching a local music server |
+| Subsonic / Navidrome | Built | checking a local music server and linking to the album |
 | Discogs | Later | importing vinyl collection and wish list |
 
 ## MusicBrainz
@@ -76,11 +76,14 @@ The per-album **Request in Lidarr** button stays as the quick path for a single 
 
 ## Subsonic / Navidrome
 
-Planned use: check whether an album exists in a local music server and link to it.
+Album pages check whether the album is already in a Subsonic-compatible music server when its URL, username and password are saved in Settings. The check streams inside a Suspense boundary, so the album page does not wait on the server.
 
-- Needs the server URL, username, and password (Subsonic authentication is credential-based; some servers also expose an API key).
-- Uses the Subsonic `search3` endpoint server-side.
-- Credentials are used only on the server and are never exposed to the browser.
+- Uses the Subsonic `search3.view` endpoint with token authentication (`md5(password + salt)`), server-side only.
+- Searches by artist and title, then accepts only an album whose normalized title matches.
+- Found albums are linked from the page. Navidrome album routes use `/app/#/album/<id>/show`; other Subsonic forks use `/app/#/album/<id>`.
+- Not found shows **Not in your music server**. A failure shows **Music server unavailable**, with the server's reason in the tooltip.
+- Results are cached in memory for ten minutes per title and artist, so a newly imported album can take up to ten minutes to appear as found.
+- The integration only reads the server. It does not add, download or play anything.
 
 ## CSV import
 

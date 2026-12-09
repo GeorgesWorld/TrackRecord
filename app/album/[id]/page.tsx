@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { and, eq, sql } from "drizzle-orm";
 
 import { AlbumCover } from "@/components/album-cover";
@@ -9,6 +10,7 @@ import { GenreEditor } from "@/components/genre-editor";
 import { RefreshMetadataButton } from "@/components/refresh-metadata-button";
 import { RequestInLidarrButton } from "@/components/request-lidarr-button";
 import { SiteHeader } from "@/components/site-header";
+import { SubsonicStatus } from "@/components/subsonic-status";
 import { TracklistPanel } from "@/components/tracklist-panel";
 import { requireUser } from "@/lib/auth/session";
 import { collectionLabel } from "@/lib/collection";
@@ -65,6 +67,11 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
   const settings = await getSettings(user.id);
   const lidarrConfigured = Boolean(
     settings.lidarrUrl && settings.lidarrApiKey,
+  );
+  const subsonicConfigured = Boolean(
+    settings.subsonicUrl &&
+      settings.subsonicUsername &&
+      settings.subsonicPassword,
   );
 
   const entry = await db.query.entries.findFirst({
@@ -205,6 +212,21 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
               >
                 Apple Music ↗
               </a>
+              {subsonicConfigured ? (
+                <Suspense
+                  fallback={
+                    <span className="text-xs text-muted/50">
+                      Checking music server…
+                    </span>
+                  }
+                >
+                  <SubsonicStatus
+                    settings={settings}
+                    title={album.title}
+                    artist={album.artist}
+                  />
+                </Suspense>
+              ) : null}
               {lidarrConfigured ? (
                 <RequestInLidarrButton albumId={album.id} />
               ) : null}
