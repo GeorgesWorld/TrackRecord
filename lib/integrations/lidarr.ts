@@ -25,6 +25,15 @@ type LidarrAlbum = {
 type LidarrProfile = { id: number; name?: string };
 type LidarrRootFolder = { path: string };
 
+type LidarrConfig = { url: string; apiKey: string };
+
+export type LidarrArtistCache = Map<string, LidarrArtist>;
+
+export type LidarrConnectionInfo = {
+  version: string | null;
+  profileCount: number;
+};
+
 export type LidarrRequestAlbum = {
   mbid: string;
   title: string;
@@ -73,21 +82,24 @@ function validationMessage(data: unknown, fallback: string): string {
   return fallback;
 }
 
+function requireConfig(url: string, apiKey: string): LidarrConfig {
+  if (!url || !apiKey) {
+    throw new LidarrError("Add the Lidarr server address and API key in Settings.");
+  }
+  return { url, apiKey };
+}
+
 async function lidarrFetch<T>(
-  settings: Settings,
+  config: LidarrConfig,
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  if (!settings.lidarrUrl || !settings.lidarrApiKey) {
-    throw new LidarrError("Add the Lidarr server address and API key in Settings.");
-  }
-
   let response: Response;
   try {
-    response = await fetch(`${apiBase(settings.lidarrUrl)}${path}`, {
+    response = await fetch(`${apiBase(config.url)}${path}`, {
       ...init,
       headers: {
-        "X-Api-Key": settings.lidarrApiKey,
+        "X-Api-Key": config.apiKey,
         Accept: "application/json",
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
         ...init?.headers,
@@ -125,21 +137,32 @@ async function lidarrFetch<T>(
 }
 
 async function findArtist(
-  settings: Settings,
+  config: LidarrConfig,
   album: LidarrRequestAlbum,
+  cache?: LidarrArtistCache,
 ): Promise<LidarrArtist | null> {
   if (!album.artistMbid) return null;
 
+  const cached = cache?.get(album.artistMbid);
+  if (cached) return cached;
+
   const local = await lidarrFetch<LidarrArtist[]>(
-    settings,
+    config,
     `/artist?mbId=${encodeURIComponent(album.artistMbid)}`,
   );
-  return local[0] ?? null;
+
+  if (local[0]) {
+    cache?.set(album.artistMbid, local[0]);
+    return local[0];
+  }
+
+  return null;
 }
 
 async function addArtist(
-  settings: Settings,
+  config: LidarrConfig,
   album: LidarrRequestAlbum,
+  cache?: LidarrArtistCache,
 ): Promise<LidarrArtist> {
   if (!album.artistMbid) {
     throw new LidarrError(
@@ -148,7 +171,7 @@ async function addArtist(
   }
 
   const results = await lidarrFetch<LidarrArtist[]>(
-    settings,
+    config,
     `/artist/lookup?term=${encodeURIComponent(album.artist)}`,
   );
   const candidate = results.find(
@@ -162,9 +185,9 @@ async function addArtist(
   }
 
   const [roots, qualityProfiles, metadataProfiles] = await Promise.all([
-    lidarrFetch<LidarrRootFolder[]>(settings, "/rootfolder"),
-    lidarrFetch<LidarrProfile[]>(settings, "/qualityprofile"),
-    lidarrFetch<LidarrProfile[]>(settings, "/metadataprofile"),
+    lidarrFetch<LidarrRootFolder[]>(config, "/rootfolder"),
+    lidarrFetch<LidarrProfile[]>(config, "/qualityprofile"),
+    lidarrFetch<LidarrProfile[]>(config, "/metadataprofile"),
   ]);
 
   const rootFolder = roots[0];
@@ -177,7 +200,7 @@ async function addArtist(
     );
   }
 
-  return lidarrFetch<LidarrArtist>(settings, "/artist", {
+  const added = await lidarrFetch<LidarrArtist>(config, "/artist", {
     method: "POST",
     body: JSON.stringify({
       ...candidate,
@@ -192,6 +215,28 @@ async function addArtist(
       },
     }),
   });
+
+  cache?.set(album.artistMbid, added);
+
+  return added;
+}
+
+/** Verifies the URL and API key against a cheap authenticated endpoint. */
+export async function testLidarrConnection(
+  url: string,
+  apiKey: string,
+): Promise<LidarrConnectionInfo> {
+  const config = requireConfig(url.trim(), apiKey.trim());
+
+  const [status, profiles] = await Promise.all([
+    lidarrFetch<{ version?: string }>(config, "/system/status"),
+    lidarrFetch<LidarrProfile[]>(config, "/qualityprofile"),
+  ]);
+
+  return {
+    version: typeof status?.version === "string" ? status.version : null,
+    profileCount: profiles.length,
+  };
 }
 
 /**
@@ -201,15 +246,18 @@ async function addArtist(
 export async function requestAlbumInLidarr(
   settings: Settings,
   album: LidarrRequestAlbum,
+  cache?: LidarrArtistCache,
 ): Promise<LidarrRequestResult> {
+  const config = requireConfig(settings.lidarrUrl, settings.lidarrApiKey);
+
   const existing = await lidarrFetch<LidarrAlbum[]>(
-    settings,
+    config,
     `/album?foreignAlbumId=${encodeURIComponent(album.mbid)}`,
   );
 
   if (existing[0]) {
     if (!existing[0].monitored) {
-      await lidarrFetch(settings, `/album/${existing[0].id}`, {
+      await lidarrFetch(config, `/album/${existing[0].id}`, {
         method: "PUT",
         body: JSON.stringify({ ...existing[0], monitored: true }),
       });
@@ -222,10 +270,11 @@ export async function requestAlbumInLidarr(
   }
 
   const artist =
-    (await findArtist(settings, album)) ?? (await addArtist(settings, album));
+    (await findArtist(config, album, cache)) ??
+    (await addArtist(config, album, cache));
 
   const results = await lidarrFetch<LidarrAlbum[]>(
-    settings,
+    config,
     `/album/lookup?term=${encodeURIComponent(
       `${album.artist} ${album.title}`,
     )}`,
@@ -240,7 +289,7 @@ export async function requestAlbumInLidarr(
     );
   }
 
-  await lidarrFetch(settings, "/album", {
+  await lidarrFetch(config, "/album", {
     method: "POST",
     body: JSON.stringify({
       ...candidate,

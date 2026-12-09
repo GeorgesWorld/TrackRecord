@@ -1,12 +1,33 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
 
-import { saveSettings } from "@/lib/actions/settings";
+import {
+  lookForAlbumsInLidarr,
+  type LidarrBulkResult,
+  type LidarrBulkScope,
+} from "@/lib/actions/integrations";
+import {
+  saveSettings,
+  testLidarrSettings,
+} from "@/lib/actions/settings";
 import type { SettingsActionState } from "@/lib/actions/types";
 import type { Settings } from "@/lib/settings";
 
 const initialState: SettingsActionState = { status: "idle" };
+
+const lidarrBulkFilters: { value: LidarrBulkScope; label: string }[] = [
+  { value: "all", label: "All tracked albums" },
+  { value: "rated", label: "Rated albums" },
+  { value: "listened", label: "Listened" },
+  { value: "loved", label: "Loved" },
+  { value: "island", label: "Desert Island Disks" },
+  { value: "want", label: "Listen Later" },
+  { value: "owned", label: "In Vinyl Collection" },
+  { value: "wanted", label: "Vinyl Wanted" },
+];
+
+const emptyBulkResult: LidarrBulkResult = { status: "idle", message: "" };
 
 const homeViewLabels: { value: string; label: string; hint: string }[] = [
   {
@@ -77,6 +98,30 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     saveSettings,
     initialState,
   );
+  const [lidarrState, lidarrAction, lidarrPending] = useActionState(
+    testLidarrSettings,
+    initialState,
+  );
+  const [bulkScope, setBulkScope] = useState<LidarrBulkScope>("all");
+  const [bulkResult, setBulkResult] = useState<LidarrBulkResult>(
+    emptyBulkResult,
+  );
+  const [bulkPending, startBulk] = useTransition();
+
+  function handleBulkLookup() {
+    startBulk(async () => {
+      setBulkResult(await lookForAlbumsInLidarr(bulkScope));
+    });
+  }
+
+  const bulkTone =
+    bulkResult.status === "error"
+      ? "text-danger"
+      : bulkResult.status === "done" && (bulkResult.failed ?? 0) > 0
+        ? "text-danger"
+        : bulkResult.status === "done" && (bulkResult.skipped ?? 0) > 0
+          ? "text-muted"
+          : "text-success";
 
   return (
     <form action={formAction} className="space-y-5">
@@ -221,6 +266,84 @@ export function SettingsForm({ settings }: { settings: Settings }) {
               Missing artists are added unmonitored so only the requested album
               is searched.
             </p>
+
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                formAction={lidarrAction}
+                disabled={lidarrPending || pending}
+                className="rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+              >
+                {lidarrPending ? "Testing…" : "Test and save"}
+              </button>
+              {lidarrState.status === "saved" ? (
+                <p
+                  role="status"
+                  className="max-w-md text-[11px] leading-relaxed text-success"
+                >
+                  {lidarrState.message}
+                </p>
+              ) : null}
+              {lidarrState.status === "error" ? (
+                <p
+                  role="status"
+                  className="max-w-md text-[11px] leading-relaxed text-danger"
+                >
+                  {lidarrState.message}
+                </p>
+              ) : null}
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
+              Credentials are only saved when Lidarr answers with this address
+              and API key.
+            </p>
+
+            <div className="mt-4 border-t border-line/70 pt-4">
+              <h4 className="text-[11px] font-medium tracking-[0.16em] text-muted uppercase">
+                Bulk request
+              </h4>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                <label htmlFor="lidarrBulkScope" className="sr-only">
+                  Albums to look for in Lidarr
+                </label>
+                <select
+                  id="lidarrBulkScope"
+                  value={bulkScope}
+                  onChange={(event) =>
+                    setBulkScope(event.target.value as LidarrBulkScope)
+                  }
+                  disabled={bulkPending}
+                  className={`${inputClasses} sm:max-w-64`}
+                >
+                  {lidarrBulkFilters.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleBulkLookup}
+                  disabled={bulkPending}
+                  className="shrink-0 rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+                >
+                  {bulkPending ? "Looking…" : "Look for albums in Lidarr"}
+                </button>
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
+                Checks the saved filters once and requests every album Lidarr is
+                missing. Run it whenever you want a refresh; it never runs
+                automatically.
+              </p>
+              {bulkResult.status !== "idle" ? (
+                <p
+                  role="status"
+                  className={`mt-2 max-w-xl text-[11px] leading-relaxed ${bulkTone}`}
+                >
+                  {bulkResult.message}
+                </p>
+              ) : null}
+            </div>
           </div>
 
           <div className="border-t border-line/70 pt-4">

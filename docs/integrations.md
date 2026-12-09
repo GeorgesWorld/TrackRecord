@@ -64,12 +64,12 @@ Album pages show **Request in Lidarr** when the server address and API key are s
 - Errors are returned as inline status text and never block the journal; a request failure leaves the entry untouched.
 - The client lives in `lib/integrations/lidarr.ts`, uses `X-Api-Key`, and gives up after 20 seconds.
 
-### Planned Settings actions
+### Settings actions
 
-Two actions belong beside the Lidarr credentials in Settings:
+Two actions sit beside the Lidarr credentials:
 
-- **Test and save credentials:** validate the server address and API key against Lidarr, for example through a lightweight status or profile endpoint, and only save them when validation succeeds. A failed test leaves the existing saved credentials untouched and shows the Lidarr error inline.
-- **Look for albums in Lidarr:** a one-time bulk action that checks every tracked album, or every album in a chosen filter (Rated, Listen Later, In Vinyl Collection, Vinyl Wanted), and requests the missing ones. It should report added, already-present and failed albums, and it should not run automatically on every page load. This is a deliberate manual refresh rather than a background sync.
+- **Test and save:** validates the server address and API key against Lidarr's status and quality-profile endpoints. Credentials are saved only when the test succeeds; a failed test leaves the existing saved values untouched and shows the Lidarr error inline.
+- **Look for albums in Lidarr:** a manual bulk action that checks every tracked album, or every album in a chosen filter (All, Rated, Listened, Loved, Desert Island Disks, Listen Later, In Vinyl Collection, Vinyl Wanted), and requests the missing ones. It reports how many were requested, already present, skipped for a missing artist ID, or failed, and it only runs when pressed. Artists are cached for the run, so each artist is resolved once.
 
 The per-album **Request in Lidarr** button stays as the quick path for a single album.
 

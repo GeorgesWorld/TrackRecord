@@ -18,6 +18,11 @@ import {
 import { searchReleaseGroups } from "@/lib/musicbrainz/client";
 import type { Track } from "@/lib/musicbrainz/types";
 import {
+  LidarrError,
+  testLidarrConnection,
+} from "@/lib/integrations/lidarr";
+import {
+  getSettings,
   isHomeView,
   isReleaseThreshold,
 } from "@/lib/settings";
@@ -123,6 +128,78 @@ export async function saveSettings(
   revalidatePath("/settings");
 
   return { status: "saved", message: "Settings saved." };
+}
+
+/**
+ * Validates the Lidarr address and API key before saving them, so a broken
+ * integration never replaces working credentials.
+ */
+export async function testLidarrSettings(
+  _previousState: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  const user = await requireUser();
+  const url = normalizeUrl(readField(formData, "lidarrUrl"));
+  const apiKey = readField(formData, "lidarrApiKey");
+
+  if (!url) {
+    return {
+      status: "error",
+      message: "The Lidarr server address must start with http:// or https://.",
+    };
+  }
+
+  if (!apiKey) {
+    return { status: "error", message: "Add the Lidarr API key to test it." };
+  }
+
+  let connection;
+  try {
+    connection = await testLidarrConnection(url, apiKey);
+  } catch (error) {
+    if (error instanceof LidarrError) {
+      return { status: "error", message: error.message };
+    }
+
+    console.error("Failed to test Lidarr", error);
+    return {
+      status: "error",
+      message: "Could not reach Lidarr. Check the address and that it is running.",
+    };
+  }
+
+  const current = await getSettings(user.id);
+  const updatedAt = new Date();
+
+  await getDb()
+    .insert(appSettings)
+    .values({
+      userId: user.id,
+      homeView: current.homeView,
+      releaseThreshold: current.releaseThreshold,
+      lidarrUrl: url,
+      lidarrApiKey: apiKey,
+      updatedAt,
+    })
+    .onConflictDoUpdate({
+      target: appSettings.userId,
+      set: { lidarrUrl: url, lidarrApiKey: apiKey, updatedAt },
+    });
+
+  revalidatePath("/");
+  revalidatePath("/settings");
+
+  const version = connection.version
+    ? `Lidarr ${connection.version}`
+    : "Lidarr";
+
+  return {
+    status: "saved",
+    message:
+      connection.profileCount === 0
+        ? `${version} connected, but it has no quality profile yet. Add one in Lidarr before requesting albums.`
+        : `${version} connected. Credentials saved.`,
+  };
 }
 
 type ImportRow = Record<string, string>;

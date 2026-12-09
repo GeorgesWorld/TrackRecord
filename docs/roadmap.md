@@ -18,11 +18,11 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 12 — CSV import:** Settings CSV upload with MusicBrainz matching, documented format and downloadable template.
 - **Milestone 13 — metadata review:** refresh from MusicBrainz now previews a field-by-field diff and only replaces the fields you confirm.
 - **Milestone 14 — Lidarr requests:** album pages can request the release group in Lidarr, adding missing artists unmonitored and reporting existing albums.
+- **Milestone 15 — Lidarr settings actions:** Test and save validates credentials before storing them, and Look for albums in Lidarr bulk-requests the library or a chosen filter with a per-run summary.
 - **Polish** — tidy up, snagging, skeletons, empty states, error handling
 
 ## Next
 
-- **Lidarr settings actions:** add **Test and save credentials** beside the Lidarr fields, saving only when Lidarr validates them, and a **Look for albums in Lidarr** bulk action for the whole TrackRecord or an existing filter (Rated, Listen Later, In Vinyl Collection, Vinyl Wanted). It reports added, already-present and failed albums and only runs when pressed.
 - **Subsonic / Navidrome:** library lookup and links. Credentials are stored already; `search3` integration is not built.
 - **Background refresh for discovery:** move ListenBrainz and MusicBrainz alert refresh out of the page request so Track a Record stays fast with many artists.
 - **Recommendation tuning:** let the user dismiss a recommendation or hide it for a period, and tune the minimum-listen count.
@@ -54,7 +54,7 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - Favourite Tracks drop down menus should be same design as date picker.
 - Save changes button should appear right at the bottom, after genres
 - Refresh metadata and Request in Lidarr should come on new line after streaming services links.
-- Request in Lidarer
+
 
 
 ### Home page:
