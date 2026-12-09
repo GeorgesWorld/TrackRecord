@@ -86,11 +86,11 @@ const viewPresets: ViewPreset[] = [
 
 const sortOptions: { value: LibrarySort; label: string }[] = [
   { value: "rating", label: "Rating" },
+  { value: "artist", label: "Artist" },
+  { value: "year", label: "Year" },
   { value: "rated", label: "Date Rated" },
   { value: "added", label: "Date Added" },
   { value: "updated", label: "Date Updated" },
-  { value: "artist", label: "Artist" },
-  { value: "year", label: "Year" },
 ];
 
 const viewLabels: Record<LibraryView, string> = {
