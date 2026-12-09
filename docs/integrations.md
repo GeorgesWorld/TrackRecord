@@ -61,6 +61,7 @@ Album pages show **Request in Lidarr** when the server address and API key are s
 - Lidarr identifies artists and albums by MusicBrainz IDs, so TrackRecord matches on the stored artist and release-group MBIDs.
 - Requesting an album adds the artist unmonitored when it is not in Lidarr, then adds the release group monitored and starts a search. Nothing else by the artist is downloaded.
 - If the album is already in Lidarr, the request is a no-op that reports the existing album instead of duplicating it.
+- Saving an album's **first entry** also requests it automatically, including albums added through CSV import. The request runs with Next's `after()` once the response is sent, so tracking an album never waits on Lidarr; missing credentials and failures are logged and otherwise ignored.
 - Errors are returned as inline status text and never block the journal; a request failure leaves the entry untouched.
 - The client lives in `lib/integrations/lidarr.ts`, uses `X-Api-Key`, and gives up after 20 seconds.
 

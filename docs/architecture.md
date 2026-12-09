@@ -36,7 +36,7 @@ TrackRecord is a single-user, self-hosted music journal. It is a Next.js App Rou
 1. `proxy.ts` reads the encrypted session cookie. Unauthenticated page requests redirect to `/login?next=…`; API requests return `401`.
 2. Pages call `requireUser()` from `lib/auth/session.ts`. This is a second check because proxy matchers can drift, and Server Actions always re-check before writing.
 3. Page data comes from `lib/library.ts`, `lib/albums.ts`, or direct Drizzle queries. All queries are scoped to the signed-in user even though the app is single-user.
-4. Mutations run as Server Actions in `lib/actions/`, validate input with Zod, write in a transaction where needed, then `revalidatePath()` the affected routes.
+4. Mutations run as Server Actions in `lib/actions/`, validate input with Zod, write in a transaction where needed, then `revalidatePath()` the affected routes. Best-effort integration work, such as the automatic Lidarr request after an album is tracked, is scheduled with `after()` so the response is not delayed.
 
 ## MusicBrainz client
 

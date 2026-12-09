@@ -14,6 +14,7 @@ import {
   entryTags,
   tags,
 } from "@/lib/db/schema";
+import { scheduleLidarrSync } from "@/lib/integrations/lidarr-sync";
 import type { Track } from "@/lib/musicbrainz/types";
 
 const UUID_PATTERN =
@@ -239,6 +240,11 @@ export async function saveEntry(
 
   revalidatePath(`/album/${albumId}`);
   revalidatePath("/");
+
+  // The first entry is what puts an album into the TrackRecord.
+  if (!existing) {
+    scheduleLidarrSync(user.id, [albumId]);
+  }
 
   return { status: "saved", message: "Entry saved." };
 }

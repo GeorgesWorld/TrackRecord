@@ -12,7 +12,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - Reviews, listened dates with a custom calendar, up to three favourite tracks, and tags.
 - Album pages with cover art, tracklist, genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, and a **Request in Lidarr** action when configured.
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
-- **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold, and ListenBrainz, Lidarr and Subsonic credentials. Lidarr credentials are validated before saving, and a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter.
+- **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold, and ListenBrainz, Lidarr and Subsonic credentials. Lidarr credentials are validated before saving, new albums sync automatically when first tracked, and a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter.
 - **CSV import** for albums and entries, with a documented format and downloadable template.
 - ListenBrainz recommendations and new-release alerts from artists you rate highly, shown on the Track a Record page.
 
@@ -109,4 +109,4 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 12 (CSV import):** documented CSV upload with MusicBrainz matching and a downloadable template.
 - **Milestone 13 (metadata review):** MusicBrainz refresh shows a field-by-field diff and only replaces the fields you confirm.
 - **Milestone 14 (Lidarr):** Request in Lidarr on album pages, including unmonitored artist creation and duplicate detection.
-- **Milestone 15 (Lidarr settings):** Test and save validates credentials before storing them, and Look for albums in Lidarr bulk-requests the library or a chosen filter.
+- **Milestone 15 (Lidarr settings):** Test and save validates credentials before storing them, Look for albums in Lidarr bulk-requests the library or a chosen filter, and new albums sync automatically when first tracked.

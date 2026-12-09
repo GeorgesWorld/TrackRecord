@@ -21,6 +21,7 @@ import {
   LidarrError,
   testLidarrConnection,
 } from "@/lib/integrations/lidarr";
+import { scheduleLidarrSync } from "@/lib/integrations/lidarr-sync";
 import {
   getSettings,
   isHomeView,
@@ -403,6 +404,7 @@ export async function importAlbums(
 
   const db = getDb();
   const errors: string[] = [];
+  const newAlbumIds: string[] = [];
   let imported = 0;
 
   for (const [index, row] of rows.entries()) {
@@ -454,6 +456,15 @@ export async function importAlbums(
     const ratedAt = parsed.rating ? new Date() : null;
 
     try {
+      const [existingEntry] = await db
+        .select({ id: entries.id })
+        .from(entries)
+        .where(
+          and(eq(entries.userId, user.id), eq(entries.albumId, album.id)),
+        )
+        .limit(1);
+      const isNewAlbum = !existingEntry;
+
       await db.transaction(async (tx) => {
         const [entry] = await tx
           .insert(entries)
@@ -536,6 +547,7 @@ export async function importAlbums(
       });
 
       imported += 1;
+      if (isNewAlbum) newAlbumIds.push(album.id);
     } catch (error) {
       const message = String(
         error instanceof Error ? error.message : "Could not save the row.",
@@ -552,6 +564,7 @@ export async function importAlbums(
 
   if (imported > 0) {
     revalidatePath("/");
+    scheduleLidarrSync(user.id, newAlbumIds);
   }
 
   if (imported === 0) {
