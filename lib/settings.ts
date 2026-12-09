@@ -1,0 +1,93 @@
+import "server-only";
+
+import { eq } from "drizzle-orm";
+
+import { getDb } from "@/lib/db/client";
+import { appSettings } from "@/lib/db/schema";
+import type { LibrarySort, LibraryView } from "@/lib/library";
+
+export const homeViewOptions = ["rating", "recent", "listen-later"] as const;
+
+export type HomeView = (typeof homeViewOptions)[number];
+
+export const releaseThresholds = ["3", "4", "5", "loved", "island"] as const;
+
+export type ReleaseThreshold = (typeof releaseThresholds)[number];
+
+export type Settings = {
+  homeView: HomeView;
+  releaseThreshold: ReleaseThreshold;
+  listenbrainzUsername: string;
+  listenbrainzToken: string;
+  lidarrUrl: string;
+  lidarrApiKey: string;
+  subsonicUrl: string;
+  subsonicUsername: string;
+  subsonicPassword: string;
+};
+
+export const defaultSettings: Settings = {
+  homeView: "rating",
+  releaseThreshold: "loved",
+  listenbrainzUsername: "",
+  listenbrainzToken: "",
+  lidarrUrl: "",
+  lidarrApiKey: "",
+  subsonicUrl: "",
+  subsonicUsername: "",
+  subsonicPassword: "",
+};
+
+export function isHomeView(value: unknown): value is HomeView {
+  return (
+    typeof value === "string" &&
+    (homeViewOptions as readonly string[]).includes(value)
+  );
+}
+
+export function isReleaseThreshold(
+  value: unknown,
+): value is ReleaseThreshold {
+  return (
+    typeof value === "string" &&
+    (releaseThresholds as readonly string[]).includes(value)
+  );
+}
+
+/** Maps the saved home preset onto the library view and sort it represents. */
+export function homeViewParams(view: HomeView): {
+  view: LibraryView;
+  sort: LibrarySort;
+} {
+  switch (view) {
+    case "recent":
+      return { view: "listened", sort: "rated" };
+    case "listen-later":
+      return { view: "want", sort: "added" };
+    case "rating":
+    default:
+      return { view: "listened", sort: "rating" };
+  }
+}
+
+export async function getSettings(userId: string): Promise<Settings> {
+  const row = await getDb().query.appSettings.findFirst({
+    where: eq(appSettings.userId, userId),
+  });
+
+  if (!row) return defaultSettings;
+
+  return {
+    homeView: isHomeView(row.homeView) ? row.homeView : "rating",
+    releaseThreshold: isReleaseThreshold(row.releaseThreshold)
+      ? row.releaseThreshold
+      : "loved",
+    listenbrainzUsername: row.listenbrainzUsername ?? "",
+    listenbrainzToken: row.listenbrainzToken ?? "",
+    lidarrUrl: row.lidarrUrl ?? "",
+    lidarrApiKey: row.lidarrApiKey ?? "",
+    subsonicUrl: row.subsonicUrl ?? "",
+    subsonicUsername: row.subsonicUsername ?? "",
+    subsonicPassword: row.subsonicPassword ?? "",
+  };
+}

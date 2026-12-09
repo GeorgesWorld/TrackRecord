@@ -1,0 +1,102 @@
+import type { Metadata } from "next";
+
+import { ImportForm } from "@/components/import-form";
+import { SettingsForm } from "@/components/settings-form";
+import { SiteHeader } from "@/components/site-header";
+import { ThemeSettingControl } from "@/components/theme-setting";
+import { requireUser } from "@/lib/auth/session";
+import { getSettings } from "@/lib/settings";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Settings",
+};
+
+export default async function SettingsPage() {
+  const user = await requireUser();
+  const settings = await getSettings(user.id);
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 sm:px-10">
+      <SiteHeader />
+
+      <main className="flex-1 pb-24">
+        <p className="text-xs font-medium tracking-[0.22em] text-accent uppercase">
+          Preferences
+        </p>
+        <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
+          Settings
+        </h1>
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
+          Choose how My TrackRecord opens, set your release threshold, and
+          connect the services you use.
+        </p>
+
+        <section
+          aria-labelledby="appearance-heading"
+          className="mt-8 rounded-2xl border border-line bg-surface/50 p-5 sm:p-6"
+        >
+          <h2
+            id="appearance-heading"
+            className="text-sm font-semibold tracking-[0.22em] uppercase"
+          >
+            Appearance
+          </h2>
+          <div className="mt-4">
+            <ThemeSettingControl />
+          </div>
+        </section>
+
+        <div className="mt-5">
+          <SettingsForm settings={settings} />
+        </div>
+
+        <section
+          aria-labelledby="import-heading"
+          className="mt-5 rounded-2xl border border-line bg-surface/50 p-5 sm:p-6"
+        >
+          <h2
+            id="import-heading"
+            className="text-sm font-semibold tracking-[0.22em] uppercase"
+          >
+            Import
+          </h2>
+          <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted">
+            Import albums and entries from a CSV file. Rows with a MusicBrainz
+            release-group ID are matched exactly; rows without one are searched
+            by artist and title. The full format is documented in{" "}
+            <code className="rounded bg-ink/60 px-1 py-0.5 text-[11px]">
+              docs/csv-import.md
+            </code>
+            .
+          </p>
+          <div className="mt-4">
+            <ImportForm />
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="account-heading"
+          className="mt-5 rounded-2xl border border-dashed border-line px-5 py-6"
+        >
+          <h2
+            id="account-heading"
+            className="text-sm font-semibold tracking-[0.22em] uppercase"
+          >
+            Account
+          </h2>
+          <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted">
+            Account editing — display name, email and password — is deferred
+            until the environment-seeding strategy is reworked. For now, rotate
+            the password with{" "}
+            <code className="rounded bg-ink/60 px-1 py-0.5 text-[11px]">
+              npm run auth:hash
+            </code>{" "}
+            and update <code>.env</code>.
+          </p>
+        </section>
+      </main>
+    </div>
+  );
+}

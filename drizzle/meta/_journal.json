@@ -15,6 +15,20 @@
       "when": 1796687361788,
       "tag": "0001_boring_darwin",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796781941060,
+      "tag": "0002_marvelous_changeling",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796782151349,
+      "tag": "0003_marvelous_iron_lad",
+      "breakpoints": true
     }
   ]
 }

@@ -19,11 +19,11 @@ const baloo = Baloo_2({
 
 export const metadata: Metadata = {
   title: {
-    default: "TrackRecord — a Letterboxd for music",
+    default: "TrackRecord — Your music journal",
     template: "%s · TrackRecord",
   },
   description:
-    "Log the albums you have listened to, rate them, and build a wall of your collection.",
+    "Track the albums you have listened to, rate them, and keep a journal of your collection.",
   applicationName: "TrackRecord",
 };
 
@@ -32,7 +32,7 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 };
 
-const themeScript = `(function(){try{var m=localStorage.getItem("tr-mode");if(m!=="dark"&&m!=="light")m="dark";var r=document.documentElement;r.dataset.mode=m;var e=document.querySelector('meta[name="theme-color"]');if(e)e.setAttribute("content",m==="light"?"#f6f5ef":"#242424");}catch(e){}})();`;
+const themeScript = `(function(){try{var s=localStorage.getItem("tr-mode");if(s!=="dark"&&s!=="light"&&s!=="auto")s="dark";var d=window.matchMedia("(prefers-color-scheme: dark)").matches;var m=s==="auto"?(d?"dark":"light"):s;var r=document.documentElement;r.dataset.mode=m;r.dataset.theme=s;var e=document.querySelector('meta[name="theme-color"]');if(e)e.setAttribute("content",m==="light"?"#f6f5ef":"#242424");}catch(e){}})();`;
 
 export default function RootLayout({
   children,

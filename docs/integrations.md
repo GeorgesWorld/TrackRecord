@@ -1,0 +1,84 @@
+# Integrations
+
+TrackRecord is local-first. Integrations are optional, configured in **Settings**, and must degrade gracefully when unavailable: the journal and collection features never depend on an external service.
+
+## Status
+
+| Integration | State | Used for |
+| --- | --- | --- |
+| MusicBrainz | Built | search, album metadata, genres, tracklists, new releases |
+| Cover Art Archive | Built | cover art |
+| ListenBrainz | Built | recommendations from recent scrobbles |
+| MusicBrainz new releases | Built | releases by artists rated at or above the threshold |
+| Streaming search links | Built | YouTube, Spotify, Apple Music search links |
+| CSV import | Built | importing albums and entries from a file |
+| Lidarr | Planned | requesting albums, bulk requests by filter |
+| Subsonic / Navidrome | Planned | searching a local music server |
+| Discogs | Later | importing vinyl collection and wish list |
+
+## MusicBrainz
+
+- Base URL: `https://musicbrainz.org/ws/2`
+- User agent: `TrackRecord/0.1 (https://github.com/GeorgesWorld/CrateMaster)`
+- Rate limit: one request per second, enforced by a process-wide queue in `lib/musicbrainz/client.ts`.
+- Search results are cached in memory for five minutes; album metadata and tracklists are cached in Postgres.
+- No credentials are required.
+
+## ListenBrainz
+
+Recommendations from recently scrobbled releases that are not already in TrackRecord.
+
+- Configured in **Settings** with the ListenBrainz username; a user token is optional and reserved for private profiles.
+- Reads `GET /1/user/<username>/listens?count=100` from `lib/discovery.ts`, groups listens by release group, and only recommends groups with at least three listens.
+- The top six groups are resolved through MusicBrainz for title, artist, year and cover art.
+- Recommendations are cached in memory for ten minutes and are only shown on the Track a Record page.
+- ListenBrainz does **not** provide genres for release groups. Genre auto-fill uses MusicBrainz plus genres already used in the user's TrackRecord.
+
+## New release alerts
+
+For artists with at least one album rated at or above the configured threshold, browse MusicBrainz for recent release groups.
+
+- Threshold options: 3 stars, 4 stars, 5 stars and above, Loved, Desert Island Disks only.
+- Default threshold: Loved (6.0 and above). The comparison uses the stored rating scale, so 6.0 and 7.0 are included.
+- Results appear on the Track a Record page. There is deliberately no email or push notification in this version.
+- The release-group browse is rate-limited by the shared MusicBrainz queue. Results are cached in memory for 24 hours, capped at eight artists and eight albums per page load.
+- Only albums first released in the current or previous year are shown, and albums already in the library are excluded.
+
+## Streaming search links
+
+Album pages link out to search results, not to exact releases:
+
+- YouTube: `https://www.youtube.com/results?search_query=<artist> <title>`
+- Spotify: `https://open.spotify.com/search/<artist> <title>`
+- Apple Music: `https://music.apple.com/search?term=<artist> <title>`
+
+Exact-album links require Spotify/Apple developer applications and token storage, so they are out of scope for now.
+
+## Lidarr
+
+Planned use: request albums and monitor download status.
+
+- Needs the Lidarr base URL and API key.
+- Lidarr identifies artists and albums by MusicBrainz IDs, which TrackRecord already stores.
+- Requests happen when an album is tracked, plus a bulk action in Settings for a filter such as Rated, Listen Later, or In Vinyl Collection.
+- The app should never block entry saving on a Lidarr error; failures are surfaced as a non-blocking status.
+
+## Subsonic / Navidrome
+
+Planned use: check whether an album exists in a local music server and link to it.
+
+- Needs the server URL, username, and password (Subsonic authentication is credential-based; some servers also expose an API key).
+- Uses the Subsonic `search3` endpoint server-side.
+- Credentials are used only on the server and are never exposed to the browser.
+
+## CSV import
+
+Settings → Import accepts a UTF-8 CSV file and upserts entries by MusicBrainz release-group ID, or by artist and title when no ID is supplied. It is the supported first migration path from a spreadsheet or another journal. The full column list and examples live in [csv-import.md](csv-import.md). The empty template is served from `/templates/trackrecord-import.csv`.
+
+## Discogs
+
+Deferred. Importing a collection requires pagination, personal-token auth, and fuzzy matching Discogs releases to MusicBrainz release groups. When built, it will have a review-and-confirm step rather than a silent one-click import.
+
+## Secret storage
+
+Integration credentials are stored in `app_settings` and only read by server code. They are never embedded in client components or returned by API routes. For a single-user self-hosted instance this is acceptable; encrypting the columns with a key derived from `SESSION_SECRET` is a planned hardening step.

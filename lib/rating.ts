@@ -32,7 +32,7 @@ export function formatStars(value: number): string {
 export function ratingAriaLabel(rating: string): string {
   const value = ratingNumber(rating);
   if (value === null) return "Not rated";
-  if (value === 7) return "Desert island disc, loved, five stars";
+  if (value === 7) return "Desert Island Disk, loved, five stars";
   if (value === 6) return "Loved, five stars";
   return `${value} star${value === 1 ? "" : "s"}`;
 }

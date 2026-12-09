@@ -27,7 +27,7 @@ type RawReleaseGroup = {
   "first-release-date"?: string;
   "primary-type"?: string;
   "artist-credit"?: RawArtistCredit[];
-  genres?: { name: string }[];
+  genres?: { name: string; count?: number }[];
   releases?: { id: string; status?: string; date?: string }[];
 };
 
@@ -178,6 +178,26 @@ export async function searchReleaseGroups(
   return results;
 }
 
+/**
+ * Browses release groups for one artist. Used by the new-release alerts; the
+ * caller caches the result for a day because the list changes slowly.
+ */
+export async function browseArtistReleaseGroups(
+  artistMbid: string,
+): Promise<AlbumSearchResult[]> {
+  const params = new URLSearchParams({
+    artist: artistMbid,
+    inc: "artist-credits",
+    fmt: "json",
+    limit: "100",
+  });
+  const data = await mbGet<{ "release-groups"?: RawReleaseGroup[] }>(
+    `/release-group/?${params.toString()}`,
+  );
+
+  return (data["release-groups"] ?? []).map(mapSearchResult);
+}
+
 export async function getReleaseGroup(
   mbid: string,
 ): Promise<ReleaseGroupDetails> {
@@ -192,8 +212,9 @@ export async function getReleaseGroup(
   const genres = Array.from(
     new Set(
       (data.genres ?? [])
-        .map((genre) => genre.name.trim())
-        .filter(Boolean),
+        .filter((genre) => genre.name.trim())
+        .sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
+        .map((genre) => genre.name.trim()),
     ),
   );
 

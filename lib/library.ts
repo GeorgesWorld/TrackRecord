@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 
+import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import {
   albums,
@@ -8,7 +9,6 @@ import {
   entryTags,
   tags,
 } from "@/lib/db/schema";
-import { requireUser } from "@/lib/auth/session";
 
 export const libraryViews = [
   "all",
@@ -22,7 +22,14 @@ export const libraryViews = [
 
 export type LibraryView = (typeof libraryViews)[number];
 
-export const librarySorts = ["recent", "rating", "artist", "year"] as const;
+export const librarySorts = [
+  "updated",
+  "rated",
+  "rating",
+  "artist",
+  "year",
+  "added",
+] as const;
 
 export type LibrarySort = (typeof librarySorts)[number];
 
@@ -31,12 +38,15 @@ export type LibraryAlbum = {
   albumId: string;
   title: string;
   artist: string;
+  artistMbid: string | null;
   year: number | null;
   primaryType: string | null;
   coverUrl: string | null;
   rating: string | null;
   status: string;
   listenedOn: string | null;
+  ratedAt: string | null;
+  createdAt: string;
   collectionStatus: string | null;
   tags: string[];
 };
@@ -74,10 +84,17 @@ const emptyStats: LibraryStats = {
   wanted: 0,
 };
 
+/** Strips LIKE wildcards so a personal search cannot accidentally match everything. */
+function normalizeSearch(value: string): string {
+  return value.replace(/[%_\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+}
+
 export async function getLibrary(options: {
   view: LibraryView;
   sort: LibrarySort;
   tag: string | null;
+  q?: string;
+  artistMbid?: string;
 }): Promise<Library> {
   const db = getDb();
   const user = await requireUser();
@@ -147,6 +164,18 @@ export async function getLibrary(options: {
       break;
   }
 
+  const search = options.q ? normalizeSearch(options.q) : "";
+  if (search) {
+    const pattern = `%${search}%`;
+    conditions.push(
+      or(ilike(albums.title, pattern), ilike(albums.artist, pattern))!,
+    );
+  }
+
+  if (options.artistMbid) {
+    conditions.push(eq(albums.artistMbid, options.artistMbid));
+  }
+
   if (options.tag) {
     conditions.push(
       inArray(
@@ -161,10 +190,12 @@ export async function getLibrary(options: {
   }
 
   const orderBy = {
-    recent: [desc(entries.updatedAt)],
+    updated: [desc(entries.updatedAt)],
+    rated: [sql`${entries.ratedAt} desc nulls last`, desc(entries.createdAt)],
     rating: [sql`${entries.rating} desc nulls last`, desc(entries.updatedAt)],
     artist: [asc(albums.artist), asc(albums.title)],
     year: [sql`${albums.year} desc nulls last`, asc(albums.artist)],
+    added: [desc(entries.createdAt)],
   }[options.sort];
 
   const rows = await db
@@ -173,12 +204,15 @@ export async function getLibrary(options: {
       albumId: albums.id,
       title: albums.title,
       artist: albums.artist,
+      artistMbid: albums.artistMbid,
       year: albums.year,
       primaryType: albums.primaryType,
       coverUrl: albums.coverUrl,
       rating: entries.rating,
       status: entries.status,
       listenedOn: entries.listenedOn,
+      ratedAt: entries.ratedAt,
+      createdAt: entries.createdAt,
       collectionStatus: collectionItems.status,
     })
     .from(entries)
@@ -212,6 +246,8 @@ export async function getLibrary(options: {
 
   const libraryAlbums: LibraryAlbum[] = rows.map((row) => ({
     ...row,
+    ratedAt: row.ratedAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
     tags: tagsByEntry.get(row.entryId) ?? [],
   }));
 

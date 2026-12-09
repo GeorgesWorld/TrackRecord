@@ -1,49 +1,29 @@
 # TrackRecord
-A selfhosted Letterboxd/Goodreads for music with clean visuals-first UI. (Disclaimer: Vibecoded 🤖)
 
-TrackRecord is an album focussed music player client that displays your digital and physical music collections as a dynamic interactive 'wall' that can be made into desktop wallpapers and even posters. Organise, sort and rate your collection much like you would books and films on GoodReads or Letterboxd. The app is designed as a complimentary visual aid to your usual music service.
+Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
+Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
-## Planned Features 
+## Current Features
 
-- Album Wall - Interactive album cover grid 
-  - Albums flip periodically to slowly change
-  - Can be sorted and filtered
-  -   rating, scrobble frequency, date range etc.
-  - Hover over albums to hear preview
-  - Click on albums to see info and play tracks
-  - Live wallpaper for Linux & Windows
-  - Mobile UI
-  - Tablet UI for standalone streamers
-  - Crate view for browsing Alphabetically/Artist/Genre
-  - Similar to: https://listenbrainz.org/explore/art-creator
-- Music Release Tracking and Rating
-  - Listen List
-    - Listen Later
-    - Rating 1-5, loved, DID (loved and DID also get 5 stars)
-  - Desert Island Disks and Favourite Tracks
-  - New release alerts from followed artists
-  - ListenBrainz Integration for rating prompt
-- Integration with local music library, ListenBrainz/Last.FM, Navidrome and Lidarr for requesting new files as well as youtube/soundcloud for previewing albums that are not in library
-- Vinyl Collection Manager and Discogs integration - toggle vested/owned desired/wanted
-## Potential Features
-- Links to Spotify/Apple for use without local MP3s
-- Genre map (like obsidian graph view)
-- Shuffle algorithms based on mood
+- **My TrackRecord** home library with rating, recently-rated and Listen Later presets, tag filters, in-library search and a gold Desert Island Disk callout.
+- **Track a Record** search with MusicBrainz results, direct tracking, and artist pages for albums already in your journal.
+- Ratings from half a star to five stars, plus **Loved** and **Desert Island Disk** tiers with pink and gold accents.
+- Reviews, listened dates with a custom calendar, up to three favourite tracks, and tags.
+- Album pages with cover art, tracklist, genres, MusicBrainz refresh and streaming search links for YouTube, Spotify and Apple Music.
+- **In Vinyl Collection** and **Vinyl Wanted** tracking.
+- **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold, and ListenBrainz, Lidarr and Subsonic credentials.
+- **CSV import** for albums and entries, with a documented format and downloadable template.
+- ListenBrainz recommendations and new-release alerts from artists you rate highly, shown on the Track a Record page.
 
+## Planned Features
 
-
-## Pages
-
-### Your Track Record
-
-### Record Wall
-
-### Add a Record
-
-
-
-
+- Record Wall: an interactive full-screen album cover grid with hover navigation and ambient rotation.
+- Lidarr requests and Subsonic/Navidrome library lookup, using the credentials stored in Settings.
+- Discogs collection import, scrobble history backfill, and statistics.
+- Account management, encrypted credentials at rest, and multi-user profiles.
+- Live wallpaper and printable exports, plus standalone streamer shells.
+- Social features: profiles, follows and comments.
 ## Docker Install
 
 Requires Docker with Compose v2.
@@ -92,13 +72,22 @@ TrackRecord is single-user. Passwords are hashed with `scrypt` from `node:crypto
 
 The colon separator keeps the hash safe in `.env` files and Docker Compose, where `$` means variable interpolation. To rotate the password, generate a new hash with `npm run auth:hash`, update `.env`, and sign in once; the stored hash is refreshed automatically.
 
-The email address from `APP_EMAIL` is stored for future notifications, but nothing is sent in v1. Sessions last 30 days and are ended with the **Log out** control in the header.
+The email address from `APP_EMAIL` is stored for future notifications, but nothing is sent in v1. Sessions last 30 days and are ended with the **Log out** control in the hamburger menu.
 
 Cookies are `Secure` in production, which works on `localhost`. If you serve the app over plain HTTP on a LAN address, set `SESSION_COOKIE_SECURE=false` in `.env`.
 
 ## Theme
 
-TrackRecord uses a monochrome dark/light theme built on `#242424` (black) and `#f6f5ef` (white). Use the Light/Dark control in the header; the choice is saved in the browser and applied before first paint.
+TrackRecord uses a monochrome palette built on `#242424` (ink) and `#f6f5ef` (cream), with pink for Loved and gold for Desert Island Disks. Use the Light/Dark/Auto control in the hamburger menu or in Settings; Auto follows the operating system. The choice is stored in this browser and applied before first paint.
+
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md) — stack, routes and request flow
+- [docs/data-model.md](docs/data-model.md) — tables, rating tiers and seeding
+- [docs/terminology.md](docs/terminology.md) — canonical user-facing language
+- [docs/integrations.md](docs/integrations.md) — MusicBrainz, ListenBrainz, Lidarr, Subsonic and streaming links
+- [docs/csv-import.md](docs/csv-import.md) — CSV format and import behaviour
+- [docs/roadmap.md](docs/roadmap.md) — done, next and later work
 
 ## Brand
 
@@ -106,11 +95,12 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 
 ## Status
 
-- **Milestone 1 (foundation):** Next.js scaffold, dark art-first theme, full database schema, Docker Compose and health check.
-- **Milestone 2 (metadata):** MusicBrainz search with a 1 req/sec queue and retries, `/api/search`, on-demand album caching via `/api/albums`, cover art with an initials fallback, and the `/search` page.
-- **Milestone 3 (entries):** album pages, log/edit/delete entries, half-star ratings plus heart and desert island tiers, review, listened date, up to three favourite tracks, tags, and a separate record-collection tracker (`Vested vinyl` / `Disk desired`).
-- **Milestone 4 (wall):** the home page is now the wall — cover grid with filters for listened / want to listen / loved / desert island / vested vinyl / disk desired, tag filtering, sorting by recent / rating / artist / year, and a desert-island counter.
-- **Milestone 5 (metadata):** genre chip editor with MusicBrainz auto-fill, on-demand tracklist fetching with cached results, refresh-from-MusicBrainz for album details, and favourite-track suggestions from the tracklist.
-- **Milestone 6 (auth):** single-user password sign-in with scrypt hashing and encrypted session cookies, a `proxy.ts` guard for pages and APIs, logout in the header, and the `npm run auth:hash` helper.
-- **Theme:** monochrome dark/light palette, saved header toggle, monochrome wall placeholders, cover fallbacks and status colours.
-- **Brand:** tag-free wordmark, matching favicon and Apple touch icon, plus Baloo 2 headings and Quicksand UI text.
+- **Milestone 1 (foundation):** Next.js scaffold, art-first theme, database schema, Docker Compose and health check.
+- **Milestone 2 (metadata):** MusicBrainz search with a 1 req/sec queue and retries, `/api/search`, album caching via `/api/albums`, cover art with an initials fallback, and the `/search` page.
+- **Milestone 3 (entries):** album pages, track/edit/delete entries, half-star ratings plus Loved and Desert Island tiers, review, listened date, up to three favourite tracks, tags, and the vinyl collection tracker.
+- **Milestone 4 (library):** the home grid with filters for listened / Listen Later / Loved / Desert Island Disk / In Vinyl Collection / Vinyl Wanted, tag filtering, sorting and a Desert Island counter.
+- **Milestone 5 (metadata tools):** genre chip editor with MusicBrainz and in-journal auto-fill, on-demand tracklist fetching, refresh-from-MusicBrainz, and favourite-track suggestions.
+- **Milestone 6 (auth):** single-user password sign-in with scrypt hashing and encrypted session cookies, a `proxy.ts` guard for pages and APIs, and the `npm run auth:hash` helper.
+- **Milestone 7 (identity):** monochrome palette, Light/Dark/Auto theme, wordmark, favicon, Baloo 2 headings and Quicksand UI text.
+- **Milestone 8 (journal):** hamburger navigation, My TrackRecord presets, Desert Island callout, artist pages, in-library search, custom date picker, streaming links and the terminology pass.
+- **Milestone 9 (settings and import):** account settings table and forms, discovery settings, ListenBrainz recommendations, new-release alerts, and CSV import.

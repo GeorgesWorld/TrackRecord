@@ -29,7 +29,7 @@ export function RatingBadge({ rating, className = "" }: RatingBadgeProps) {
         {formatStars(displayStars(rating))}
       </span>
       {loved ? <span className="text-love">♥</span> : null}
-      {island ? <span aria-hidden>🏝</span> : null}
+      {island ? <span aria-hidden className="text-island">🏝</span> : null}
     </span>
   );
 }

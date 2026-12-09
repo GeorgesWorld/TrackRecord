@@ -1,0 +1,498 @@
+"use server";
+
+import { parse } from "csv-parse/sync";
+import { and, eq, inArray } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+
+import type { SettingsActionState } from "@/lib/actions/types";
+import { cacheAlbumFromMusicBrainz } from "@/lib/albums";
+import { requireUser } from "@/lib/auth/session";
+import { getDb } from "@/lib/db/client";
+import {
+  appSettings,
+  collectionItems,
+  entries,
+  entryTags,
+  tags,
+} from "@/lib/db/schema";
+import { searchReleaseGroups } from "@/lib/musicbrainz/client";
+import type { Track } from "@/lib/musicbrainz/types";
+import {
+  isHomeView,
+  isReleaseThreshold,
+} from "@/lib/settings";
+
+const MAX_CREDENTIAL_LENGTH = 500;
+const MAX_IMPORT_ROWS = 500;
+const MAX_IMPORT_BYTES = 512 * 1024;
+const MAX_TAGS = 10;
+const MAX_TAG_LENGTH = 40;
+const MAX_REVIEW_LENGTH = 4000;
+const MAX_TRACK_TITLE = 200;
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ALLOWED_RATINGS = new Set([
+  0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7,
+]);
+
+function readField(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string"
+    ? value.trim().slice(0, MAX_CREDENTIAL_LENGTH)
+    : "";
+}
+
+function normalizeUrl(value: string): string | null {
+  if (!value) return "";
+  const trimmed = value.replace(/\/+$/, "");
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? trimmed
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveSettings(
+  _previousState: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  const user = await requireUser();
+
+  const homeView = readField(formData, "homeView");
+  const releaseThreshold = readField(formData, "releaseThreshold");
+
+  if (!isHomeView(homeView)) {
+    return { status: "error", message: "Choose a valid default home view." };
+  }
+
+  if (!isReleaseThreshold(releaseThreshold)) {
+    return { status: "error", message: "Choose a valid release threshold." };
+  }
+
+  const urls = {
+    lidarrUrl: normalizeUrl(readField(formData, "lidarrUrl")),
+    subsonicUrl: normalizeUrl(readField(formData, "subsonicUrl")),
+  };
+
+  if (urls.lidarrUrl === null || urls.subsonicUrl === null) {
+    return {
+      status: "error",
+      message: "Server addresses must start with http:// or https://.",
+    };
+  }
+
+  const values = {
+    userId: user.id,
+    homeView,
+    releaseThreshold,
+    listenbrainzUsername: readField(formData, "listenbrainzUsername"),
+    listenbrainzToken: readField(formData, "listenbrainzToken"),
+    lidarrUrl: urls.lidarrUrl,
+    lidarrApiKey: readField(formData, "lidarrApiKey"),
+    subsonicUrl: urls.subsonicUrl,
+    subsonicUsername: readField(formData, "subsonicUsername"),
+    subsonicPassword: readField(formData, "subsonicPassword"),
+    updatedAt: new Date(),
+  };
+
+  await getDb()
+    .insert(appSettings)
+    .values(values)
+    .onConflictDoUpdate({
+      target: appSettings.userId,
+      set: {
+        homeView: values.homeView,
+        releaseThreshold: values.releaseThreshold,
+        listenbrainzUsername: values.listenbrainzUsername,
+        listenbrainzToken: values.listenbrainzToken,
+        lidarrUrl: values.lidarrUrl,
+        lidarrApiKey: values.lidarrApiKey,
+        subsonicUrl: values.subsonicUrl,
+        subsonicUsername: values.subsonicUsername,
+        subsonicPassword: values.subsonicPassword,
+        updatedAt: values.updatedAt,
+      },
+    });
+
+  revalidatePath("/");
+  revalidatePath("/settings");
+
+  return { status: "saved", message: "Settings saved." };
+}
+
+type ImportRow = Record<string, string>;
+
+function cell(row: ImportRow, ...names: string[]): string {
+  for (const name of names) {
+    const value = row[name];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
+}
+
+function parseTags(raw: string): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const part of raw.split("|")) {
+    const name = part.trim().replace(/\s+/g, " ").slice(0, MAX_TAG_LENGTH);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(name);
+    if (result.length >= MAX_TAGS) break;
+  }
+
+  return result;
+}
+
+type ParsedRating = { ok: true; value: string | null } | { ok: false };
+
+function parseRating(raw: string): ParsedRating {
+  if (!raw) return { ok: true, value: null };
+
+  const numeric = Number(raw);
+  if (!Number.isFinite(numeric) || !ALLOWED_RATINGS.has(numeric)) {
+    return { ok: false };
+  }
+  return { ok: true, value: numeric.toFixed(1) };
+}
+
+type ParsedImportRow = {
+  mbid: string;
+  title: string;
+  artist: string;
+  year: number | null;
+  rating: string | null;
+  status: "want" | "listened";
+  listenedOn: string | null;
+  collection: "none" | "owned" | "wanted";
+  review: string | null;
+  tags: string[];
+  favouriteTracks: string[];
+};
+
+function parseImportRow(row: ImportRow): ParsedImportRow | string {
+  const mbid = cell(row, "mbid", "musicbrainz_id");
+  const title = cell(row, "title", "album", "album_title");
+  const artist = cell(row, "artist", "artist_name");
+
+  if (mbid && !UUID_PATTERN.test(mbid)) {
+    return "mbid is not a valid MusicBrainz release-group id.";
+  }
+  if (!mbid && (!title || !artist)) {
+    return "provide an mbid, or both title and artist.";
+  }
+
+  const rawYear = cell(row, "year");
+  let year: number | null = null;
+  if (rawYear) {
+    const parsedYear = Number(rawYear);
+    if (
+      !Number.isInteger(parsedYear) ||
+      parsedYear < 1000 ||
+      parsedYear > 2100
+    ) {
+      return "year must be a four-digit number.";
+    }
+    year = parsedYear;
+  }
+
+  const rating = parseRating(cell(row, "rating", "stars"));
+  if (!rating.ok) {
+    return "rating must be empty, 0.5–5.0, 6 (Loved) or 7 (Desert Island Disk).";
+  }
+
+  const rawStatus = cell(row, "status").toLowerCase();
+  let status: "want" | "listened";
+  if (!rawStatus) {
+    status = rating.value ? "listened" : "want";
+  } else if (rawStatus === "listened" || rawStatus === "rated") {
+    status = "listened";
+  } else if (
+    rawStatus === "want" ||
+    rawStatus === "listen later" ||
+    rawStatus === "listen-later"
+  ) {
+    status = "want";
+  } else {
+    return 'status must be "listened" or "want".';
+  }
+
+  const rawListenedOn = cell(row, "listened_on", "listened", "date_listened");
+  if (rawListenedOn && !/^\d{4}-\d{2}-\d{2}$/.test(rawListenedOn)) {
+    return "listened_on must use YYYY-MM-DD.";
+  }
+
+  const rawCollection = cell(row, "collection", "vinyl");
+  let collection: "none" | "owned" | "wanted";
+  if (!rawCollection || rawCollection === "none") {
+    collection = "none";
+  } else if (
+    rawCollection === "owned" ||
+    rawCollection === "in vinyl collection"
+  ) {
+    collection = "owned";
+  } else if (
+    rawCollection === "wanted" ||
+    rawCollection === "vinyl wanted"
+  ) {
+    collection = "wanted";
+  } else {
+    return 'collection must be "owned", "wanted", or empty.';
+  }
+
+  const favouriteTracks = cell(row, "favourite_tracks", "favorite_tracks")
+    .split("|")
+    .map((value) => value.trim().slice(0, MAX_TRACK_TITLE))
+    .filter(Boolean)
+    .slice(0, 3);
+
+  return {
+    mbid,
+    title,
+    artist,
+    year,
+    rating: rating.value,
+    status,
+    listenedOn: rawListenedOn || null,
+    collection,
+    review:
+      cell(row, "review", "notes").slice(0, MAX_REVIEW_LENGTH) || null,
+    tags: parseTags(cell(row, "tags")),
+    favouriteTracks,
+  };
+}
+
+export async function importAlbums(
+  _previousState: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  const user = await requireUser();
+  const file = formData.get("file");
+
+  if (
+    typeof file !== "object" ||
+    file === null ||
+    typeof (file as File).text !== "function"
+  ) {
+    return { status: "error", message: "Choose a CSV file to import." };
+  }
+
+  if (file.size > MAX_IMPORT_BYTES) {
+    return {
+      status: "error",
+      message: "The CSV is larger than 512 KB. Split it into smaller files.",
+    };
+  }
+
+  const text = await file.text();
+  let rows: ImportRow[];
+
+  try {
+    rows = parse(text, {
+      bom: true,
+      columns: (header: string[]) =>
+        header.map((name) =>
+          name.trim().toLowerCase().replace(/\s+/g, "_"),
+        ),
+      skip_empty_lines: true,
+      trim: true,
+      relax_column_count: true,
+    }) as ImportRow[];
+  } catch {
+    return {
+      status: "error",
+      message: "Could not read the CSV. Check the header row and quoting.",
+    };
+  }
+
+  if (rows.length === 0) {
+    return { status: "error", message: "The CSV has no album rows." };
+  }
+
+  if (rows.length > MAX_IMPORT_ROWS) {
+    return {
+      status: "error",
+      message: `Import at most ${MAX_IMPORT_ROWS} rows at a time.`,
+    };
+  }
+
+  const db = getDb();
+  const errors: string[] = [];
+  let imported = 0;
+
+  for (const [index, row] of rows.entries()) {
+    const rowNumber = index + 2; // header is line 1
+    const parsed = parseImportRow(row);
+
+    if (typeof parsed === "string") {
+      errors.push(`Row ${rowNumber}: ${parsed}`);
+      continue;
+    }
+
+    let album;
+    try {
+      const mbid =
+        parsed.mbid ||
+        (
+          await searchReleaseGroups(
+            `${parsed.artist} ${parsed.title}`.trim(),
+            5,
+          )
+        )[0]?.mbid;
+
+      if (!mbid) {
+        errors.push(
+          `Row ${rowNumber}: no MusicBrainz match for “${parsed.artist} – ${parsed.title}”.`,
+        );
+        continue;
+      }
+
+      album = await cacheAlbumFromMusicBrainz(mbid);
+    } catch {
+      errors.push(`Row ${rowNumber}: could not load album metadata.`);
+      continue;
+    }
+
+    const tracklist = Array.isArray(album.tracklist)
+      ? (album.tracklist as Track[])
+      : [];
+    const positionByTitle = new Map<string, number>();
+    for (const track of tracklist) {
+      positionByTitle.set(track.title.trim().toLowerCase(), track.position);
+    }
+
+    const favouriteTracks = parsed.favouriteTracks.map((title) => ({
+      title,
+      position: positionByTitle.get(title.toLowerCase()) ?? null,
+    }));
+
+    const ratedAt = parsed.rating ? new Date() : null;
+
+    try {
+      await db.transaction(async (tx) => {
+        const [entry] = await tx
+          .insert(entries)
+          .values({
+            userId: user.id,
+            albumId: album.id,
+            status: parsed.status,
+            rating: parsed.rating,
+            ratedAt,
+            review: parsed.review,
+            listenedOn: parsed.listenedOn,
+            favouriteTracks,
+          })
+          .onConflictDoUpdate({
+            target: [entries.userId, entries.albumId],
+            set: {
+              status: parsed.status,
+              rating: parsed.rating,
+              ratedAt,
+              review: parsed.review,
+              listenedOn: parsed.listenedOn,
+              favouriteTracks,
+              updatedAt: new Date(),
+            },
+          })
+          .returning({ id: entries.id });
+
+        await tx.delete(entryTags).where(eq(entryTags.entryId, entry.id));
+
+        if (parsed.tags.length > 0) {
+          await tx
+            .insert(tags)
+            .values(parsed.tags.map((name) => ({ userId: user.id, name })))
+            .onConflictDoNothing();
+
+          const tagRows = await tx
+            .select({ id: tags.id })
+            .from(tags)
+            .where(
+              and(eq(tags.userId, user.id), inArray(tags.name, parsed.tags)),
+            );
+
+          if (tagRows.length > 0) {
+            await tx
+              .insert(entryTags)
+              .values(
+                tagRows.map((tag) => ({ entryId: entry.id, tagId: tag.id })),
+              )
+              .onConflictDoNothing();
+          }
+        }
+
+        if (parsed.collection === "none") {
+          await tx
+            .delete(collectionItems)
+            .where(
+              and(
+                eq(collectionItems.userId, user.id),
+                eq(collectionItems.albumId, album.id),
+              ),
+            );
+        } else {
+          await tx
+            .insert(collectionItems)
+            .values({
+              userId: user.id,
+              albumId: album.id,
+              status: parsed.collection,
+              format: "vinyl",
+            })
+            .onConflictDoUpdate({
+              target: [collectionItems.userId, collectionItems.albumId],
+              set: {
+                status: parsed.collection,
+                format: "vinyl",
+                updatedAt: new Date(),
+              },
+            });
+        }
+      });
+
+      imported += 1;
+    } catch (error) {
+      const message = String(
+        error instanceof Error ? error.message : "Could not save the row.",
+      );
+      errors.push(
+        `Row ${rowNumber}: ${
+          message.includes("desert island limit")
+            ? "the Desert Island Disk limit is already reached."
+            : "could not save the entry."
+        }`,
+      );
+    }
+  }
+
+  if (imported > 0) {
+    revalidatePath("/");
+  }
+
+  if (imported === 0) {
+    return {
+      status: "error",
+      message:
+        errors.length > 0
+          ? `No rows imported. ${errors.slice(0, 4).join(" ")}`
+          : "No rows imported.",
+    };
+  }
+
+  const summary = `Imported ${imported} row${imported === 1 ? "" : "s"}.`;
+  return {
+    status: "saved",
+    message:
+      errors.length > 0
+        ? `${summary} Skipped ${errors.length}: ${errors.slice(0, 4).join(" ")}`
+        : summary,
+  };
+}

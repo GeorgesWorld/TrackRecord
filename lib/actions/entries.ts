@@ -137,6 +137,17 @@ export async function saveEntry(
   const tagNames = parseTags(parsed.data.tags);
   const listenedOn = parsed.data.listenedOn || null;
 
+  const existing = await db.query.entries.findFirst({
+    where: and(eq(entries.userId, user.id), eq(entries.albumId, albumId)),
+  });
+  const ratingChanged = (existing?.rating ?? null) !== rating.value;
+  const ratedAt =
+    rating.value === null
+      ? null
+      : ratingChanged
+        ? new Date()
+        : (existing?.ratedAt ?? new Date());
+
   try {
     await db.transaction(async (tx) => {
       const [entry] = await tx
@@ -146,6 +157,7 @@ export async function saveEntry(
           albumId,
           status: parsed.data.status,
           rating: rating.value,
+          ratedAt,
           review: parsed.data.review.trim() || null,
           listenedOn,
           favouriteTracks,
@@ -155,6 +167,7 @@ export async function saveEntry(
           set: {
             status: parsed.data.status,
             rating: rating.value,
+            ratedAt,
             review: parsed.data.review.trim() || null,
             listenedOn,
             favouriteTracks,
@@ -217,7 +230,7 @@ export async function saveEntry(
       return {
         status: "error",
         message:
-          "You already have 5 desert island discs. Remove one before choosing another.",
+          "You already have 5 Desert Island Disks. Remove one before choosing another.",
       };
     }
     console.error("Failed to save entry", error);

@@ -5,6 +5,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { deleteEntry, saveEntry } from "@/lib/actions/entries";
 import type { EntryActionState } from "@/lib/actions/types";
 import { collectionStatusLabels } from "@/lib/collection";
+import { DatePicker } from "./date-picker";
 import { StarRating } from "./star-rating";
 
 type EntryData = {
@@ -91,10 +92,10 @@ export default function EntryForm({
     <section className="rounded-2xl border border-line bg-surface/50 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold tracking-[0.22em] uppercase">
-          Your entry
+          New Entry
         </h2>
         <span className="text-xs text-muted">
-          {desertIslandCount}/5 desert island discs used
+          {desertIslandCount}/5 Desert Island Disks used
         </span>
       </div>
 
@@ -134,7 +135,7 @@ export default function EntryForm({
                   onChange={() => setStatus(option)}
                   className="sr-only"
                 />
-                {option === "want" ? "Want to listen" : "Listened"}
+                {option === "want" ? "Listen Later" : "Listened"}
               </label>
             ))}
           </div>
@@ -160,12 +161,10 @@ export default function EntryForm({
             <label htmlFor="listenedOn" className={labelClasses}>
               Date listened
             </label>
-            <input
+            <DatePicker
               id="listenedOn"
               name="listenedOn"
-              type="date"
               defaultValue={entry?.listenedOn ?? ""}
-              className={inputClasses}
             />
           </div>
           <div>
@@ -262,7 +261,7 @@ export default function EntryForm({
             disabled={pending}
             className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90 disabled:opacity-60"
           >
-            {pending ? "Saving…" : entry ? "Save changes" : "Log album"}
+            {pending ? "Saving…" : entry ? "Save changes" : "Track record"}
           </button>
 
           {entry ? (

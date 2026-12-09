@@ -66,6 +66,8 @@ export const entries = pgTable(
     status: text("status").notNull().default("want"),
     // 0.5–5.0 half stars, 6.0 heart, 7.0 desert island.
     rating: numeric("rating", { precision: 2, scale: 1 }),
+    // When the rating value last changed. Null while the entry is unrated.
+    ratedAt: timestamp("rated_at", { withTimezone: true }),
     review: text("review"),
     listenedOn: date("listened_on"),
     // Up to 3 entries of { title: string, position: number | null }.
@@ -100,8 +102,8 @@ export const entries = pgTable(
 /**
  * Physical/digital collection membership, independent of whether the album
  * has been listened to or rated. One status per album for now:
- *   owned  = displayed as "Vested vinyl"
- *   wanted = displayed as "Disk desired"
+ *   owned  = displayed as "In Vinyl Collection"
+ *   wanted = displayed as "Vinyl Wanted"
  */
 export const collectionItems = pgTable(
   "collection_items",
@@ -163,8 +165,45 @@ export const entryTags = pgTable(
   ],
 );
 
+/**
+ * Account-level preferences and integration credentials. One row per user,
+ * created on first save. Credentials are server-only and never serialised into
+ * client components.
+ */
+export const appSettings = pgTable(
+  "app_settings",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    homeView: text("home_view").notNull().default("rating"),
+    releaseThreshold: text("release_threshold").notNull().default("loved"),
+    listenbrainzUsername: text("listenbrainz_username"),
+    listenbrainzToken: text("listenbrainz_token"),
+    lidarrUrl: text("lidarr_url"),
+    lidarrApiKey: text("lidarr_api_key"),
+    subsonicUrl: text("subsonic_url"),
+    subsonicUsername: text("subsonic_username"),
+    subsonicPassword: text("subsonic_password"),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check(
+      "app_settings_home_view_check",
+      sql`${table.homeView} in ('rating', 'recent', 'listen-later')`,
+    ),
+    check(
+      "app_settings_release_threshold_check",
+      sql`${table.releaseThreshold} in ('3', '4', '5', 'loved', 'island')`,
+    ),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Album = typeof albums.$inferSelect;
 export type Entry = typeof entries.$inferSelect;
 export type CollectionItem = typeof collectionItems.$inferSelect;
 export type Tag = typeof tags.$inferSelect;
+export type AppSettings = typeof appSettings.$inferSelect;

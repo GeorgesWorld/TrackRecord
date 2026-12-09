@@ -1,8 +1,10 @@
 import Link from "next/link";
 
+import { IslandCallout } from "@/components/island-callout";
 import { SiteHeader } from "@/components/site-header";
 import { WallCard } from "@/components/wall-card";
 import { WallFilters } from "@/components/wall-filters";
+import { requireUser } from "@/lib/auth/session";
 import {
   getLibrary,
   librarySorts,
@@ -10,6 +12,8 @@ import {
   type LibrarySort,
   type LibraryView,
 } from "@/lib/library";
+import { isDesertIsland } from "@/lib/rating";
+import { getSettings, homeViewParams } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -26,18 +30,24 @@ const placeholderTiles = [
   "from-cream/5 to-cream/20",
 ];
 
-function parseView(value: string | string[] | undefined): LibraryView {
+function parseView(
+  value: string | string[] | undefined,
+  fallback: LibraryView,
+): LibraryView {
   return typeof value === "string" &&
     (libraryViews as readonly string[]).includes(value)
     ? (value as LibraryView)
-    : "all";
+    : fallback;
 }
 
-function parseSort(value: string | string[] | undefined): LibrarySort {
+function parseSort(
+  value: string | string[] | undefined,
+  fallback: LibrarySort,
+): LibrarySort {
   return typeof value === "string" &&
     (librarySorts as readonly string[]).includes(value)
     ? (value as LibrarySort)
-    : "recent";
+    : fallback;
 }
 
 type HomeProps = {
@@ -46,49 +56,59 @@ type HomeProps = {
 
 export default async function Home({ searchParams }: HomeProps) {
   const params = await searchParams;
-  const view = parseView(params.view);
-  const sort = parseSort(params.sort);
+  const user = await requireUser();
+  const settings = await getSettings(user.id);
+  const defaults = homeViewParams(settings.homeView);
+
+  const view = parseView(params.view, defaults.view);
+  const sort = parseSort(params.sort, defaults.sort);
   const rawTag = typeof params.tag === "string" ? params.tag.trim() : "";
   const tag = rawTag ? rawTag.slice(0, 40) : null;
+  const rawQuery = typeof params.q === "string" ? params.q.trim() : "";
+  const q = rawQuery.slice(0, 100);
 
-  const { albums, stats, tagCounts } = await getLibrary({ view, sort, tag });
+  const { albums, stats, tagCounts } = await getLibrary({
+    view,
+    sort,
+    tag,
+    q,
+  });
+
+  const showIslands = sort === "rating" && view !== "island";
+  const islands = showIslands
+    ? albums.filter((album) => isDesertIsland(album.rating))
+    : [];
+  const remaining = showIslands
+    ? albums.filter((album) => !isDesertIsland(album.rating))
+    : albums;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-6 sm:px-10">
-      <SiteHeader>
-        <Link
-          href="/search"
-          className="font-medium tracking-[0.16em] text-cream uppercase underline-offset-4 transition-colors hover:text-accent hover:underline"
-        >
-          Search
-        </Link>
-        <span className="hidden tracking-[0.18em] text-muted uppercase sm:inline">
-          v0.1
-        </span>
-      </SiteHeader>
+      <SiteHeader />
 
       <main className="flex flex-1 flex-col pb-24">
         {stats.total === 0 ? (
           <>
             <section className="max-w-3xl pt-10 sm:pt-16">
               <p className="mb-5 text-xs font-medium tracking-[0.22em] text-accent uppercase">
-                A Letterboxd for music
+                Your music journal
               </p>
               <h1 className="font-display text-5xl leading-[1.05] tracking-tight text-balance sm:text-6xl md:text-7xl">
                 Every record you love,
                 <br />
-                <span className="text-muted">on one wall.</span>
+                <span className="text-muted">in one journal.</span>
               </h1>
               <p className="mt-7 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-                Log the albums you have listened to, rate them from half a star
-                to desert island disc, and watch your collection become a wall.
+                Track the albums you have listened to, rate them from half a
+                star to Desert Island Disk, and keep your vinyl collection
+                close.
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-2 text-xs text-muted">
                 {[
                   "0.5 – 5 stars",
                   "Loved",
-                  "Desert island",
+                  "Desert Island Disks",
                   "Favourite tracks",
                   "Manual-first metadata",
                 ].map((chip) => (
@@ -109,10 +129,10 @@ export default async function Home({ searchParams }: HomeProps) {
                     id="wall-heading"
                     className="text-sm font-semibold tracking-[0.22em] uppercase"
                   >
-                    The wall
+                    My TrackRecord
                   </h2>
                   <p className="mt-1 text-sm text-muted">
-                    0 albums logged · 0 rated
+                    0 albums tracked · 0 rated
                   </p>
                 </div>
               </div>
@@ -133,17 +153,17 @@ export default async function Home({ searchParams }: HomeProps) {
                 <div className="absolute inset-0 flex items-center justify-center bg-ink/55 backdrop-blur-[2px]">
                   <div className="mx-4 max-w-sm rounded-xl border border-line bg-surface p-6 text-center shadow-2xl">
                     <p className="font-display text-2xl">
-                      Nothing on the wall yet
+                      Nothing tracked yet
                     </p>
                     <p className="mt-2 text-sm leading-relaxed text-muted">
-                      Search an album to log your first listen, rate it and start
-                      building your wall.
+                      Search for an album to track your first listen, rate it
+                      and start your journal.
                     </p>
                     <Link
                       href="/search"
                       className="mt-5 inline-block rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90"
                     >
-                      Search albums
+                      Track a Record
                     </Link>
                   </div>
                 </div>
@@ -154,18 +174,15 @@ export default async function Home({ searchParams }: HomeProps) {
           <section aria-labelledby="wall-heading" className="pt-6 sm:pt-10">
             <div className="flex flex-wrap items-end justify-between gap-5">
               <div>
-                <p className="text-xs font-medium tracking-[0.22em] text-accent uppercase">
-                  Your library
-                </p>
                 <h1
                   id="wall-heading"
-                  className="mt-2 font-display text-4xl leading-tight tracking-tight sm:text-5xl"
+                  className="font-display text-4xl leading-tight tracking-tight sm:text-5xl"
                 >
-                  The wall
+                  My TrackRecord
                 </h1>
                 <p className="mt-3 text-sm text-muted">
                   {stats.total} album{stats.total === 1 ? "" : "s"} ·{" "}
-                  {stats.rated} rated · {stats.island}/5 desert island discs
+                  {stats.rated} rated · {stats.island}/5 Desert Island Disks
                 </p>
               </div>
 
@@ -173,7 +190,7 @@ export default async function Home({ searchParams }: HomeProps) {
                 href="/search"
                 className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90"
               >
-                Log an album
+                Track a Record
               </Link>
             </div>
 
@@ -181,23 +198,41 @@ export default async function Home({ searchParams }: HomeProps) {
               view={view}
               sort={sort}
               tag={tag}
+              q={q}
+              defaultView={defaults.view}
+              defaultSort={defaults.sort}
               stats={stats}
               tagCounts={tagCounts}
             />
 
-            {albums.length > 0 ? (
+            {q ? (
+              <p className="mt-4 text-xs text-muted">
+                {albums.length} result{albums.length === 1 ? "" : "s"} for “
+                {q}”
+              </p>
+            ) : null}
+
+            {islands.length > 0 ? <IslandCallout albums={islands} /> : null}
+
+            {remaining.length > 0 ? (
               <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {albums.map((album) => (
+                {remaining.map((album) => (
                   <WallCard key={album.albumId} album={album} />
                 ))}
               </div>
-            ) : (
+            ) : null}
+
+            {albums.length === 0 ? (
               <div className="mt-7 rounded-2xl border border-line bg-surface/40 px-6 py-16 text-center">
-                <p className="font-display text-xl">No albums in this view</p>
+                <p className="font-display text-xl">
+                  {q ? "No matching albums" : "No albums in this view"}
+                </p>
                 <p className="mt-2 text-sm text-muted">
-                  {tag
-                    ? `Nothing tagged “${tag}” here.`
-                    : "Try a different filter."}
+                  {q
+                    ? `Nothing matches “${q}”. Try the artist name or a different filter.`
+                    : tag
+                      ? `Nothing tagged “${tag}” here.`
+                      : "Try a different filter."}
                 </p>
                 <Link
                   href="/"
@@ -206,7 +241,7 @@ export default async function Home({ searchParams }: HomeProps) {
                   Show everything
                 </Link>
               </div>
-            )}
+            ) : null}
           </section>
         )}
       </main>

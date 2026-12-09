@@ -97,23 +97,17 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-6 sm:px-10">
-      <SiteHeader>
-        <Link
-          href="/search"
-          className="text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
-        >
-          Search
-        </Link>
-        <Link
-          href="/"
-          className="text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
-        >
-          ← Back to the wall
-        </Link>
-      </SiteHeader>
+      <SiteHeader />
 
       <main className="flex-1 pb-24">
-        <div className="grid gap-6 sm:grid-cols-[200px_1fr] sm:items-start sm:gap-8">
+        <Link
+          href="/"
+          className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+        >
+          ← Back to your TrackRecord
+        </Link>
+
+        <div className="mt-5 grid gap-6 sm:grid-cols-[200px_1fr] sm:items-start sm:gap-8">
           <AlbumCover
             src={album.coverUrl}
             alt={`${album.title} cover`}
@@ -130,7 +124,18 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
             <h1 className="mt-2 font-display text-3xl leading-tight tracking-tight sm:text-4xl">
               {album.title}
             </h1>
-            <p className="mt-1 text-base text-muted">{album.artist}</p>
+            <p className="mt-1 text-base text-muted">
+              {album.artistMbid ? (
+                <Link
+                  href={`/artist/${album.artistMbid}`}
+                  className="underline-offset-4 transition-colors hover:text-cream hover:underline"
+                >
+                  {album.artist}
+                </Link>
+              ) : (
+                album.artist
+              )}
+            </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {collectionBadge ? (
@@ -149,8 +154,8 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                 </span>
               ) : null}
               {isDesertIsland(entry?.rating) ? (
-                <span className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs text-accent">
-                  🏝 Desert island disc
+                <span className="rounded-full border border-island/40 bg-island/10 px-3 py-1 text-xs text-island">
+                  🏝 Desert Island Disk
                 </span>
               ) : null}
             </div>
@@ -162,20 +167,41 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                 rel="noreferrer"
                 className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
               >
-                View on MusicBrainz ↗
+                MusicBrainz ↗
+              </a>
+              <a
+                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(
+                  `${album.artist} ${album.title}`,
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+              >
+                YouTube ↗
+              </a>
+              <a
+                href={`https://open.spotify.com/search/${encodeURIComponent(
+                  `${album.artist} ${album.title}`,
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+              >
+                Spotify ↗
+              </a>
+              <a
+                href={`https://music.apple.com/search?term=${encodeURIComponent(
+                  `${album.artist} ${album.title}`,
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+              >
+                Apple Music ↗
               </a>
               <RefreshMetadataButton albumId={album.id} />
             </div>
           </div>
-        </div>
-
-        <div className="mt-8 grid items-start gap-5 lg:grid-cols-2">
-          <GenreEditor albumId={album.id} initialGenres={album.genres} />
-          <TracklistPanel
-            albumId={album.id}
-            tracklist={tracklist}
-            fetchedAt={album.tracklistFetchedAt?.toISOString() ?? null}
-          />
         </div>
 
         <div className="mt-5">
@@ -203,6 +229,18 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
             desertIslandCount={islandCount?.value ?? 0}
             trackSuggestions={tracklist.map((track) => track.title)}
           />
+        </div>
+
+        <div className="mt-5">
+          <TracklistPanel
+            albumId={album.id}
+            tracklist={tracklist}
+            fetchedAt={album.tracklistFetchedAt?.toISOString() ?? null}
+          />
+        </div>
+
+        <div className="mt-5">
+          <GenreEditor albumId={album.id} initialGenres={album.genres} />
         </div>
       </main>
     </div>

@@ -17,6 +17,7 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-love: var(--love);
+  --color-island: var(--island);
   --color-success: var(--success);
   --color-danger: var(--danger);
 }
@@ -32,7 +33,8 @@
   --cream: #f6f5ef;
   --accent: #f6f5ef;
   --accent-soft: #383838;
-  --love: #f6f5ef;
+  --love: #ff6b9d;
+  --island: #f0c04a;
   --success: #d0cfc8;
   --danger: #f6f5ef;
   --glow: rgb(246 245 239 / 0.22);
@@ -49,7 +51,8 @@
   --cream: #242424;
   --accent: #242424;
   --accent-soft: #e7e5dd;
-  --love: #242424;
+  --love: #d6336c;
+  --island: #a97a00;
   --success: #3f3f3c;
   --danger: #242424;
   --glow: rgb(36 36 36 / 0.12);
@@ -121,6 +124,22 @@ body {
   transition:
     background-color 180ms ease,
     color 180ms ease;
+}
+
+.menu-panel {
+  transform-origin: top right;
+  animation: menu-in 140ms ease-out;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 :root[data-mode="dark"] .theme-option[data-theme-option="dark"],

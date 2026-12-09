@@ -24,12 +24,12 @@ export function LogAlbumButton({ mbid }: { mbid: string }) {
       };
 
       if (!response.ok || !data.album) {
-        throw new Error(data.error ?? "Could not add album");
+        throw new Error(data.error ?? "Could not track album");
       }
 
       router.push(`/album/${data.album.id}`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not add album");
+      setError(cause instanceof Error ? cause.message : "Could not track album");
       setBusy(false);
     }
   }
@@ -42,7 +42,7 @@ export function LogAlbumButton({ mbid }: { mbid: string }) {
         disabled={busy}
         className="rounded-md bg-accent/15 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/25 disabled:opacity-60"
       >
-        {busy ? "Adding…" : "Log"}
+        {busy ? "Tracking…" : "Track"}
       </button>
       {error ? (
         <span className="max-w-36 text-right text-[10px] text-danger">

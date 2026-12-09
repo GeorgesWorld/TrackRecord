@@ -43,7 +43,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               Welcome back
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Enter your password to open your crate.
+              Enter your password to open your journal.
             </p>
 
             <LoginForm next={next === "/" ? undefined : next} />

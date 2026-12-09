@@ -1,32 +1,42 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { DiscoveryPanel } from "@/components/discovery-panel";
 import { SiteHeader } from "@/components/site-header";
+import { requireUser } from "@/lib/auth/session";
+import { getDiscovery } from "@/lib/discovery";
+import { getSettings } from "@/lib/settings";
 
 import SearchClient from "./search-client";
 
 export const metadata: Metadata = {
-  title: "Search albums",
+  title: "Track a Record",
 };
 
-export default function SearchPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SearchPage() {
+  const user = await requireUser();
+  const settings = await getSettings(user.id);
+  const discovery = await getDiscovery(user.id, settings);
+
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 sm:px-10">
-      <SiteHeader>
-        <Link
-          href="/"
-          className="text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
-        >
-          ← Back to the wall
-        </Link>
-      </SiteHeader>
+      <SiteHeader />
 
       <main className="flex-1 pb-24">
-        <p className="mb-4 text-xs font-medium tracking-[0.22em] text-accent uppercase">
-          Add to your crate
+        <Link
+          href="/"
+          className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+        >
+          ← Back to your TrackRecord
+        </Link>
+
+        <p className="mt-8 mb-4 text-xs font-medium tracking-[0.22em] text-accent uppercase">
+          Add to your TrackRecord
         </p>
         <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
-          Search MusicBrainz
+          Track a Record
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
           Find the release group that matches the album you listened to. Lookup
@@ -35,6 +45,11 @@ export default function SearchPage() {
         </p>
 
         <SearchClient />
+
+        <DiscoveryPanel
+          discovery={discovery}
+          listenbrainzConfigured={Boolean(settings.listenbrainzUsername)}
+        />
       </main>
     </div>
   );

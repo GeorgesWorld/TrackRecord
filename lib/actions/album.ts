@@ -1,11 +1,11 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
-import { albums } from "@/lib/db/schema";
+import { albums, entries } from "@/lib/db/schema";
 import {
   coverArtUrl,
   getReleaseGroup,
@@ -83,29 +83,65 @@ export async function saveGenres(
 export async function autofillGenres(
   albumId: string,
 ): Promise<AlbumActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const album = await loadAlbum(albumId);
   if (!album) return { status: "error", message: "Album not found." };
 
   try {
-    const details = await getReleaseGroup(album.mbid);
+    const [details, libraryRows] = await Promise.all([
+      getReleaseGroup(album.mbid),
+      getDb()
+        .select({ genres: albums.genres })
+        .from(entries)
+        .innerJoin(albums, eq(entries.albumId, albums.id))
+        .where(and(eq(entries.userId, user.id), ne(albums.id, albumId))),
+    ]);
 
-    if (details.genres.length === 0) {
+    // MusicBrainz is the primary source, but only its three strongest genres
+    // are used so patchy tags do not crowd out the user's own habits.
+    const musicBrainzGenres = details.genres.slice(0, 3);
+
+    const libraryCounts = new Map<string, { name: string; count: number }>();
+    for (const row of libraryRows) {
+      for (const raw of row.genres ?? []) {
+        const name = raw.trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        const existing = libraryCounts.get(key);
+        if (existing) existing.count += 1;
+        else libraryCounts.set(key, { name, count: 1 });
+      }
+    }
+
+    const libraryGenres = [...libraryCounts.values()]
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .map((genre) => genre.name);
+
+    const existing = new Set(
+      album.genres.map((genre) => genre.toLowerCase()),
+    );
+    const suggestions = [...musicBrainzGenres, ...libraryGenres].filter(
+      (genre) => {
+        const key = genre.trim().toLowerCase();
+        if (!key || existing.has(key)) return false;
+        existing.add(key);
+        return true;
+      },
+    );
+
+    if (suggestions.length === 0) {
       return {
         status: "error",
-        message: "MusicBrainz has no genres for this album.",
+        message:
+          details.genres.length === 0 && libraryGenres.length === 0
+            ? "No genre suggestions yet. MusicBrainz has none and your other albums do not either."
+            : "Your genres already include every suggestion.",
         genres: album.genres,
       };
     }
 
-    const merged = normalizeGenres([...album.genres, ...details.genres]);
+    const merged = normalizeGenres([...album.genres, ...suggestions]);
     const added = merged.length - album.genres.length;
-    const existing = new Set(
-      album.genres.map((genre) => genre.toLowerCase()),
-    );
-    const missing = details.genres.filter(
-      (genre) => !existing.has(genre.trim().toLowerCase()),
-    );
 
     await getDb()
       .update(albums)
@@ -115,16 +151,19 @@ export async function autofillGenres(
     revalidatePath(`/album/${albumId}`);
     revalidatePath("/");
 
-    const message =
-      added > 0
-        ? `Added ${added} genre${added === 1 ? "" : "s"} from MusicBrainz.`
-        : missing.length > 0
-          ? `Genre limit reached (${MAX_GENRES}). Remove one to auto-fill more.`
-          : "Your genres already include everything MusicBrainz suggests.";
+    const sources = [
+      musicBrainzGenres.length > 0 ? "MusicBrainz" : null,
+      libraryGenres.length > 0 ? "your TrackRecord" : null,
+    ]
+      .filter(Boolean)
+      .join(" and ");
 
     return {
       status: "saved",
-      message,
+      message:
+        added > 0
+          ? `Added ${added} genre${added === 1 ? "" : "s"} from ${sources}.`
+          : `Genre limit reached (${MAX_GENRES}). Remove one to auto-fill more.`,
       genres: merged,
     };
   } catch (error) {

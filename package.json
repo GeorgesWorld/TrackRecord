@@ -14,6 +14,7 @@
     "auth:hash": "node scripts/auth-hash.mjs"
   },
   "dependencies": {
+    "csv-parse": "^7.0.3",
     "drizzle-orm": "^0.45.4",
     "iron-session": "^9.1.1",
     "next": "16.5.1",

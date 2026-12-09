@@ -37,7 +37,7 @@ export function StarRating({
   const units = Math.round(starValue * 2);
 
   const label = isIsland
-    ? "Desert island disc · loved · 5 stars"
+    ? "Desert Island Disk · Loved · 5 stars"
     : isHeart
       ? "Loved · 5 stars"
       : starValue > 0
@@ -81,13 +81,14 @@ export function StarRating({
           type="button"
           onClick={() => onChange(loved ? "" : "6")}
           aria-pressed={loved}
-          className={`rounded-md border px-2.5 py-1.5 text-sm transition-colors ${
+          className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
             loved
               ? "border-love/50 bg-love/10 text-love"
               : "border-line text-muted hover:text-cream"
           }`}
         >
-          ♥
+          <span aria-hidden>♥</span>
+          Loved
         </button>
 
         <button
@@ -96,19 +97,20 @@ export function StarRating({
           disabled={islandDisabled && !isIsland}
           title={
             islandDisabled && !isIsland
-              ? "You already have 5 desert island discs"
-              : "Desert island disc"
+              ? "You already have 5 Desert Island Disks"
+              : "Desert Island Disk"
           }
           aria-pressed={isIsland}
-          className={`rounded-md border px-2.5 py-1.5 text-sm transition-colors ${
+          className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
             isIsland
-              ? "border-accent/50 bg-accent/10 text-accent"
+              ? "border-island/50 bg-island/10 text-island"
               : islandDisabled
                 ? "cursor-not-allowed border-line/60 text-muted/40"
                 : "border-line text-muted hover:text-cream"
           }`}
         >
-          🏝
+          <span aria-hidden>🏝</span>
+          Desert Island Disk
         </button>
 
         {value ? (

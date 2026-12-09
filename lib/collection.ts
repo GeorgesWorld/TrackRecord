@@ -6,8 +6,8 @@
  * user-facing terminology toggle a change to this module alone.
  */
 export const collectionStatusLabels = {
-  owned: "Vested vinyl",
-  wanted: "Disk desired",
+  owned: "In Vinyl Collection",
+  wanted: "Vinyl Wanted",
 } as const;
 
 export type CollectionStatus = keyof typeof collectionStatusLabels;
