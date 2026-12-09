@@ -25,6 +25,33 @@ export type AlbumActionResult = {
   trackCount?: number;
 };
 
+export const albumMetadataFields = [
+  "title",
+  "artist",
+  "year",
+  "primaryType",
+  "coverUrl",
+] as const;
+
+export type AlbumMetadataField = (typeof albumMetadataFields)[number];
+
+export type AlbumMetadataChange = {
+  field: AlbumMetadataField;
+  label: string;
+  before: string | null;
+  after: string | null;
+};
+
+export type AlbumMetadataPreviewResult =
+  | { status: "ready"; changes: AlbumMetadataChange[] }
+  | { status: "unchanged"; message: string }
+  | { status: "error"; message: string };
+
+export type AlbumMetadataApplyResult = {
+  status: "saved" | "error";
+  message: string;
+};
+
 function normalizeGenres(input: string[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
@@ -214,41 +241,116 @@ export async function fetchTracklist(
   }
 }
 
-export async function refreshAlbumMetadata(
+const metadataLabels: Record<AlbumMetadataField, string> = {
+  title: "Title",
+  artist: "Artist",
+  year: "Year",
+  primaryType: "Type",
+  coverUrl: "Cover art",
+};
+
+function asText(value: string | number | null | undefined): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  return String(value);
+}
+
+export async function previewAlbumMetadata(
   albumId: string,
-): Promise<AlbumActionResult> {
+): Promise<AlbumMetadataPreviewResult> {
   await requireUser();
   const album = await loadAlbum(albumId);
   if (!album) return { status: "error", message: "Album not found." };
 
   try {
     const details = await getReleaseGroup(album.mbid);
+    const nextValues: Record<AlbumMetadataField, string | number | null> = {
+      title: details.title,
+      artist: details.artist,
+      year: details.year,
+      primaryType: details.primaryType,
+      coverUrl: coverArtUrl(details.mbid),
+    };
 
-    await getDb()
-      .update(albums)
-      .set({
-        title: details.title,
-        artist: details.artist,
-        artistMbid: details.artistMbid,
-        year: details.year,
-        primaryType: details.primaryType,
-        coverUrl: coverArtUrl(details.mbid),
-        fetchedAt: new Date(),
-      })
-      .where(eq(albums.id, albumId));
+    const changes: AlbumMetadataChange[] = albumMetadataFields
+      .map((field) => ({
+        field,
+        label: metadataLabels[field],
+        before: asText(album[field]),
+        after: asText(nextValues[field]),
+      }))
+      .filter((change) => change.before !== change.after);
+
+    if (changes.length === 0) {
+      return {
+        status: "unchanged",
+        message: "MusicBrainz has nothing new for this album.",
+      };
+    }
+
+    return { status: "ready", changes };
+  } catch (error) {
+    console.error("Failed to preview album metadata", error);
+    return {
+      status: "error",
+      message: "Could not reach MusicBrainz. Try again shortly.",
+    };
+  }
+}
+
+export async function applyAlbumMetadata(
+  albumId: string,
+  fields: AlbumMetadataField[],
+): Promise<AlbumMetadataApplyResult> {
+  await requireUser();
+  const album = await loadAlbum(albumId);
+  if (!album) return { status: "error", message: "Album not found." };
+
+  const requested = new Set(
+    (Array.isArray(fields) ? fields : []).filter(
+      (field): field is AlbumMetadataField =>
+        (albumMetadataFields as readonly string[]).includes(field),
+    ),
+  );
+
+  if (requested.size === 0) {
+    return { status: "error", message: "Choose at least one field to update." };
+  }
+
+  try {
+    const details = await getReleaseGroup(album.mbid);
+    const update: {
+      title?: string;
+      artist?: string;
+      artistMbid?: string | null;
+      year?: number | null;
+      primaryType?: string | null;
+      coverUrl?: string;
+      fetchedAt: Date;
+    } = { fetchedAt: new Date() };
+
+    if (requested.has("title")) update.title = details.title;
+    if (requested.has("artist")) {
+      update.artist = details.artist;
+      update.artistMbid = details.artistMbid;
+    }
+    if (requested.has("year")) update.year = details.year;
+    if (requested.has("primaryType")) update.primaryType = details.primaryType;
+    if (requested.has("coverUrl")) update.coverUrl = coverArtUrl(details.mbid);
+
+    await getDb().update(albums).set(update).where(eq(albums.id, albumId));
 
     revalidatePath(`/album/${albumId}`);
     revalidatePath("/");
 
     return {
       status: "saved",
-      message: "Metadata refreshed from MusicBrainz.",
+      message: `Updated ${requested.size} field${requested.size === 1 ? "" : "s"} from MusicBrainz.`,
     };
   } catch (error) {
-    console.error("Failed to refresh album metadata", error);
+    console.error("Failed to apply album metadata", error);
     return {
       status: "error",
-      message: "Could not refresh from MusicBrainz. Try again shortly.",
+      message: "Could not update the album. Try again shortly.",
     };
   }
 }

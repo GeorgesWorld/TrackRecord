@@ -16,11 +16,11 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 10 — settings:** account-level settings table, default home view, release threshold, ListenBrainz/Lidarr/Subsonic credential forms, Light/Dark/Auto appearance.
 - **Milestone 11 — discovery:** ListenBrainz recommendations and new-release alerts on the Track a Record page.
 - **Milestone 12 — CSV import:** Settings CSV upload with MusicBrainz matching, documented format and downloadable template.
+- **Milestone 13 — metadata review:** refresh from MusicBrainz now previews a field-by-field diff and only replaces the fields you confirm.
 - **Polish** — skeletons, empty states, error handling
 
 ## Next
 
-- **Metadata refresh confirmation:** show a diff-style confirm before refresh replaces manual title, artist, year or type values. Today refresh overwrites them.
 - **Lidarr:** request on track plus bulk requests by filter. Credentials are stored already; the client and status UI are not built.
 - **Subsonic / Navidrome:** library lookup and links. Credentials are stored already; `search3` integration is not built.
 - **Background refresh for discovery:** move ListenBrainz and MusicBrainz alert refresh out of the page request so Track a Record stays fast with many artists.
