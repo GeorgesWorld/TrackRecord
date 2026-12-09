@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { logout } from "@/lib/actions/auth";
+
 import { ThemeToggle } from "./theme-toggle";
 
 export function SiteHeader({ children }: { children?: ReactNode }) {
@@ -23,6 +25,14 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
           {children}
         </nav>
         <ThemeToggle />
+        <form action={logout}>
+          <button
+            type="submit"
+            className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+          >
+            Log out
+          </button>
+        </form>
       </div>
     </header>
   );

@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
+import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { albums } from "@/lib/db/schema";
 import {
@@ -53,6 +54,7 @@ export async function saveGenres(
   albumId: string,
   genres: string[],
 ): Promise<AlbumActionResult> {
+  await requireUser();
   const album = await loadAlbum(albumId);
   if (!album) return { status: "error", message: "Album not found." };
 
@@ -81,6 +83,7 @@ export async function saveGenres(
 export async function autofillGenres(
   albumId: string,
 ): Promise<AlbumActionResult> {
+  await requireUser();
   const album = await loadAlbum(albumId);
   if (!album) return { status: "error", message: "Album not found." };
 
@@ -137,6 +140,7 @@ export async function autofillGenres(
 export async function fetchTracklist(
   albumId: string,
 ): Promise<AlbumActionResult> {
+  await requireUser();
   const album = await loadAlbum(albumId);
   if (!album) return { status: "error", message: "Album not found." };
 
@@ -174,6 +178,7 @@ export async function fetchTracklist(
 export async function refreshAlbumMetadata(
   albumId: string,
 ): Promise<AlbumActionResult> {
+  await requireUser();
   const album = await loadAlbum(albumId);
   if (!album) return { status: "error", message: "Album not found." };
 

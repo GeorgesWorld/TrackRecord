@@ -45,9 +45,10 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-cratemaster}:${POSTGRES_PASSWORD:-cratemaster}@db:5432/${POSTGRES_DB:-cratemaster}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-}
       APP_USERNAME: ${APP_USERNAME:-admin}
       APP_EMAIL: ${APP_EMAIL:-}
-      APP_PASSWORD_HASH: ${APP_PASSWORD_HASH:-}
+      APP_PASSWORD_HASH: ${APP_PASSWORD_HASH:?set APP_PASSWORD_HASH in .env}
     depends_on:
       migrate:
         condition: service_completed_successfully

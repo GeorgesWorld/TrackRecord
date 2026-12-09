@@ -8,7 +8,7 @@ import {
   entryTags,
   tags,
 } from "@/lib/db/schema";
-import { getDefaultUser } from "@/lib/users";
+import { requireUser } from "@/lib/auth/session";
 
 export const libraryViews = [
   "all",
@@ -80,7 +80,7 @@ export async function getLibrary(options: {
   tag: string | null;
 }): Promise<Library> {
   const db = getDb();
-  const user = await getDefaultUser();
+  const user = await requireUser();
 
   const [statsRow] = await db
     .select({

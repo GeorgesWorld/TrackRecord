@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import type { EntryActionState } from "@/lib/actions/types";
+import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import {
   albums,
@@ -14,7 +15,6 @@ import {
   tags,
 } from "@/lib/db/schema";
 import type { Track } from "@/lib/musicbrainz/types";
-import { getDefaultUser } from "@/lib/users";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -103,7 +103,7 @@ export async function saveEntry(
   }
 
   const db = getDb();
-  const user = await getDefaultUser();
+  const user = await requireUser();
 
   const album = await db.query.albums.findFirst({
     where: eq(albums.id, albumId),
@@ -234,7 +234,7 @@ export async function deleteEntry(albumId: string): Promise<void> {
   if (!UUID_PATTERN.test(albumId)) return;
 
   const db = getDb();
-  const user = await getDefaultUser();
+  const user = await requireUser();
 
   await db
     .delete(entries)

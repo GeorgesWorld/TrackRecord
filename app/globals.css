@@ -103,6 +103,20 @@ body {
   mask-size: contain;
 }
 
+.login-logo {
+  display: block;
+  background-color: var(--ink);
+  background-image: url("/brand/logo-tag-dark.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  transition: background-color 180ms ease;
+}
+
+:root[data-mode="light"] .login-logo {
+  background-image: url("/brand/logo-tag-light.png");
+}
+
 .theme-option {
   transition:
     background-color 180ms ease,

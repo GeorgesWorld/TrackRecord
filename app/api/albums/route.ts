@@ -1,9 +1,15 @@
 import { cacheAlbumFromMusicBrainz } from "@/lib/albums";
+import { getCurrentUser } from "@/lib/auth/session";
 
 const MBID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   let payload: unknown;
   try {
     payload = await request.json();

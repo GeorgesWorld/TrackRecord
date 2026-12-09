@@ -9,6 +9,7 @@ import { GenreEditor } from "@/components/genre-editor";
 import { RefreshMetadataButton } from "@/components/refresh-metadata-button";
 import { SiteHeader } from "@/components/site-header";
 import { TracklistPanel } from "@/components/tracklist-panel";
+import { requireUser } from "@/lib/auth/session";
 import { collectionLabel } from "@/lib/collection";
 import { getDb } from "@/lib/db/client";
 import {
@@ -20,7 +21,6 @@ import {
 } from "@/lib/db/schema";
 import type { Track } from "@/lib/musicbrainz/types";
 import { displayStars, formatStars, isDesertIsland, isLoved } from "@/lib/rating";
-import { getDefaultUser } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +59,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
   });
   if (!album) notFound();
 
-  const user = await getDefaultUser();
+  const user = await requireUser();
 
   const entry = await db.query.entries.findFirst({
     where: and(eq(entries.userId, user.id), eq(entries.albumId, id)),
