@@ -19,7 +19,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 ## Planned Features
 
 - Record Wall: an interactive full-screen album cover grid with hover navigation and ambient rotation.
-- Bulk Lidarr requests and Subsonic/Navidrome library lookup, using the credentials stored in Settings.
+- Lidarr settings actions (test-and-save credentials, bulk “Look for albums”) and Subsonic/Navidrome library lookup.
 - Discogs collection import, scrobble history backfill, and statistics.
 - Account management, encrypted credentials at rest, and multi-user profiles.
 - Live wallpaper and printable exports, plus standalone streamer shells.
