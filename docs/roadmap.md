@@ -2,7 +2,7 @@
 
 This roadmap merges the original MVP plan with the journal redesign. Completed work is kept short; the detail lives in the other docs.
 
-## Done
+## Completed Milestones
 
 - **Milestone 1 — foundation:** Next.js scaffold, Postgres schema, Docker Compose, health check.
 - **Milestone 2 — metadata:** MusicBrainz search with a one-request-per-second queue, album caching, cover art, `/search`.
@@ -25,7 +25,7 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 
 ## Next
 
-- **Recommendation tuning:** let the user dismiss a recommendation or hide it for a period, and tune the minimum-listen count.
+- **Recommendation tuning:** let the user dismiss a recommendation or hide it for a period, and tune the minimum-listen count. Recomendations only show for releases from the last 3 months.
 
 ## Later
 
@@ -50,12 +50,11 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 ## Current Snagging
 
 ### Album page:
-- Status Listen Later should not be allowed when rating is applied. Applying rating should imply 'listened' status. Change UI to fit.
+- Status Listen Later should not be allowed when rating is applied. Applying rating should imply 'listened' status. Listen Later button should go next to rating options and remove rating if selected. Likewise listen later should eb removed if rating applied.
 - Favourite Tracks drop down menus should be same design as date picker.
 - Save changes button should appear right at the bottom, after genres
 - Refresh metadata and Request in Lidarr should come on new line after streaming services links.
-
-
+- Spotify search links don't seem to work
 
 ### Home page:
 - 'Rating' filter should be named 'Rated'
