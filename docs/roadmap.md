@@ -25,7 +25,7 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 
 ## Next
 
-- **Recommendation tuning:** let the user dismiss a recommendation or hide it for a period, and tune the minimum-listen count. Recomendations only show for releases from the last 3 months.
+- **Recommendation tuning:** let the user dismiss a recommendation or hide it for a period, and tune the minimum-listen count. Recomendations only show for releases from the last 12 months.
 
 ## Later
 
@@ -39,6 +39,8 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Desktop/mobile shells:** standalone streamer UI, live wallpaper exports and printable artwork.
 - **Social features:** profiles, follows, comments.
 - **Discogs collection sync** beyond the initial import.
+- **Export to CSV** produces CSV file from user data in same format as import.
+- **New Releases Page** 
 
 ## Explicitly out of scope for now
 
