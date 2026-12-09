@@ -125,34 +125,26 @@ export default function EntryForm({
               onChange={handleRating}
               islandDisabled={islandDisabled}
               actions={
-                rating ? undefined : (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleListenLater}
-                      aria-pressed={status === "want"}
-                      className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
-                        status === "want"
-                          ? "border-accent/50 bg-accent/10 text-cream"
-                          : "border-line text-muted hover:text-cream"
-                      }`}
-                    >
-                      Listen Later
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStatus("listened")}
-                      aria-pressed={status === "listened"}
-                      className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
-                        status === "listened"
-                          ? "border-accent/50 bg-accent/10 text-cream"
-                          : "border-line text-muted hover:text-cream"
-                      }`}
-                    >
-                      Listened
-                    </button>
-                  </div>
-                )
+                <button
+                  type="button"
+                  onClick={handleListenLater}
+                  disabled={Boolean(rating)}
+                  aria-pressed={status === "want"}
+                  title={
+                    rating
+                      ? "Remove the rating to mark this album as Listen Later"
+                      : "Listen Later"
+                  }
+                  className={`rounded-lg border px-4 py-2.5 text-sm transition-colors ${
+                    rating
+                      ? "cursor-not-allowed border-line/60 text-muted/40"
+                      : status === "want"
+                        ? "border-accent/50 bg-accent/10 text-cream"
+                        : "border-line text-muted hover:text-cream"
+                  }`}
+                >
+                  Listen Later
+                </button>
               }
             />
           </div>

@@ -88,7 +88,8 @@ export default async function Home({ searchParams }: HomeProps) {
     q,
   });
 
-  const showIslands = sort === "rating" && view !== "island";
+  const showIslands =
+    sort === "rating" && direction === "desc" && view !== "island";
   const islands = showIslands
     ? albums.filter((album) => isDesertIsland(album.rating))
     : [];
@@ -250,7 +251,7 @@ export default async function Home({ searchParams }: HomeProps) {
                       : "Try a different filter."}
                 </p>
                 <Link
-                  href="/"
+                  href="/?view=all"
                   className="mt-5 inline-block rounded-md border border-line px-4 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent"
                 >
                   Show everything

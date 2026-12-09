@@ -52,6 +52,18 @@ const viewPresets: ViewPreset[] = [
     count: (stats) => stats.rated,
   },
   {
+    id: "loved",
+    label: "♥ Loved",
+    view: "loved",
+    count: (stats) => stats.loved,
+  },
+  {
+    id: "island",
+    label: "🏝 Desert Island Disk",
+    view: "island",
+    count: (stats) => stats.island,
+  },
+  {
     id: "later",
     label: "Listen Later",
     view: "want",
@@ -70,18 +82,6 @@ const viewPresets: ViewPreset[] = [
     view: "wanted",
     count: (stats) => stats.wanted,
   },
-  {
-    id: "loved",
-    label: "♥ Loved",
-    view: "loved",
-    count: (stats) => stats.loved,
-  },
-  {
-    id: "island",
-    label: "🏝 Desert Island Disk",
-    view: "island",
-    count: (stats) => stats.island,
-  },
 ];
 
 const sortOptions: { value: LibrarySort; label: string }[] = [
@@ -90,6 +90,16 @@ const sortOptions: { value: LibrarySort; label: string }[] = [
   { value: "artist", label: "Artist" },
   { value: "year", label: "Year" },
 ];
+
+const viewLabels: Record<LibraryView, string> = {
+  all: "All",
+  listened: "Listened",
+  want: "Listen Later",
+  loved: "♥ Loved",
+  island: "🏝 Desert Island Disk",
+  owned: collectionStatusLabels.owned,
+  wanted: collectionStatusLabels.wanted,
+};
 
 const activeClasses = "border-accent/60 bg-accent/15 text-cream";
 const idleClasses =
@@ -140,59 +150,25 @@ export function WallFilters({
   const activePreset = viewPresets.find(
     (preset) => view === preset.view && (!preset.sort || sort === preset.sort),
   );
+  const filterLabel = activePreset?.label ?? viewLabels[view];
   const sortLabel =
     sortOptions.find((option) => option.value === sort)?.label ?? sort;
   const directionArrow = direction === "asc" ? "↑" : "↓";
 
   return (
     <div className="mt-8 rounded-2xl border border-line bg-surface/40 p-3 sm:p-4">
-      <form action="/" method="get" role="search" className="flex gap-2">
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Search your TrackRecord by album or artist"
-          aria-label="Search your TrackRecord by album or artist"
-          autoComplete="off"
-          spellCheck={false}
-          className="min-w-0 flex-1 rounded-lg border border-line bg-ink/60 px-3 py-2 text-sm text-cream placeholder:text-muted/60 focus:border-accent/60 focus:ring-2 focus:ring-accent/20 focus:outline-none"
-        />
-        {view !== defaultView ? (
-          <input type="hidden" name="view" value={view} />
-        ) : null}
-        {sort !== defaultSort ? (
-          <input type="hidden" name="sort" value={sort} />
-        ) : null}
-        {direction !== defaultSortDirections[sort] ? (
-          <input type="hidden" name="dir" value={direction} />
-        ) : null}
-        {tag ? <input type="hidden" name="tag" value={tag} /> : null}
-        <button
-          type="submit"
-          className="rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent"
-        >
-          Search
-        </button>
-        {q ? (
-          <Link
-            href={buildHref(current, { q: "" }, defaults)}
-            className="self-center rounded-md px-2 py-2 text-xs text-muted transition-colors hover:text-cream"
-          >
-            Clear
-          </Link>
-        ) : null}
-      </form>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted">
+          <span className="text-muted/60">Filter:</span>{" "}
+          <span className="text-cream">{filterLabel}</span>
+          <span className="mx-1.5 text-muted/40">•</span>
+          <span className="text-muted/60">Sort by:</span>{" "}
           <span className="text-cream">
-            {activePreset?.label ?? "All albums"}
+            {sortLabel} {directionArrow}
           </span>
-          <span className="mx-1.5 text-muted/40">·</span>
-          {sortLabel} {directionArrow}
           {tag ? (
             <>
-              <span className="mx-1.5 text-muted/40">·</span>
+              <span className="mx-1.5 text-muted/40">•</span>
               <span className="text-accent">#{tag}</span>
             </>
           ) : null}
@@ -216,7 +192,44 @@ export function WallFilters({
           id="wall-filter-menu"
           className="mt-3 space-y-3 border-t border-line/70 pt-3"
         >
-          <div className="flex flex-wrap gap-2">
+          <form action="/" method="get" role="search" className="flex gap-2">
+            <input
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Search your TrackRecord by album or artist"
+              aria-label="Search your TrackRecord by album or artist"
+              autoComplete="off"
+              spellCheck={false}
+              className="min-w-0 flex-1 rounded-lg border border-line bg-ink/60 px-3 py-2 text-sm text-cream placeholder:text-muted/60 focus:border-accent/60 focus:ring-2 focus:ring-accent/20 focus:outline-none"
+            />
+            {view !== defaultView ? (
+              <input type="hidden" name="view" value={view} />
+            ) : null}
+            {sort !== defaultSort ? (
+              <input type="hidden" name="sort" value={sort} />
+            ) : null}
+            {direction !== defaultSortDirections[sort] ? (
+              <input type="hidden" name="dir" value={direction} />
+            ) : null}
+            {tag ? <input type="hidden" name="tag" value={tag} /> : null}
+            <button
+              type="submit"
+              className="rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent"
+            >
+              Search
+            </button>
+            {q ? (
+              <Link
+                href={buildHref(current, { q: "" }, defaults)}
+                className="self-center rounded-md px-2 py-2 text-xs text-muted transition-colors hover:text-cream"
+              >
+                Clear
+              </Link>
+            ) : null}
+          </form>
+
+          <div className="flex flex-wrap gap-2 border-t border-line/70 pt-3">
             {viewPresets.map((preset) => {
               const active =
                 view === preset.view &&
