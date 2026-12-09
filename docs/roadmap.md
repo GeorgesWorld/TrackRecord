@@ -16,6 +16,7 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 10 — settings:** account-level settings table, default home view, release threshold, ListenBrainz/Lidarr/Subsonic credential forms, Light/Dark/Auto appearance.
 - **Milestone 11 — discovery:** ListenBrainz recommendations and new-release alerts on the Track a Record page.
 - **Milestone 12 — CSV import:** Settings CSV upload with MusicBrainz matching, documented format and downloadable template.
+- **Polish** — skeletons, empty states, error handling
 
 ## Next
 
@@ -31,8 +32,6 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Discogs import:** collection and wish list import with pagination, token auth, fuzzy matching and a review-and-confirm step. CSV import covers the first migration path.
 - **Scrobble import:** ListenBrainz or Last.fm history backfill, mapping scrobbles to release groups. The current ListenBrainz use is recommendations only.
 - **Email notifications:** new-release alerts and rating prompts. `users.email` exists, but nothing is sent and the redesign deliberately keeps alerts on the Track a Record page.
-- **Stats:** rating distribution, listening over time, Desert Island picks, artist and genre breakdowns.
-- **Genre map / mood shuffle:** browse the library by genre and mood rather than only by rating.
 - **Account management:** display name, email and password changes. Deferred until the environment-seeding strategy becomes bootstrap-only or change-detected.
 - **Encrypted integration credentials** at rest, keyed from `SESSION_SECRET`.
 - **Multi-user accounts and public profiles.**
