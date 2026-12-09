@@ -110,7 +110,14 @@ export function SettingsForm({ settings }: { settings: Settings }) {
 
   function handleBulkLookup() {
     startBulk(async () => {
-      setBulkResult(await lookForAlbumsInLidarr(bulkScope));
+      try {
+        setBulkResult(await lookForAlbumsInLidarr(bulkScope));
+      } catch {
+        setBulkResult({
+          status: "error",
+          message: "Could not reach Lidarr. Check the server and try again.",
+        });
+      }
     });
   }
 
@@ -262,9 +269,9 @@ export function SettingsForm({ settings }: { settings: Settings }) {
               </div>
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
-              Once saved, every album page gets a Request in Lidarr action.
-              Missing artists are added unmonitored so only the requested album
-              is searched.
+              New albums are requested automatically when you first add them.
+              Missing artists are added unmonitored so only the album is
+              searched.
             </p>
 
             <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -294,8 +301,9 @@ export function SettingsForm({ settings }: { settings: Settings }) {
               ) : null}
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
-              Credentials are only saved when Lidarr answers with this address
-              and API key.
+              Test and save checks the address and key with Lidarr before
+              storing them, so a broken integration never replaces working
+              credentials.
             </p>
 
             <div className="mt-4 border-t border-line/70 pt-4">
@@ -331,7 +339,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
                 </button>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
-                Checks the saved filters once and requests every album Lidarr is
+                Checks the chosen filter once and requests every album Lidarr is
                 missing. Run it whenever you want a refresh; it never runs
                 automatically.
               </p>

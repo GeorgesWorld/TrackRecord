@@ -67,7 +67,7 @@ type ListenBrainzListen = {
   };
 };
 
-export function emptyDiscovery(): Discovery {
+function emptyDiscovery(): Discovery {
   return { recommendations: [], releases: [], notices: [] };
 }
 
@@ -381,13 +381,15 @@ export async function getDiscovery(
   settings: Settings,
 ): Promise<DiscoveryResult> {
   const now = Date.now();
-  const [snapshot] = await getDb()
-    .select()
-    .from(discoverySnapshots)
-    .where(eq(discoverySnapshots.userId, userId))
-    .limit(1);
+  const [[snapshot], tracked] = await Promise.all([
+    getDb()
+      .select()
+      .from(discoverySnapshots)
+      .where(eq(discoverySnapshots.userId, userId))
+      .limit(1),
+    getTrackedMbids(userId),
+  ]);
 
-  const tracked = await getTrackedMbids(userId);
   const refreshingSince = snapshot?.refreshingSince?.getTime() ?? null;
   const refreshRunning =
     refreshingSince !== null && now - refreshingSince < REFRESH_LOCK_MS;

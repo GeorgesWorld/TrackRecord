@@ -8,7 +8,6 @@ import { AlbumCover } from "@/components/album-cover";
 import EntryForm from "@/components/entry-form";
 import { GenreEditor } from "@/components/genre-editor";
 import { RefreshMetadataButton } from "@/components/refresh-metadata-button";
-import { RequestInLidarrButton } from "@/components/request-lidarr-button";
 import { SiteHeader } from "@/components/site-header";
 import { SubsonicStatus } from "@/components/subsonic-status";
 import { TracklistPanel } from "@/components/tracklist-panel";
@@ -65,9 +64,6 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
 
   const user = await requireUser();
   const settings = await getSettings(user.id);
-  const lidarrConfigured = Boolean(
-    settings.lidarrUrl && settings.lidarrApiKey,
-  );
   const subsonicConfigured = Boolean(
     settings.subsonicUrl &&
       settings.subsonicUsername &&
@@ -226,9 +222,6 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                     artist={album.artist}
                   />
                 </Suspense>
-              ) : null}
-              {lidarrConfigured ? (
-                <RequestInLidarrButton albumId={album.id} />
               ) : null}
               <RefreshMetadataButton albumId={album.id} />
             </div>

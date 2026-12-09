@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-const POLL_INTERVAL_MS = 3_000;
-const MAX_POLL_MS = 18_000;
+const POLL_INTERVAL_MS = 4_000;
+const MAX_POLL_MS = 45_000;
 
 /**
  * Refreshes the route while a background discovery refresh is running, so
