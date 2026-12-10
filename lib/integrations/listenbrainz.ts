@@ -2,7 +2,7 @@ import "server-only";
 
 export const LISTENBRAINZ_BASE = "https://api.listenbrainz.org/1";
 export const LISTENBRAINZ_USER_AGENT =
-  "TrackRecord/0.1 (https://github.com/GeorgesWorld/TrackRecord)";
+  "TrackRecord/1.0 (https://github.com/GeorgesWorld/TrackRecord)";
 
 export function listenBrainzHeaders(token: string): HeadersInit {
   return {
