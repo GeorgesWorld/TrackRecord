@@ -93,9 +93,9 @@ Album pages check whether the album is already in a Subsonic-compatible music se
 - Results are cached in memory for ten minutes per title and artist, so a newly imported album can take up to ten minutes to appear as found.
 - Album lookup is read-only. The separate sync option below is what writes ratings and stars.
 
-### Sync
+### Rating Sync
 
-Settings → Subsonic / Navidrome has a **Sync** subsection with a mode and a manual action:
+Settings → Subsonic / Navidrome has a **Rating Sync** subsection with a mode and a manual action:
 
 - **Off** (default), **Album ratings only**, or **Album ratings + favourite tracks**.
 - Album ratings are pushed with `setRating` on the matched album. Subsonic only accepts whole stars, so 0.5–5 ratings are rounded to 1–5; Loved and Desert Island Disks become five stars.

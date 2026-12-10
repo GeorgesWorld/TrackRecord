@@ -611,9 +611,13 @@ export function SettingsForm({
 
             <div className="mt-4 border-t border-line/70 pt-4">
               <h4 className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
-                Sync
+                Rating Sync
               </h4>
-              <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-muted/80">
+                Push album ratings and favourite-track stars to your music
+                server. Stars are only added, never removed.
+              </p>
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="w-full sm:max-w-72">
                   <label htmlFor="subsonicSyncMode" className={labelClasses}>
                     Sync mode
