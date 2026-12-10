@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
   useState,
   useTransition,
@@ -7,6 +8,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { fetchTracklist } from "@/lib/actions/album";
+import type { AlbumActionResult } from "@/lib/actions/album";
 import { deleteEntry, saveEntry } from "@/lib/actions/entries";
 import type { EntryActionState } from "@/lib/actions/types";
 import { collectionStatusLabels } from "@/lib/collection";
@@ -64,9 +67,14 @@ export default function EntryForm({
   );
   const [state, setState] = useState<EntryActionState>(initialState);
   const [pending, startTransition] = useTransition();
+  const [tracklistState, setTracklistState] =
+    useState<AlbumActionResult | null>(null);
+  const [tracklistPending, startTracklistTransition] = useTransition();
+  const router = useRouter();
 
   const islandDisabled =
     desertIslandCount >= 5 && rating !== "7" && rating !== "7.0";
+  const listenLater = status === "want";
 
   function handleRating(value: string) {
     setRating(value);
@@ -76,6 +84,14 @@ export default function EntryForm({
   function handleListenLater() {
     setRating("");
     setStatus("want");
+  }
+
+  function handleFetchTracklist() {
+    startTracklistTransition(async () => {
+      const result = await fetchTracklist(albumId);
+      setTracklistState(result);
+      if (result.status === "saved") router.refresh();
+    });
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -147,54 +163,112 @@ export default function EntryForm({
                 </button>
               }
             />
+            {listenLater ? (
+              <p className="mt-2 text-xs text-muted">
+                Rate the album to add a review, date, tags or favourite tracks.
+              </p>
+            ) : null}
           </div>
 
-          <div>
-            <label htmlFor="review" className={labelClasses}>
-              Review
-            </label>
-            <textarea
-              id="review"
-              name="review"
-              rows={3}
-              maxLength={4000}
-              defaultValue={entry?.review ?? ""}
-              placeholder="A few thoughts…"
-              className={`${inputClasses} resize-y`}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div
+            inert={listenLater}
+            aria-disabled={listenLater}
+            className={listenLater ? "space-y-6 opacity-50" : "space-y-6"}
+          >
             <div>
-              <label htmlFor="listenedOn" className={labelClasses}>
-                Date listened
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium tracking-[0.16em] text-muted uppercase">
+                  Favourite tracks
+                </span>
+                <button
+                  type="button"
+                  onClick={handleFetchTracklist}
+                  disabled={tracklistPending || pending || listenLater}
+                  className="rounded-md border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+                >
+                  {tracklistPending
+                    ? "Fetching…"
+                    : trackSuggestions.length > 0
+                      ? "Refresh tracklist"
+                      : "Fetch tracklist"}
+                </button>
+              </div>
+              <p className="mb-2 text-[11px] text-muted/80">
+                {trackSuggestions.length > 0
+                  ? "Up to three. Pick from the tracklist or type your own."
+                  : "Up to three. Fetch tracklist first, or enter manually."}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {[0, 1, 2].map((index) => (
+                  <TrackPicker
+                    key={index}
+                    name={`favouriteTrack${index + 1}`}
+                    defaultValue={entry?.favouriteTracks[index]?.title ?? ""}
+                    suggestions={trackSuggestions}
+                    placeholder={`Track ${index + 1}`}
+                  />
+                ))}
+              </div>
+              {tracklistState ? (
+                <p
+                  className={`mt-2 text-[11px] ${
+                    tracklistState.status === "saved"
+                      ? "text-success"
+                      : "text-danger"
+                  }`}
+                >
+                  {tracklistState.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div>
+              <label htmlFor="review" className={labelClasses}>
+                Review
               </label>
-              <DatePicker
-                id="listenedOn"
-                name="listenedOn"
-                defaultValue={entry?.listenedOn ?? ""}
+              <textarea
+                id="review"
+                name="review"
+                rows={3}
+                maxLength={4000}
+                defaultValue={entry?.review ?? ""}
+                placeholder="A few thoughts…"
+                className={`${inputClasses} resize-y`}
               />
             </div>
-            <div>
-              <label htmlFor="tags" className={labelClasses}>
-                Tags
-              </label>
-              <input
-                id="tags"
-                name="tags"
-                maxLength={500}
-                defaultValue={entry?.tags.join(", ") ?? ""}
-                placeholder="jazz, late night"
-                className={inputClasses}
-              />
-              <p className="mt-1.5 text-[11px] text-muted/80">
-                Comma separated, up to 10.
-              </p>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="listenedOn" className={labelClasses}>
+                  Date listened
+                </label>
+                <DatePicker
+                  id="listenedOn"
+                  name="listenedOn"
+                  defaultValue={entry?.listenedOn ?? ""}
+                />
+              </div>
+              <div>
+                <label htmlFor="tags" className={labelClasses}>
+                  Tags
+                </label>
+                <input
+                  id="tags"
+                  name="tags"
+                  maxLength={500}
+                  defaultValue={entry?.tags.join(", ") ?? ""}
+                  placeholder="jazz, late night"
+                  className={inputClasses}
+                />
+                <p className="mt-1.5 text-[11px] text-muted/80">
+                  Comma separated, up to 10.
+                </p>
+              </div>
             </div>
           </div>
 
           <fieldset>
-            <legend className={labelClasses}>Collection</legend>
+            <legend className={labelClasses}>Vinyl Collection</legend>
             <div className="grid gap-2 sm:grid-cols-3">
               {collectionOptions.map((option) => (
                 <label
@@ -218,26 +292,6 @@ export default function EntryForm({
               ))}
             </div>
           </fieldset>
-
-          <div>
-            <span className={labelClasses}>Favourite tracks</span>
-            <p className="mb-2 text-[11px] text-muted/80">
-              {trackSuggestions.length > 0
-                ? "Up to three. Pick from the tracklist or type your own."
-                : "Up to three, typed manually."}
-            </p>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {[0, 1, 2].map((index) => (
-                <TrackPicker
-                  key={index}
-                  name={`favouriteTrack${index + 1}`}
-                  defaultValue={entry?.favouriteTracks[index]?.title ?? ""}
-                  suggestions={trackSuggestions}
-                  placeholder={`Track ${index + 1}`}
-                />
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
