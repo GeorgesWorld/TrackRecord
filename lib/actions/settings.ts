@@ -22,6 +22,7 @@ import {
 } from "@/lib/integrations/lidarr";
 import { scheduleLidarrSync } from "@/lib/integrations/lidarr-sync";
 import { testListenBrainzConnection } from "@/lib/integrations/listenbrainz";
+import { scheduleSubsonicAlbumSync } from "@/lib/integrations/subsonic-sync";
 import { testSubsonicConnection } from "@/lib/integrations/subsonic";
 import { searchReleaseGroups } from "@/lib/musicbrainz/client";
 import type { Track } from "@/lib/musicbrainz/types";
@@ -29,6 +30,7 @@ import {
   getSettings,
   isHomeView,
   isReleaseThreshold,
+  isSubsonicSyncMode,
 } from "@/lib/settings";
 
 const MAX_CREDENTIAL_LENGTH = 500;
@@ -99,10 +101,16 @@ export async function saveSettings(
     };
   }
 
+  const subsonicSyncMode = readField(formData, "subsonicSyncMode") || "off";
+  if (!isSubsonicSyncMode(subsonicSyncMode)) {
+    return { status: "error", message: "Choose a valid sync mode." };
+  }
+
   const values = {
     homeView,
     releaseThreshold,
     newReleaseWindowMonths,
+    subsonicSyncMode,
     updatedAt: new Date(),
   };
 
@@ -141,8 +149,30 @@ export async function testLidarrSettings(
   formData: FormData,
 ): Promise<SettingsActionState> {
   const user = await requireUser();
-  const url = normalizeUrl(readField(formData, "lidarrUrl"));
-  const apiKey = readField(formData, "lidarrApiKey");
+  const rawUrl = readField(formData, "lidarrUrl");
+  const rawApiKey = readField(formData, "lidarrApiKey");
+  const url = normalizeUrl(rawUrl);
+  const apiKey = rawApiKey;
+
+  // Clearing both fields disables the integration without requiring a test.
+  if (!rawUrl && !rawApiKey) {
+    const updatedAt = new Date();
+    await getDb()
+      .insert(appSettings)
+      .values({
+        userId: user.id,
+        lidarrUrl: "",
+        lidarrApiKey: "",
+        updatedAt,
+      })
+      .onConflictDoUpdate({
+        target: appSettings.userId,
+        set: { lidarrUrl: "", lidarrApiKey: "", updatedAt },
+      });
+    revalidatePath("/");
+    revalidatePath("/settings");
+    return { status: "saved", message: "Saved." };
+  }
 
   if (!url) {
     return {
@@ -220,13 +250,6 @@ export async function testListenBrainzSettings(
     10,
   );
 
-  if (!username) {
-    return {
-      status: "error",
-      message: "Add your ListenBrainz username to test it.",
-    };
-  }
-
   if (
     !Number.isInteger(recommendationMinListens) ||
     recommendationMinListens < 1 ||
@@ -238,12 +261,46 @@ export async function testListenBrainzSettings(
     };
   }
 
+  const updatedAt = new Date();
+
+  // Clearing both fields disables the integration without requiring a test.
+  if (!username && !token) {
+    await getDb()
+      .insert(appSettings)
+      .values({
+        userId: user.id,
+        listenbrainzUsername: "",
+        listenbrainzToken: "",
+        recommendationMinListens,
+        updatedAt,
+      })
+      .onConflictDoUpdate({
+        target: appSettings.userId,
+        set: {
+          listenbrainzUsername: "",
+          listenbrainzToken: "",
+          recommendationMinListens,
+          updatedAt,
+        },
+      });
+
+    await resetDiscovery(user.id, await getSettings(user.id));
+    revalidatePath("/settings");
+    revalidatePath("/search");
+    return { status: "saved", message: "Saved." };
+  }
+
+  if (!username) {
+    return {
+      status: "error",
+      message: "Add your ListenBrainz username to test it.",
+    };
+  }
+
   const result = await testListenBrainzConnection(username, token);
   if (result.status === "error") {
     return { status: "error", message: result.message };
   }
-
-  const updatedAt = new Date();
 
   await getDb()
     .insert(appSettings)
@@ -277,9 +334,38 @@ export async function testSubsonicSettings(
   formData: FormData,
 ): Promise<SettingsActionState> {
   const user = await requireUser();
-  const url = normalizeUrl(readField(formData, "subsonicUrl"));
+  const rawUrl = readField(formData, "subsonicUrl");
+  const url = normalizeUrl(rawUrl);
   const username = readField(formData, "subsonicUsername");
   const password = readField(formData, "subsonicPassword");
+  const subsonicSyncMode = readField(formData, "subsonicSyncMode") || "off";
+
+  // Clearing all fields disables the integration and its sync mode.
+  if (!rawUrl && !username && !password) {
+    const updatedAt = new Date();
+    await getDb()
+      .insert(appSettings)
+      .values({
+        userId: user.id,
+        subsonicUrl: "",
+        subsonicUsername: "",
+        subsonicPassword: "",
+        subsonicSyncMode: "off",
+        updatedAt,
+      })
+      .onConflictDoUpdate({
+        target: appSettings.userId,
+        set: {
+          subsonicUrl: "",
+          subsonicUsername: "",
+          subsonicPassword: "",
+          subsonicSyncMode: "off",
+          updatedAt,
+        },
+      });
+    revalidatePath("/settings");
+    return { status: "saved", message: "Saved." };
+  }
 
   if (!url) {
     return {
@@ -293,6 +379,10 @@ export async function testSubsonicSettings(
       status: "error",
       message: "Add the music server username and password to test them.",
     };
+  }
+
+  if (!isSubsonicSyncMode(subsonicSyncMode)) {
+    return { status: "error", message: "Choose a valid sync mode." };
   }
 
   const result = await testSubsonicConnection(url, username, password);
@@ -309,6 +399,7 @@ export async function testSubsonicSettings(
       subsonicUrl: url,
       subsonicUsername: username,
       subsonicPassword: password,
+      subsonicSyncMode,
       updatedAt,
     })
     .onConflictDoUpdate({
@@ -317,6 +408,7 @@ export async function testSubsonicSettings(
         subsonicUrl: url,
         subsonicUsername: username,
         subsonicPassword: password,
+        subsonicSyncMode,
         updatedAt,
       },
     });
@@ -528,6 +620,7 @@ export async function importAlbums(
   const db = getDb();
   const errors: string[] = [];
   const newAlbumIds: string[] = [];
+  const syncedAlbumIds: string[] = [];
   let imported = 0;
 
   for (const [index, row] of rows.entries()) {
@@ -670,6 +763,7 @@ export async function importAlbums(
       });
 
       imported += 1;
+      syncedAlbumIds.push(album.id);
       if (isNewAlbum) newAlbumIds.push(album.id);
     } catch (error) {
       const message = String(
@@ -688,6 +782,7 @@ export async function importAlbums(
   if (imported > 0) {
     revalidatePath("/");
     scheduleLidarrSync(user.id, newAlbumIds);
+    scheduleSubsonicAlbumSync(user.id, syncedAlbumIds);
   }
 
   if (imported === 0) {

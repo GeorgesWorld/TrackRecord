@@ -1,0 +1,2 @@
+ALTER TABLE "app_settings" ADD COLUMN "subsonic_sync_mode" text DEFAULT 'off' NOT NULL;--> statement-breakpoint
+ALTER TABLE "app_settings" ADD CONSTRAINT "app_settings_subsonic_sync_mode_check" CHECK ("app_settings"."subsonic_sync_mode" in ('off', 'ratings', 'ratings-favourites'));

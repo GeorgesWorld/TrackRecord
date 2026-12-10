@@ -86,6 +86,7 @@ Single row per user, created lazily. Stores preferences that are account-level r
 | `listenbrainz_username`, `listenbrainz_token` | text | integration credentials |
 | `lidarr_url`, `lidarr_api_key` | text | integration credentials |
 | `subsonic_url`, `subsonic_username`, `subsonic_password` | text | integration credentials |
+| `subsonic_sync_mode` | text | `off`, `ratings`, or `ratings-favourites`; default `off` |
 | `updated_at` | timestamptz | |
 
 Credentials stay server-side and are never sent to the browser.

@@ -14,6 +14,14 @@ export const releaseThresholds = ["3", "4", "5", "loved", "island"] as const;
 
 export type ReleaseThreshold = (typeof releaseThresholds)[number];
 
+export const subsonicSyncModes = [
+  "off",
+  "ratings",
+  "ratings-favourites",
+] as const;
+
+export type SubsonicSyncMode = (typeof subsonicSyncModes)[number];
+
 export type Settings = {
   homeView: HomeView;
   releaseThreshold: ReleaseThreshold;
@@ -26,6 +34,7 @@ export type Settings = {
   subsonicUrl: string;
   subsonicUsername: string;
   subsonicPassword: string;
+  subsonicSyncMode: SubsonicSyncMode;
 };
 
 export const defaultSettings: Settings = {
@@ -40,6 +49,7 @@ export const defaultSettings: Settings = {
   subsonicUrl: "",
   subsonicUsername: "",
   subsonicPassword: "",
+  subsonicSyncMode: "off",
 };
 
 export function isHomeView(value: unknown): value is HomeView {
@@ -55,6 +65,15 @@ export function isReleaseThreshold(
   return (
     typeof value === "string" &&
     (releaseThresholds as readonly string[]).includes(value)
+  );
+}
+
+export function isSubsonicSyncMode(
+  value: unknown,
+): value is SubsonicSyncMode {
+  return (
+    typeof value === "string" &&
+    (subsonicSyncModes as readonly string[]).includes(value)
   );
 }
 
@@ -101,5 +120,8 @@ export async function getSettings(userId: string): Promise<Settings> {
     subsonicUrl: row.subsonicUrl ?? "",
     subsonicUsername: row.subsonicUsername ?? "",
     subsonicPassword: row.subsonicPassword ?? "",
+    subsonicSyncMode: isSubsonicSyncMode(row.subsonicSyncMode)
+      ? row.subsonicSyncMode
+      : "off",
   };
 }

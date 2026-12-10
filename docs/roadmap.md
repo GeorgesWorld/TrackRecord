@@ -23,15 +23,16 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 17 — background discovery:** ListenBrainz recommendations and New Releases are stored per user and refreshed after the response, so Track a Record never waits on the network.
 - **Milestone 18 — recommendation tuning:** one-click hiding for suggestions with restore in Settings, a configurable minimum scrobble count, and a configurable New Releases window (default 12 months).
 - **Milestone 19 — scheduled discovery refresh:** an in-process scheduler keeps stored suggestions warm between visits instead of refreshing only when Track a Record is opened.
+- **Milestone 20 — Subsonic sync:** optional album-rating sync and favourite-track starring to a Subsonic/Navidrome server, with automatic sync on entry changes and a manual Sync now action.
 - **Polish** — tidy up, snagging, skeletons, empty states, error handling
 
 ## Next
 
-- **New Releases page:** give new releases a dedicated route with the release window and artist metadata, instead of only the section on Track a Record.
+No active items right now; see Later.
 
 ## Later
 
-- **Subsonic Sync:** Ratings in TrackRecord are applied to releases in subsonic server and favourite tracks in TrackRecord entries are added to favourites on subsonic server also
+- **New Releases page:** give New Releases a dedicated route with the release window and artist metadata, instead of only the section on Track a Record.
 - **Record Wall:** full-screen artwork grid with hover navigation and ambient rotation. The menu item is visible but disabled until the route exists.
 - **Scrobble import:** ListenBrainz or Last.fm history backfill, mapping scrobbles to release groups. The current ListenBrainz use is recommendations only.
 - **Email notifications:** new-release alerts and rating prompts. `users.email` exists, but nothing is sent and the redesign deliberately keeps alerts on the Track a Record page.

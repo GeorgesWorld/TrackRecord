@@ -191,6 +191,7 @@ export const appSettings = pgTable(
     subsonicUrl: text("subsonic_url"),
     subsonicUsername: text("subsonic_username"),
     subsonicPassword: text("subsonic_password"),
+    subsonicSyncMode: text("subsonic_sync_mode").notNull().default("off"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -211,6 +212,10 @@ export const appSettings = pgTable(
     check(
       "app_settings_new_release_window_months_check",
       sql`${table.newReleaseWindowMonths} between 1 and 60`,
+    ),
+    check(
+      "app_settings_subsonic_sync_mode_check",
+      sql`${table.subsonicSyncMode} in ('off', 'ratings', 'ratings-favourites')`,
     ),
   ],
 );

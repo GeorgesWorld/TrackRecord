@@ -14,7 +14,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - Reviews, listened dates with a custom calendar, up to three favourite tracks, and tags.
 - Album pages with cover art, tracklist, genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a Subsonic/Navidrome check that links to the album when your music server has it, and automatic Lidarr requests when an album is first tracked.
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
-- **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. New albums sync automatically to Lidarr when first tracked, and a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter.
+- **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**.
 - **CSV import** for albums and entries, with a documented format and downloadable template.
 - ListenBrainz recommendations and New Releases from artists you rate highly, shown on the Track a Record page and refreshed in the background and on a schedule so the page stays fast.
 
@@ -115,3 +115,4 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 17 (background discovery):** ListenBrainz recommendations and New Releases are stored per user, refreshed after the response, and kept warm by a scheduled refresh.
 - **Milestone 18 (recommendation tuning):** one-click hiding with restore in Settings, a configurable minimum scrobble count, and a configurable New Releases window (default 12 months).
 - **Milestone 19 (scheduled discovery):** an in-process timer keeps stored suggestions warm between visits.
+- **Milestone 20 (Subsonic sync):** optional album-rating sync and favourite-track starring to a Subsonic/Navidrome server, with automatic sync on entry changes and a manual **Sync now** action.

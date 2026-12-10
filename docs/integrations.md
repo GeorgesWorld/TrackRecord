@@ -91,7 +91,17 @@ Album pages check whether the album is already in a Subsonic-compatible music se
 - Found albums are linked from the page. Navidrome album routes use `/app/#/album/<id>/show`; other Subsonic forks use `/app/#/album/<id>`.
 - Not found shows **Not in your music server**. A failure shows **Music server unavailable**, with the server's reason in the tooltip.
 - Results are cached in memory for ten minutes per title and artist, so a newly imported album can take up to ten minutes to appear as found.
-- The integration only reads the server. It does not add, download or play anything.
+- Album lookup is read-only. The separate sync option below is what writes ratings and stars.
+
+### Sync
+
+Settings → Subsonic / Navidrome has a **Sync** subsection with a mode and a manual action:
+
+- **Off** (default), **Album ratings only**, or **Album ratings + favourite tracks**.
+- Album ratings are pushed with `setRating` on the matched album. Subsonic only accepts whole stars, so 0.5–5 ratings are rounded to 1–5; Loved and Desert Island Disks become five stars.
+- Favourite tracks are matched by normalized title against the album's songs and starred with `star`. Unmatched titles are reported. Stars are only added, never removed, and unrated albums are not cleared on the server.
+- Saving an entry, including through CSV import, triggers a background sync for that album when sync is enabled. The **Sync now** button saves the chosen mode and pushes the whole library, reporting albums synced, ratings, stars, unmatched tracks and failures.
+- Clearing the server URL, username and password and pressing **Test and save** disables the integration and turns sync off.
 
 ## CSV import
 

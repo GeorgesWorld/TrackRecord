@@ -15,6 +15,7 @@ import {
   tags,
 } from "@/lib/db/schema";
 import { scheduleLidarrSync } from "@/lib/integrations/lidarr-sync";
+import { scheduleSubsonicAlbumSync } from "@/lib/integrations/subsonic-sync";
 import type { Track } from "@/lib/musicbrainz/types";
 
 const UUID_PATTERN =
@@ -249,6 +250,9 @@ export async function saveEntry(
   if (!existing) {
     scheduleLidarrSync(user.id, [albumId]);
   }
+
+  // Ratings and favourite tracks can change on every save.
+  scheduleSubsonicAlbumSync(user.id, [albumId]);
 
   return { status: "saved", message: "Entry saved." };
 }

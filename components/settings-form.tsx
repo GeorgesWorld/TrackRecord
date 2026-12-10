@@ -20,8 +20,12 @@ import {
   testListenBrainzSettings,
   testSubsonicSettings,
 } from "@/lib/actions/settings";
+import {
+  syncSubsonicLibrary,
+  type SubsonicSyncResult,
+} from "@/lib/actions/subsonic";
 import type { SettingsActionState } from "@/lib/actions/types";
-import type { Settings } from "@/lib/settings";
+import type { Settings, SubsonicSyncMode } from "@/lib/settings";
 import { ThemeSettingControl } from "./theme-setting";
 
 const initialState: SettingsActionState = { status: "idle" };
@@ -66,6 +70,15 @@ const thresholdLabels: { value: string; label: string }[] = [
 ];
 
 const releaseWindowOptions = [1, 3, 6, 12, 18, 24, 36];
+
+const subsonicSyncOptions: { value: SubsonicSyncMode; label: string }[] = [
+  { value: "off", label: "Off" },
+  { value: "ratings", label: "Album ratings only" },
+  {
+    value: "ratings-favourites",
+    label: "Album ratings + favourite tracks",
+  },
+];
 
 const inputClasses =
   "w-full rounded-lg border border-line bg-ink/60 px-3 py-2 text-sm text-cream placeholder:text-muted/50 focus:border-accent/60 focus:ring-2 focus:ring-accent/20 focus:outline-none";
@@ -175,6 +188,13 @@ export function SettingsForm({
   );
   const [hiddenCount, setHiddenCount] = useState(hiddenSuggestionCount);
   const [restorePending, startRestore] = useTransition();
+  const [subsonicSyncMode, setSubsonicSyncMode] = useState<SubsonicSyncMode>(
+    settings.subsonicSyncMode,
+  );
+  const [syncResult, setSyncResult] = useState<SubsonicSyncResult | null>(
+    null,
+  );
+  const [syncPending, startSync] = useTransition();
 
   // Pull the saved settings back from the server so controlled fields and the
   // form do not keep showing pre-save values after a successful submit.
@@ -198,6 +218,19 @@ export function SettingsForm({
         setBulkResult({
           status: "error",
           message: "Could not reach Lidarr. Check the server and try again.",
+        });
+      }
+    });
+  }
+
+  function handleSubsonicSync() {
+    startSync(async () => {
+      try {
+        setSyncResult(await syncSubsonicLibrary(subsonicSyncMode));
+      } catch {
+        setSyncResult({
+          status: "error",
+          message: "Could not sync with your music server.",
         });
       }
     });
@@ -575,6 +608,59 @@ export function SettingsForm({
               disabled={pending}
               state={subsonicState}
             />
+
+            <div className="mt-4 border-t border-line/70 pt-4">
+              <h4 className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+                Sync
+              </h4>
+              <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="w-full sm:max-w-72">
+                  <label htmlFor="subsonicSyncMode" className={labelClasses}>
+                    Sync mode
+                  </label>
+                  <select
+                    id="subsonicSyncMode"
+                    name="subsonicSyncMode"
+                    value={subsonicSyncMode}
+                    onChange={(event) => {
+                      setSubsonicSyncMode(
+                        event.target.value as SubsonicSyncMode,
+                      );
+                      setSyncResult(null);
+                    }}
+                    className={inputClasses}
+                  >
+                    {subsonicSyncOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSubsonicSync}
+                  disabled={syncPending || subsonicSyncMode === "off"}
+                  className="shrink-0 rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+                >
+                  {syncPending ? "Syncing…" : "Sync now"}
+                </button>
+              </div>
+              {syncResult ? (
+                <p
+                  role="status"
+                  className={`mt-2 max-w-xl text-[11px] leading-relaxed ${
+                    syncResult.status === "error" ||
+                    (syncResult.albumsFailed ?? 0) > 0 ||
+                    (syncResult.tracksFailed ?? 0) > 0
+                      ? "text-danger"
+                      : "text-success"
+                  }`}
+                >
+                  {syncResult.message}
+                </p>
+              ) : null}
+            </div>
           </div>
         </div>
       </Section>
