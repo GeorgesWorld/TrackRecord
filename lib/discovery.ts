@@ -9,6 +9,7 @@ import {
   dismissedSuggestions,
   discoverySnapshots,
   entries,
+  users,
 } from "@/lib/db/schema";
 import type { AlbumSearchResult } from "@/lib/musicbrainz/types";
 import {
@@ -16,7 +17,7 @@ import {
   coverArtUrl,
   getReleaseGroup,
 } from "@/lib/musicbrainz/client";
-import type { ReleaseThreshold, Settings } from "@/lib/settings";
+import { getSettings, type ReleaseThreshold, type Settings } from "@/lib/settings";
 
 export type DiscoveryAlbum = AlbumSearchResult & {
   reason: string;
@@ -401,6 +402,44 @@ export async function resetDiscovery(
     .where(eq(discoverySnapshots.userId, userId));
 
   scheduleRefresh(userId, settings);
+}
+
+/**
+ * Refreshes every user's snapshot that is past its TTL. Run by the in-process
+ * scheduler so suggestions stay warm even when Track a Record is not opened.
+ * Concurrent instances are deduped by the same database claim as page loads.
+ */
+export async function refreshStaleDiscovery(): Promise<void> {
+  const db = getDb();
+  const trackedUsers = await db.select({ id: users.id }).from(users);
+  const now = Date.now();
+
+  for (const user of trackedUsers) {
+    try {
+      const [snapshot] = await db
+        .select({
+          refreshedAt: discoverySnapshots.refreshedAt,
+          refreshingSince: discoverySnapshots.refreshingSince,
+        })
+        .from(discoverySnapshots)
+        .where(eq(discoverySnapshots.userId, user.id))
+        .limit(1);
+
+      const stale =
+        !snapshot?.refreshedAt ||
+        now - snapshot.refreshedAt.getTime() > SNAPSHOT_TTL_MS;
+      const running =
+        snapshot?.refreshingSince != null &&
+        now - snapshot.refreshingSince.getTime() < REFRESH_LOCK_MS;
+
+      if (!stale || running) continue;
+
+      const settings = await getSettings(user.id);
+      await refreshDiscovery(user.id, settings);
+    } catch (error) {
+      console.error("Scheduled discovery refresh failed", user.id, error);
+    }
+  }
 }
 
 function readPayload(value: unknown): SnapshotPayload {

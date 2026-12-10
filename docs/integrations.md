@@ -48,6 +48,10 @@ For artists with at least one album rated at or above the configured threshold, 
 - Only albums first released inside the chosen window are shown, and albums already in the library or hidden from suggestions are excluded.
 - Recommendations and new releases share one stored snapshot. Track a Record never waits on either source: the last snapshot is served immediately and refreshed in the background when it is over 15 minutes old. Saving a new ListenBrainz username, minimum scrobbles, release threshold or release window clears the snapshot so the next visit reflects the change.
 
+## Scheduled discovery refresh
+
+The app runs one in-process scheduler per server instance, started from `instrumentation.ts`. Every five minutes it refreshes any snapshot older than the 15-minute TTL, so suggestions are ready before Track a Record is opened. It only writes when a snapshot is stale, and the same database claim used by page loads prevents duplicate refreshes across instances. Set `DISCOVERY_REFRESH_INTERVAL_MS` to override the five-minute tick (minimum 10 seconds); this is mainly useful for testing. The timer is best-effort: if the app is stopped, no refresh runs until it starts again.
+
 ## Streaming search links
 
 Album pages link out to search results, not to exact releases:

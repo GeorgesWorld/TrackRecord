@@ -22,11 +22,12 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 16 — music server lookup:** album pages check a configured Subsonic-compatible server and link to the album when it is present.
 - **Milestone 17 — background discovery:** ListenBrainz recommendations and new-release alerts are stored per user and refreshed after the response, so Track a Record never waits on the network.
 - **Milestone 18 — recommendation tuning:** one-click hiding for suggestions with restore in Settings, a configurable minimum scrobble count, and a configurable new-release window (default 12 months).
+- **Milestone 19 — scheduled discovery refresh:** an in-process scheduler keeps stored suggestions warm between visits instead of refreshing only when Track a Record is opened.
 - **Polish** — tidy up, snagging, skeletons, empty states, error handling
 
 ## Next
 
-- **Scheduled discovery refresh:** keep stored suggestions warm on a timer instead of only when Track a Record is opened.
+- **New Releases page:** give new releases a dedicated route with the release window and artist metadata, instead of only the section on Track a Record.
 
 ## Later
 
@@ -42,7 +43,6 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Social features:** profiles, follows, comments.
 - **Discogs collection sync** beyond the initial import.
 - **Export to CSV** produces CSV file from user data in same format as import.
-- **New Releases Page**
 
 ## Explicitly out of scope for now
 
