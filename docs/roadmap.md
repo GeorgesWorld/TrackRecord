@@ -30,6 +30,7 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 
 ## Later
 
+- **Subsonic Sync:** Ratings in TrackRecord are applied to releases in subsonic server and favourite tracks in TrackRecord entries are added to favourites on subsonic server also
 - **Record Wall:** full-screen artwork grid with hover navigation and ambient rotation. The menu item is visible but disabled until the route exists.
 - **Discogs import:** collection and wish list import with pagination, token auth, fuzzy matching and a review-and-confirm step. CSV import covers the first migration path.
 - **Scrobble import:** ListenBrainz or Last.fm history backfill, mapping scrobbles to release groups. The current ListenBrainz use is recommendations only.
@@ -41,7 +42,7 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Social features:** profiles, follows, comments.
 - **Discogs collection sync** beyond the initial import.
 - **Export to CSV** produces CSV file from user data in same format as import.
-- **New Releases Page** 
+- **New Releases Page**
 
 ## Explicitly out of scope for now
 
@@ -49,17 +50,3 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - Exact Spotify or Apple Music album links (they need developer apps and token storage).
 - Wallpaper export and standalone streamer shells.
 
-
-## Current Snagging
-
-### Album page:
-- Status Listen Later should not be allowed when rating is applied. Applying rating should imply 'listened' status. Listen Later button should go next to rating options and remove rating if selected. Likewise listen later should eb removed if rating applied.
-- Favourite Tracks drop down menus should be same design as date picker.
-- Save changes button should appear right at the bottom, after genres
-- Refresh metadata and Request in Lidarr should come on new line after streaming services links.
-- Spotify search links don't seem to work
-
-### Home page:
-- 'Rating' filter should be named 'Rated'
-- Currently no way to change filters ascending or descending.
-- Filter menu should be hidden by default in a drop down.
