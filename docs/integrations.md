@@ -19,7 +19,7 @@ TrackRecord is local-first. Integrations are optional, configured in **Settings*
 ## MusicBrainz
 
 - Base URL: `https://musicbrainz.org/ws/2`
-- User agent: `TrackRecord/0.1 (https://github.com/GeorgesWorld/CrateMaster)`
+- User agent: `TrackRecord/0.1 (https://github.com/GeorgesWorld/TrackRecord)`
 - Rate limit: one request per second, enforced by a process-wide queue in `lib/musicbrainz/client.ts`.
 - Search results are cached in memory for five minutes; album metadata and tracklists are cached in Postgres.
 - No credentials are required.
@@ -33,7 +33,7 @@ Recommendations from recently scrobbled releases that are not already in TrackRe
 - Reads `GET /1/user/<username>/listens?count=100` from `lib/discovery.ts`, groups listens by release group, and only recommends groups that reach the configured minimum scrobbles.
 - The top six groups are resolved through MusicBrainz for title, artist, year and cover art.
 - Recommendations are cached in Postgres per user and are only shown on the Track a Record page. The page reads the last snapshot immediately; when it is missing or older than 15 minutes, a refresh runs after the response via `after()` and the page polls briefly for the result. Changing the ListenBrainz username, the minimum scrobbles, the release threshold or the release window discards the stored snapshot and rebuilds it with the new settings.
-- Every suggestion has a single ✕ button. Hiding one removes it from both lists immediately; Settings shows how many are hidden and can bring them all back.
+- Every suggestion has a single âœ• button. Hiding one removes it from both lists immediately; Settings shows how many are hidden and can bring them all back.
 - ListenBrainz does **not** provide genres for release groups. Genre auto-fill uses MusicBrainz plus genres already used in the user's TrackRecord.
 
 ## New releases
@@ -95,7 +95,7 @@ Album pages check whether the album is already in a Subsonic-compatible music se
 
 ## CSV import
 
-Settings → Import accepts a UTF-8 CSV file and upserts entries by MusicBrainz release-group ID, or by artist and title when no ID is supplied. It is the supported first migration path from a spreadsheet or another journal. The full column list and examples live in [csv-import.md](csv-import.md). The empty template is served from `/templates/trackrecord-import.csv`.
+Settings â†’ Import accepts a UTF-8 CSV file and upserts entries by MusicBrainz release-group ID, or by artist and title when no ID is supplied. It is the supported first migration path from a spreadsheet or another journal. The full column list and examples live in [csv-import.md](csv-import.md). The empty template is served from `/templates/trackrecord-import.csv`.
 
 ## Discogs
 

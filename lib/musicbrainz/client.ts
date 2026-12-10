@@ -6,7 +6,7 @@ import type {
 
 const MB_BASE = "https://musicbrainz.org/ws/2";
 const USER_AGENT =
-  "TrackRecord/0.1 (https://github.com/GeorgesWorld/CrateMaster)";
+  "TrackRecord/0.1 (https://github.com/GeorgesWorld/TrackRecord)";
 
 /** MusicBrainz asks for no more than one request per second. */
 const MIN_INTERVAL_MS = 1000;
@@ -103,7 +103,7 @@ async function mbGet<T>(path: string): Promise<T> {
 function sanitizeQuery(value: string): string {
   // Strip Lucene operators so user input cannot change the query semantics.
   return value
-    .replace(/[^\p{L}\p{N}\s'’.,]/gu, " ")
+    .replace(/[^\p{L}\p{N}\s'â€™.,]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
