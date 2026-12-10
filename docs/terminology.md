@@ -30,7 +30,7 @@ Do not use in UI copy:
 - vested vinyl, disk desired
 - island (as a label), island disc
 
-Internal identifiers are not user-facing and can stay: the `want`/`owned`/`wanted` database values, `WallCard`/`WallFilters` component names, and the `cratemaster` Docker/Postgres identifiers. They should be renamed only when there is a concrete maintenance reason.
+Internal identifiers are not user-facing and can stay: the `want`/`owned`/`wanted` database values and the `WallCard`/`WallFilters` component names. They should be renamed only when there is a concrete maintenance reason.
 
 ## Voice
 

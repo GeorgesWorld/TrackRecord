@@ -81,7 +81,7 @@ Single row per user, created lazily. Stores preferences that are account-level r
 | `user_id` | uuid | primary key, references `users` |
 | `home_view` | text | `rating`, `recent`, or `listen-later` |
 | `release_threshold` | text | `3`, `4`, `5`, `loved`, or `island` |
-| `new_release_window_months` | integer | how far back new-release alerts look; 1–60, default `12` |
+| `new_release_window_months` | integer | how far back New Releases look; 1–60, default `12` |
 | `recommendation_min_listens` | integer | 1–10 scrobbles before a ListenBrainz album is suggested; default `3` |
 | `listenbrainz_username`, `listenbrainz_token` | text | integration credentials |
 | `lidarr_url`, `lidarr_api_key` | text | integration credentials |

@@ -1,15 +1,15 @@
-name: cratemaster
+name: trackrecord
 
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-cratemaster}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cratemaster}
-      POSTGRES_DB: ${POSTGRES_DB:-cratemaster}
+      POSTGRES_USER: ${POSTGRES_USER:-trackrecord}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trackrecord}
+      POSTGRES_DB: ${POSTGRES_DB:-trackrecord}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -29,7 +29,7 @@ services:
       target: builder
     command: npm run db:migrate
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-cratemaster}:${POSTGRES_PASSWORD:-cratemaster}@db:5432/${POSTGRES_DB:-cratemaster}
+      DATABASE_URL: postgres://${POSTGRES_USER:-trackrecord}:${POSTGRES_PASSWORD:-trackrecord}@db:5432/${POSTGRES_DB:-trackrecord}
     depends_on:
       db:
         condition: service_healthy
@@ -43,7 +43,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-cratemaster}:${POSTGRES_PASSWORD:-cratemaster}@db:5432/${POSTGRES_DB:-cratemaster}
+      DATABASE_URL: postgres://${POSTGRES_USER:-trackrecord}:${POSTGRES_PASSWORD:-trackrecord}@db:5432/${POSTGRES_DB:-trackrecord}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-}
       APP_USERNAME: ${APP_USERNAME:-admin}

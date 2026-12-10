@@ -14,14 +14,14 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 8 — navigation and language:** hamburger menu, My TrackRecord home, rating/recent/Listen Later presets, gold Desert Island callout, terminology cleanup, pink and gold rating accents.
 - **Milestone 9 — journal workflow:** in-library search, artist pages, rating timestamps, custom date picker, streaming search links, album section order, New Entry copy.
 - **Milestone 10 — settings:** account-level settings table, default home view, release threshold, ListenBrainz/Lidarr/Subsonic credential forms with test and save buttons, Light/Dark/Auto appearance.
-- **Milestone 11 — discovery:** ListenBrainz recommendations and new-release alerts on the Track a Record page.
+- **Milestone 11 — discovery:** ListenBrainz recommendations and New Releases on the Track a Record page.
 - **Milestone 12 — CSV import:** Settings CSV upload with MusicBrainz matching, documented format and downloadable template.
 - **Milestone 13 — metadata review:** refresh from MusicBrainz now previews a field-by-field diff and only replaces the fields you confirm.
-- **Milestone 14 — Lidarr requests:** album pages can request the release group in Lidarr, adding missing artists unmonitored and reporting existing albums.
+- **Milestone 14 — Lidarr requests:** saving an album's first entry requests it in Lidarr, adding missing artists unmonitored and reporting existing albums; the later settings action adds bulk requests.
 - **Milestone 15 — Lidarr settings actions:** Test and save validates credentials before storing them, and Look for albums in Lidarr bulk-requests the library or a chosen filter with a per-run summary. New albums also sync automatically when their first entry is saved.
 - **Milestone 16 — music server lookup:** album pages check a configured Subsonic-compatible server and link to the album when it is present.
-- **Milestone 17 — background discovery:** ListenBrainz recommendations and new-release alerts are stored per user and refreshed after the response, so Track a Record never waits on the network.
-- **Milestone 18 — recommendation tuning:** one-click hiding for suggestions with restore in Settings, a configurable minimum scrobble count, and a configurable new-release window (default 12 months).
+- **Milestone 17 — background discovery:** ListenBrainz recommendations and New Releases are stored per user and refreshed after the response, so Track a Record never waits on the network.
+- **Milestone 18 — recommendation tuning:** one-click hiding for suggestions with restore in Settings, a configurable minimum scrobble count, and a configurable New Releases window (default 12 months).
 - **Milestone 19 — scheduled discovery refresh:** an in-process scheduler keeps stored suggestions warm between visits instead of refreshing only when Track a Record is opened.
 - **Polish** — tidy up, snagging, skeletons, empty states, error handling
 
@@ -33,7 +33,6 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 
 - **Subsonic Sync:** Ratings in TrackRecord are applied to releases in subsonic server and favourite tracks in TrackRecord entries are added to favourites on subsonic server also
 - **Record Wall:** full-screen artwork grid with hover navigation and ambient rotation. The menu item is visible but disabled until the route exists.
-- **Discogs import:** collection and wish list import with pagination, token auth, fuzzy matching and a review-and-confirm step. CSV import covers the first migration path.
 - **Scrobble import:** ListenBrainz or Last.fm history backfill, mapping scrobbles to release groups. The current ListenBrainz use is recommendations only.
 - **Email notifications:** new-release alerts and rating prompts. `users.email` exists, but nothing is sent and the redesign deliberately keeps alerts on the Track a Record page.
 - **Account management:** display name, email and password changes. Deferred until the environment-seeding strategy becomes bootstrap-only or change-detected.
@@ -41,7 +40,6 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Multi-user accounts and public profiles.**
 - **Desktop/mobile shells:** standalone streamer UI, live wallpaper exports and printable artwork.
 - **Social features:** profiles, follows, comments.
-- **Discogs collection sync** beyond the initial import.
 - **Export to CSV** produces CSV file from user data in same format as import.
 
 ## Explicitly out of scope for now
@@ -49,4 +47,5 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - Email sending in this version.
 - Exact Spotify or Apple Music album links (they need developer apps and token storage).
 - Wallpaper export and standalone streamer shells.
-
+- **Discogs collection sync** beyond the initial import.
+- **Discogs import:** collection and wish list import with pagination, token auth, fuzzy matching and a review-and-confirm step. CSV import covers the first migration path.

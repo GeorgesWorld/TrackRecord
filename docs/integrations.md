@@ -12,7 +12,7 @@ TrackRecord is local-first. Integrations are optional, configured in **Settings*
 | MusicBrainz new releases | Built | releases by artists rated at or above the threshold |
 | Streaming search links | Built | YouTube, Spotify, Apple Music search links |
 | CSV import | Built | importing albums and entries from a file |
-| Lidarr | Built | requesting an album from its page; bulk requests still planned |
+| Lidarr | Built | automatic requests when an album is first tracked, plus bulk requests in Settings |
 | Subsonic / Navidrome | Built | checking a local music server and linking to the album |
 | Discogs | Later | importing vinyl collection and wish list |
 
@@ -28,7 +28,7 @@ TrackRecord is local-first. Integrations are optional, configured in **Settings*
 
 Recommendations from recently scrobbled releases that are not already in TrackRecord.
 
-- Configured in **Settings** with the ListenBrainz username; a user token is optional and reserved for private profiles.
+- Configured in **Settings** with the ListenBrainz username; a user token is optional and required for private profiles. The token is sent with listen lookups and validated before saving.
 - The **Recommendations from your scrobbles** subsection of the ListenBrainz settings holds the minimum scrobble count (three by default, adjustable from 1 to 10) and the restore action for hidden suggestions.
 - Reads `GET /1/user/<username>/listens?count=100` from `lib/discovery.ts`, groups listens by release group, and only recommends groups that reach the configured minimum scrobbles.
 - The top six groups are resolved through MusicBrainz for title, artist, year and cover art.
@@ -57,14 +57,14 @@ The app runs one in-process scheduler per server instance, started from `instrum
 Album pages link out to search results, not to exact releases:
 
 - YouTube: `https://www.youtube.com/results?search_query=<artist> <title>`
-- Spotify: `https://open.spotify.com/search/<artist> <title>`
+- Spotify: `https://open.spotify.com/search/<artist> <title>/albums`
 - Apple Music: `https://music.apple.com/search?term=<artist> <title>`
 
 Exact-album links require Spotify/Apple developer applications and token storage, so they are out of scope for now.
 
 ## Lidarr
 
-Album pages show **Request in Lidarr** when the server address and API key are saved in Settings. The button is hidden otherwise.
+TrackRecord requests albums in Lidarr automatically and also offers a manual bulk request from Settings. Both paths need the server address and API key, which are validated by **Test and save** before they are stored.
 
 - Lidarr identifies artists and albums by MusicBrainz IDs, so TrackRecord matches on the stored artist and release-group MBIDs.
 - Requesting an album adds the artist unmonitored when it is not in Lidarr, then adds the release group monitored and starts a search. Nothing else by the artist is downloaded.
@@ -75,12 +75,12 @@ Album pages show **Request in Lidarr** when the server address and API key are s
 
 ### Settings actions
 
-Two actions sit beside the Lidarr credentials:
+The Lidarr block in Settings has two controls:
 
 - **Test and save:** validates the server address and API key against Lidarr's status and quality-profile endpoints. Credentials are saved only when the test succeeds; a failed test leaves the existing saved values untouched and shows the Lidarr error inline.
 - **Look for albums in Lidarr:** a manual bulk action that checks every tracked album, or every album in a chosen filter (All, Rated, Listened, Loved, Desert Island Disks, Listen Later, In Vinyl Collection, Vinyl Wanted), and requests the missing ones. It reports how many were requested, already present, skipped for a missing artist ID, or failed, and it only runs when pressed. Artists are cached for the run, so each artist is resolved once.
 
-The per-album **Request in Lidarr** button stays as the quick path for a single album.
+The ListenBrainz and Subsonic/Navidrome blocks each have the same **Test and save** pattern: credentials are validated first and only stored on success.
 
 ## Subsonic / Navidrome
 

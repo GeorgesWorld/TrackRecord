@@ -16,13 +16,15 @@ import {
   tags,
 } from "@/lib/db/schema";
 import { resetDiscovery } from "@/lib/discovery";
-import { searchReleaseGroups } from "@/lib/musicbrainz/client";
-import type { Track } from "@/lib/musicbrainz/types";
 import {
   LidarrError,
   testLidarrConnection,
 } from "@/lib/integrations/lidarr";
 import { scheduleLidarrSync } from "@/lib/integrations/lidarr-sync";
+import { testListenBrainzConnection } from "@/lib/integrations/listenbrainz";
+import { testSubsonicConnection } from "@/lib/integrations/subsonic";
+import { searchReleaseGroups } from "@/lib/musicbrainz/client";
+import type { Track } from "@/lib/musicbrainz/types";
 import {
   getSettings,
   isHomeView,
@@ -81,22 +83,6 @@ export async function saveSettings(
     return { status: "error", message: "Choose a valid release threshold." };
   }
 
-  const recommendationMinListens = Number.parseInt(
-    readField(formData, "recommendationMinListens"),
-    10,
-  );
-
-  if (
-    !Number.isInteger(recommendationMinListens) ||
-    recommendationMinListens < 1 ||
-    recommendationMinListens > 10
-  ) {
-    return {
-      status: "error",
-      message: "Choose between 1 and 10 listens for recommendations.",
-    };
-  }
-
   const newReleaseWindowMonths = Number.parseInt(
     readField(formData, "newReleaseWindowMonths"),
     10,
@@ -113,31 +99,10 @@ export async function saveSettings(
     };
   }
 
-  const urls = {
-    lidarrUrl: normalizeUrl(readField(formData, "lidarrUrl")),
-    subsonicUrl: normalizeUrl(readField(formData, "subsonicUrl")),
-  };
-
-  if (urls.lidarrUrl === null || urls.subsonicUrl === null) {
-    return {
-      status: "error",
-      message: "Server addresses must start with http:// or https://.",
-    };
-  }
-
   const values = {
-    userId: user.id,
     homeView,
     releaseThreshold,
     newReleaseWindowMonths,
-    recommendationMinListens,
-    listenbrainzUsername: readField(formData, "listenbrainzUsername"),
-    listenbrainzToken: readField(formData, "listenbrainzToken"),
-    lidarrUrl: urls.lidarrUrl,
-    lidarrApiKey: readField(formData, "lidarrApiKey"),
-    subsonicUrl: urls.subsonicUrl,
-    subsonicUsername: readField(formData, "subsonicUsername"),
-    subsonicPassword: readField(formData, "subsonicPassword"),
     updatedAt: new Date(),
   };
 
@@ -146,41 +111,25 @@ export async function saveSettings(
   const previous = await getSettings(user.id);
   const discoveryChanged =
     previous.releaseThreshold !== values.releaseThreshold ||
-    previous.newReleaseWindowMonths !== values.newReleaseWindowMonths ||
-    previous.recommendationMinListens !== values.recommendationMinListens ||
-    previous.listenbrainzUsername !== values.listenbrainzUsername ||
-    previous.listenbrainzToken !== values.listenbrainzToken;
+    previous.newReleaseWindowMonths !== values.newReleaseWindowMonths;
 
   await getDb()
     .insert(appSettings)
-    .values(values)
+    .values({ userId: user.id, ...values })
     .onConflictDoUpdate({
       target: appSettings.userId,
-      set: {
-        homeView: values.homeView,
-        releaseThreshold: values.releaseThreshold,
-        newReleaseWindowMonths: values.newReleaseWindowMonths,
-        recommendationMinListens: values.recommendationMinListens,
-        listenbrainzUsername: values.listenbrainzUsername,
-        listenbrainzToken: values.listenbrainzToken,
-        lidarrUrl: values.lidarrUrl,
-        lidarrApiKey: values.lidarrApiKey,
-        subsonicUrl: values.subsonicUrl,
-        subsonicUsername: values.subsonicUsername,
-        subsonicPassword: values.subsonicPassword,
-        updatedAt: values.updatedAt,
-      },
+      set: values,
     });
 
   revalidatePath("/");
   revalidatePath("/settings");
 
   if (discoveryChanged) {
-    await resetDiscovery(user.id, values);
+    await resetDiscovery(user.id, await getSettings(user.id));
     revalidatePath("/search");
   }
 
-  return { status: "saved", message: "Settings saved." };
+  return { status: "saved", message: "Preferences saved." };
 }
 
 /**
@@ -253,6 +202,128 @@ export async function testLidarrSettings(
         ? `${version} connected, but it has no quality profile yet. Add one in Lidarr before requesting albums.`
         : `${version} connected. Credentials saved.`,
   };
+}
+
+/**
+ * Validates the ListenBrainz username (and token when supplied) before saving
+ * the integration and the recommendation threshold that belongs to it.
+ */
+export async function testListenBrainzSettings(
+  _previousState: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  const user = await requireUser();
+  const username = readField(formData, "listenbrainzUsername");
+  const token = readField(formData, "listenbrainzToken");
+  const recommendationMinListens = Number.parseInt(
+    readField(formData, "recommendationMinListens"),
+    10,
+  );
+
+  if (!username) {
+    return {
+      status: "error",
+      message: "Add your ListenBrainz username to test it.",
+    };
+  }
+
+  if (
+    !Number.isInteger(recommendationMinListens) ||
+    recommendationMinListens < 1 ||
+    recommendationMinListens > 10
+  ) {
+    return {
+      status: "error",
+      message: "Choose between 1 and 10 listens for recommendations.",
+    };
+  }
+
+  const result = await testListenBrainzConnection(username, token);
+  if (result.status === "error") {
+    return { status: "error", message: result.message };
+  }
+
+  const updatedAt = new Date();
+
+  await getDb()
+    .insert(appSettings)
+    .values({
+      userId: user.id,
+      listenbrainzUsername: username,
+      listenbrainzToken: token,
+      recommendationMinListens,
+      updatedAt,
+    })
+    .onConflictDoUpdate({
+      target: appSettings.userId,
+      set: {
+        listenbrainzUsername: username,
+        listenbrainzToken: token,
+        recommendationMinListens,
+        updatedAt,
+      },
+    });
+
+  await resetDiscovery(user.id, await getSettings(user.id));
+  revalidatePath("/settings");
+  revalidatePath("/search");
+
+  return { status: "saved", message: "Saved." };
+}
+
+/** Validates Subsonic/Navidrome credentials before saving them. */
+export async function testSubsonicSettings(
+  _previousState: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  const user = await requireUser();
+  const url = normalizeUrl(readField(formData, "subsonicUrl"));
+  const username = readField(formData, "subsonicUsername");
+  const password = readField(formData, "subsonicPassword");
+
+  if (!url) {
+    return {
+      status: "error",
+      message: "The music server address must start with http:// or https://.",
+    };
+  }
+
+  if (!username || !password) {
+    return {
+      status: "error",
+      message: "Add the music server username and password to test them.",
+    };
+  }
+
+  const result = await testSubsonicConnection(url, username, password);
+  if (result.status === "error") {
+    return { status: "error", message: result.message };
+  }
+
+  const updatedAt = new Date();
+
+  await getDb()
+    .insert(appSettings)
+    .values({
+      userId: user.id,
+      subsonicUrl: url,
+      subsonicUsername: username,
+      subsonicPassword: password,
+      updatedAt,
+    })
+    .onConflictDoUpdate({
+      target: appSettings.userId,
+      set: {
+        subsonicUrl: url,
+        subsonicUsername: username,
+        subsonicPassword: password,
+        updatedAt,
+      },
+    });
+
+  revalidatePath("/settings");
+
+  return { status: "saved", message: "Saved." };
 }
 
 type ImportRow = Record<string, string>;

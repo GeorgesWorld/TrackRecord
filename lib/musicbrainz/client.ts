@@ -180,7 +180,7 @@ export async function searchReleaseGroups(
 }
 
 /**
- * Browses release groups for one artist. Used by the new-release alerts; the
+ * Browses release groups for one artist. Used by New Releases; the
  * caller caches the result for a day because the list changes slowly.
  */
 export async function browseArtistReleaseGroups(

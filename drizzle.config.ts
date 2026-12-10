@@ -9,7 +9,7 @@ export default defineConfig({
   dbCredentials: {
     url:
       process.env.DATABASE_URL ??
-      "postgres://cratemaster:cratemaster@localhost:5432/cratemaster",
+      "postgres://trackrecord:trackrecord@localhost:5432/trackrecord",
   },
   strict: true,
   verbose: true,

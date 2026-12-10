@@ -34,6 +34,10 @@ export type SubsonicLookup =
   | { status: "not-configured" }
   | { status: "error"; message: string };
 
+export type SubsonicTestResult =
+  | { status: "ok" }
+  | { status: "error"; message: string };
+
 const cacheTtlMs = 10 * 60 * 1000;
 const cacheLimit = 200;
 
@@ -66,6 +70,22 @@ function albumUrl(base: string, id: string, type: string): string {
     : `${root}/app/#/album/${albumId}`;
 }
 
+function authParams(username: string, password: string): URLSearchParams {
+  const salt = randomBytes(8).toString("hex");
+  const token = createHash("md5")
+    .update(`${password}${salt}`)
+    .digest("hex");
+
+  return new URLSearchParams({
+    u: username,
+    t: token,
+    s: salt,
+    v: "1.16.1",
+    c: "TrackRecord",
+    f: "json",
+  });
+}
+
 function pickAlbum(
   albums: SubsonicAlbum[],
   title: string,
@@ -93,23 +113,11 @@ async function querySubsonic(
   artist: string,
 ): Promise<SubsonicLookup> {
   const base = url.replace(/\/+$/, "");
-  const salt = randomBytes(8).toString("hex");
-  const token = createHash("md5")
-    .update(`${password}${salt}`)
-    .digest("hex");
-
-  const params = new URLSearchParams({
-    u: username,
-    t: token,
-    s: salt,
-    v: "1.16.1",
-    c: "TrackRecord",
-    f: "json",
-    query: `${artist} ${title}`.trim(),
-    artistCount: "0",
-    albumCount: "10",
-    songCount: "0",
-  });
+  const params = authParams(username, password);
+  params.set("query", `${artist} ${title}`.trim());
+  params.set("artistCount", "0");
+  params.set("albumCount", "10");
+  params.set("songCount", "0");
 
   let response: Response;
   try {
@@ -165,6 +173,56 @@ async function querySubsonic(
     year: typeof match.year === "number" ? match.year : null,
     url: albumUrl(base, match.id, serverType(payload)),
   };
+}
+
+/**
+ * Calls the Subsonic ping endpoint with the supplied credentials. Saving only
+ * happens after this succeeds, so a typo never replaces working credentials.
+ */
+export async function testSubsonicConnection(
+  url: string,
+  username: string,
+  password: string,
+): Promise<SubsonicTestResult> {
+  const base = url.replace(/\/+$/, "");
+  const params = authParams(username, password);
+
+  let response: Response;
+  try {
+    response = await fetch(`${base}/rest/ping.view?${params.toString()}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (error) {
+    console.error("Music server test failed", error);
+    return {
+      status: "error",
+      message: "Could not reach your music server. Check the address.",
+    };
+  }
+
+  let payload: SubsonicPayload;
+  try {
+    payload = (await response.json()) as SubsonicPayload;
+  } catch {
+    return {
+      status: "error",
+      message: "Your music server returned an unreadable response.",
+    };
+  }
+
+  const body = payload["subsonic-response"];
+  if (!response.ok || !body || body.status !== "ok") {
+    const message = body?.error?.message;
+    return {
+      status: "error",
+      message: message
+        ? `Music server: ${message}`
+        : "Your music server rejected the credentials.",
+    };
+  }
+
+  return { status: "ok" };
 }
 
 /** Checks whether an album already exists on a Subsonic-compatible server. */

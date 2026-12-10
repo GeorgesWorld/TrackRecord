@@ -17,6 +17,8 @@ import {
 import {
   saveSettings,
   testLidarrSettings,
+  testListenBrainzSettings,
+  testSubsonicSettings,
 } from "@/lib/actions/settings";
 import type { SettingsActionState } from "@/lib/actions/types";
 import type { Settings } from "@/lib/settings";
@@ -102,6 +104,41 @@ function Section({
   );
 }
 
+function TestAndSave({
+  action,
+  pending,
+  disabled,
+  state,
+}: {
+  action: (formData: FormData) => void;
+  pending: boolean;
+  disabled?: boolean;
+  state: SettingsActionState;
+}) {
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <button
+        type="submit"
+        formAction={action}
+        disabled={pending || disabled}
+        className="rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+      >
+        {pending ? "Testing…" : "Test and save"}
+      </button>
+      {state.status === "saved" ? (
+        <p role="status" className="text-[11px] leading-relaxed text-success">
+          {state.message}
+        </p>
+      ) : null}
+      {state.status === "error" ? (
+        <p role="status" className="text-[11px] leading-relaxed text-danger">
+          {state.message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function SettingsForm({
   settings,
   hiddenSuggestionCount,
@@ -116,6 +153,12 @@ export function SettingsForm({
   );
   const [lidarrState, lidarrAction, lidarrPending] = useActionState(
     testLidarrSettings,
+    initialState,
+  );
+  const [listenbrainzState, listenbrainzAction, listenbrainzPending] =
+    useActionState(testListenBrainzSettings, initialState);
+  const [subsonicState, subsonicAction, subsonicPending] = useActionState(
+    testSubsonicSettings,
     initialState,
   );
   const [bulkScope, setBulkScope] = useState<LidarrBulkScope>("all");
@@ -255,6 +298,22 @@ export function SettingsForm({
         </div>
       </Section>
 
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90 disabled:opacity-60"
+        >
+          {pending ? "Saving…" : "Save settings"}
+        </button>
+        {state.status === "saved" ? (
+          <p className="text-xs text-success">{state.message}</p>
+        ) : null}
+        {state.status === "error" ? (
+          <p className="text-xs text-danger">{state.message}</p>
+        ) : null}
+      </div>
+
       <Section
         id="integrations-heading"
         title="Integrations"
@@ -262,7 +321,7 @@ export function SettingsForm({
       >
         <div className="space-y-5">
           <div>
-            <h3 className="text-xs font-medium tracking-[0.16em] text-cream uppercase">
+            <h3 className="text-base font-semibold tracking-[0.14em] text-cream uppercase">
               ListenBrainz
             </h3>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -297,7 +356,7 @@ export function SettingsForm({
             </div>
 
             <div className="mt-4 border-t border-line/70 pt-4">
-              <h4 className="text-[11px] font-medium tracking-[0.16em] text-cream uppercase">
+              <h4 className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
                 Recommendations from your scrobbles
               </h4>
               <p className="mt-2 max-w-xl text-[11px] leading-relaxed text-muted/80">
@@ -353,10 +412,17 @@ export function SettingsForm({
                 </div>
               </div>
             </div>
+
+            <TestAndSave
+              action={listenbrainzAction}
+              pending={listenbrainzPending}
+              disabled={pending}
+              state={listenbrainzState}
+            />
           </div>
 
           <div className="border-t border-line/70 pt-4">
-            <h3 className="text-xs font-medium tracking-[0.16em] text-cream uppercase">
+            <h3 className="text-base font-semibold tracking-[0.14em] text-cream uppercase">
               Lidarr
             </h3>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -393,37 +459,12 @@ export function SettingsForm({
               searched.
             </p>
 
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <button
-                type="submit"
-                formAction={lidarrAction}
-                disabled={lidarrPending || pending}
-                className="rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
-              >
-                {lidarrPending ? "Testing…" : "Test and save"}
-              </button>
-              {lidarrState.status === "saved" ? (
-                <p
-                  role="status"
-                  className="max-w-md text-[11px] leading-relaxed text-success"
-                >
-                  {lidarrState.message}
-                </p>
-              ) : null}
-              {lidarrState.status === "error" ? (
-                <p
-                  role="status"
-                  className="max-w-md text-[11px] leading-relaxed text-danger"
-                >
-                  {lidarrState.message}
-                </p>
-              ) : null}
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
-              Test and save checks the address and key with Lidarr before
-              storing them, so a broken integration never replaces working
-              credentials.
-            </p>
+            <TestAndSave
+              action={lidarrAction}
+              pending={lidarrPending}
+              disabled={pending}
+              state={lidarrState}
+            />
 
             <div className="mt-4 border-t border-line/70 pt-4">
               <h4 className="text-[11px] font-medium tracking-[0.16em] text-muted uppercase">
@@ -474,7 +515,7 @@ export function SettingsForm({
           </div>
 
           <div className="border-t border-line/70 pt-4">
-            <h3 className="text-xs font-medium tracking-[0.16em] text-cream uppercase">
+            <h3 className="text-base font-semibold tracking-[0.14em] text-cream uppercase">
               Subsonic / Navidrome
             </h3>
             <div className="mt-2 grid gap-3 sm:grid-cols-3">
@@ -522,25 +563,16 @@ export function SettingsForm({
               music server, using the Subsonic search API. Navidrome and other
               Subsonic-compatible servers are supported.
             </p>
+
+            <TestAndSave
+              action={subsonicAction}
+              pending={subsonicPending}
+              disabled={pending}
+              state={subsonicState}
+            />
           </div>
         </div>
       </Section>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90 disabled:opacity-60"
-        >
-          {pending ? "Saving…" : "Save settings"}
-        </button>
-        {state.status === "saved" ? (
-          <p className="text-xs text-success">{state.message}</p>
-        ) : null}
-        {state.status === "error" ? (
-          <p className="text-xs text-danger">{state.message}</p>
-        ) : null}
-      </div>
     </form>
   );
 }

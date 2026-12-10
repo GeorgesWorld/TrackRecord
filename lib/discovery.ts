@@ -11,6 +11,10 @@ import {
   entries,
   users,
 } from "@/lib/db/schema";
+import {
+  listenBrainzHeaders,
+  listenBrainzListensUrl,
+} from "@/lib/integrations/listenbrainz";
 import type { AlbumSearchResult } from "@/lib/musicbrainz/types";
 import {
   browseArtistReleaseGroups,
@@ -38,9 +42,6 @@ export type DiscoveryResult = {
 
 type SnapshotPayload = Discovery;
 
-const LISTENBRAINZ_BASE = "https://api.listenbrainz.org/1";
-const USER_AGENT =
-  "TrackRecord/0.1 (https://github.com/GeorgesWorld/CrateMaster)";
 const MAX_RECOMMENDATIONS = 6;
 const MAX_ALERT_ARTISTS = 8;
 const MAX_RELEASES = 8;
@@ -118,23 +119,21 @@ export async function getHiddenSuggestionCount(userId: string): Promise<number> 
 
 async function loadRecommendations(
   username: string,
+  token: string,
   tracked: Set<string>,
   minListens: number,
 ): Promise<DiscoveryAlbum[]> {
-  const cacheKey = `${username}|${minListens}`;
+  const cacheKey = `${username}|${minListens}|${token ? "token" : "public"}`;
   const cached = recommendationCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.albums.filter((album) => !tracked.has(album.mbid));
   }
 
-  const response = await fetch(
-    `${LISTENBRAINZ_BASE}/user/${encodeURIComponent(username)}/listens?count=100`,
-    {
-      headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    },
-  );
+  const response = await fetch(listenBrainzListensUrl(username, 100), {
+    headers: listenBrainzHeaders(token),
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
 
   if (!response.ok) {
     throw new Error(`ListenBrainz returned ${response.status}`);
@@ -284,6 +283,7 @@ async function buildDiscovery(
     try {
       recommendations = await loadRecommendations(
         settings.listenbrainzUsername,
+        settings.listenbrainzToken,
         tracked,
         settings.recommendationMinListens,
       );

@@ -65,7 +65,7 @@ lib/auth/            password hashing, session config, route helpers
 lib/db/              Drizzle client and schema
 lib/integrations/    third-party clients such as Lidarr
 lib/musicbrainz/     MusicBrainz client and types
-lib/discovery.ts     ListenBrainz recommendations and new-release alerts, with the stored snapshot
+lib/discovery.ts     ListenBrainz recommendations and New Releases, with the stored snapshot
 lib/discovery-scheduler.ts  in-process timer that keeps discovery snapshots warm
 lib/settings.ts      account settings defaults and validation
 docs/                architecture, data model, terminology, integrations, CSV import, roadmap
