@@ -1,10 +1,15 @@
 import "server-only";
 
-import { and, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { and, eq, gte, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { after } from "next/server";
 
 import { getDb } from "@/lib/db/client";
-import { albums, discoverySnapshots, entries } from "@/lib/db/schema";
+import {
+  albums,
+  dismissedSuggestions,
+  discoverySnapshots,
+  entries,
+} from "@/lib/db/schema";
 import type { AlbumSearchResult } from "@/lib/musicbrainz/types";
 import {
   browseArtistReleaseGroups,
@@ -35,11 +40,11 @@ type SnapshotPayload = Discovery;
 const LISTENBRAINZ_BASE = "https://api.listenbrainz.org/1";
 const USER_AGENT =
   "TrackRecord/0.1 (https://github.com/GeorgesWorld/CrateMaster)";
-const RECOMMENDATION_MIN_LISTENS = 3;
 const MAX_RECOMMENDATIONS = 6;
 const MAX_ALERT_ARTISTS = 8;
 const MAX_RELEASES = 8;
-const RECENT_YEARS = 1;
+/** New-release alerts only cover the last year of releases. */
+const RECENT_MONTHS = 12;
 
 /** How long a stored discovery result is served before a background refresh. */
 const SNAPSHOT_TTL_MS = 15 * 60 * 1000;
@@ -97,11 +102,36 @@ async function getTrackedMbids(userId: string): Promise<Set<string>> {
   return new Set(rows.map((row) => row.mbid));
 }
 
+/** Release groups the user has hidden, including ones hidden forever. */
+async function getHiddenMbids(userId: string): Promise<Set<string>> {
+  const rows = await getDb()
+    .select({ mbid: dismissedSuggestions.mbid })
+    .from(dismissedSuggestions)
+    .where(
+      and(
+        eq(dismissedSuggestions.userId, userId),
+        or(
+          isNull(dismissedSuggestions.dismissedUntil),
+          gt(dismissedSuggestions.dismissedUntil, new Date()),
+        ),
+      ),
+    );
+
+  return new Set(rows.map((row) => row.mbid));
+}
+
+/** Count used by Settings to offer a restore action. */
+export async function getHiddenSuggestionCount(userId: string): Promise<number> {
+  return (await getHiddenMbids(userId)).size;
+}
+
 async function loadRecommendations(
   username: string,
   tracked: Set<string>,
+  minListens: number,
 ): Promise<DiscoveryAlbum[]> {
-  const cached = recommendationCache.get(username);
+  const cacheKey = `${username}|${minListens}`;
+  const cached = recommendationCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.albums.filter((album) => !tracked.has(album.mbid));
   }
@@ -131,7 +161,7 @@ async function loadRecommendations(
   }
 
   const candidates = [...counts.entries()]
-    .filter(([, count]) => count >= RECOMMENDATION_MIN_LISTENS)
+    .filter(([, count]) => count >= minListens)
     .sort((a, b) => b[1] - a[1])
     .slice(0, MAX_RECOMMENDATIONS);
 
@@ -156,7 +186,7 @@ async function loadRecommendations(
     }
   }
 
-  recommendationCache.set(username, {
+  recommendationCache.set(cacheKey, {
     expiresAt: Date.now() + 10 * 60 * 1000,
     albums: discovered,
   });
@@ -199,7 +229,23 @@ async function loadReleaseAlerts(
     )
     .limit(MAX_ALERT_ARTISTS);
 
-  const cutoffYear = new Date().getFullYear() - RECENT_YEARS;
+  const cutoff = new Date();
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - RECENT_MONTHS);
+  const cutoffIso = cutoff.toISOString().slice(0, 10);
+  const cutoffYear = cutoff.getUTCFullYear();
+
+  function releasedRecently(result: AlbumSearchResult): boolean {
+    if (result.releaseDate) {
+      const date =
+        result.releaseDate.length === 4
+          ? `${result.releaseDate}-01-01`
+          : result.releaseDate.slice(0, 10);
+      return date >= cutoffIso;
+    }
+    // Fall back to the year when MusicBrainz only knows the year.
+    return result.year !== null && result.year >= cutoffYear;
+  }
+
   const releases: DiscoveryAlbum[] = [];
 
   for (const artist of artists) {
@@ -211,11 +257,10 @@ async function loadReleaseAlerts(
         .filter(
           (result) =>
             !tracked.has(result.mbid) &&
-            result.year !== null &&
-            result.year >= cutoffYear &&
+            releasedRecently(result) &&
             (result.primaryType === null || result.primaryType === "Album"),
         )
-        .sort((a, b) => (b.year ?? 0) - (a.year ?? 0))
+        .sort((a, b) => (b.releaseDate ?? "").localeCompare(a.releaseDate ?? ""))
         .slice(0, Math.max(1, Math.ceil(MAX_RELEASES / artists.length)));
 
       for (const result of fresh) {
@@ -248,6 +293,7 @@ async function buildDiscovery(
       recommendations = await loadRecommendations(
         settings.listenbrainzUsername,
         tracked,
+        settings.recommendationMinListens,
       );
     } catch (error) {
       console.error("ListenBrainz recommendations failed", error);
@@ -377,15 +423,17 @@ function readPayload(value: unknown): SnapshotPayload {
   };
 }
 
-function withoutTracked(
+function withoutHidden(
   payload: SnapshotPayload,
   tracked: Set<string>,
+  hidden: Set<string>,
 ): Discovery {
+  const visible = (album: DiscoveryAlbum) =>
+    !tracked.has(album.mbid) && !hidden.has(album.mbid);
+
   return {
-    recommendations: payload.recommendations.filter(
-      (album) => !tracked.has(album.mbid),
-    ),
-    releases: payload.releases.filter((album) => !tracked.has(album.mbid)),
+    recommendations: payload.recommendations.filter(visible),
+    releases: payload.releases.filter(visible),
     notices: payload.notices,
   };
 }
@@ -400,13 +448,14 @@ export async function getDiscovery(
   settings: Settings,
 ): Promise<DiscoveryResult> {
   const now = Date.now();
-  const [[snapshot], tracked] = await Promise.all([
+  const [[snapshot], tracked, hidden] = await Promise.all([
     getDb()
       .select()
       .from(discoverySnapshots)
       .where(eq(discoverySnapshots.userId, userId))
       .limit(1),
     getTrackedMbids(userId),
+    getHiddenMbids(userId),
   ]);
 
   const refreshingSince = snapshot?.refreshingSince?.getTime() ?? null;
@@ -420,7 +469,7 @@ export async function getDiscovery(
   }
 
   return {
-    discovery: withoutTracked(readPayload(snapshot?.payload), tracked),
+    discovery: withoutHidden(readPayload(snapshot?.payload), tracked, hidden),
     refreshing: stale || refreshRunning,
   };
 }

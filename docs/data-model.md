@@ -81,6 +81,7 @@ Single row per user, created lazily. Stores preferences that are account-level r
 | `user_id` | uuid | primary key, references `users` |
 | `home_view` | text | `rating`, `recent`, or `listen-later` |
 | `release_threshold` | text | `3`, `4`, `5`, `loved`, or `island` |
+| `recommendation_min_listens` | integer | 1–10 scrobbles before a ListenBrainz album is suggested; default `3` |
 | `listenbrainz_username`, `listenbrainz_token` | text | integration credentials |
 | `lidarr_url`, `lidarr_api_key` | text | integration credentials |
 | `subsonic_url`, `subsonic_username`, `subsonic_password` | text | integration credentials |
@@ -100,6 +101,19 @@ One row per user holding the last ListenBrainz and new-release results, so Track
 | `refreshing_since` | timestamptz | claim for the running refresh; cleared when it ends |
 
 A refresh is claimed with a conditional update on `refreshing_since`, so repeated page loads and multiple app instances cannot start duplicates. Claims older than five minutes are treated as abandoned, which recovers from a crash or restart mid-refresh.
+
+### `dismissed_suggestions`
+
+Release groups the user has hidden from the Track a Record suggestions. One row per user/release group; both recommendations and new-release alerts honour it.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `user_id` | uuid | references `users`, part of the primary key |
+| `mbid` | text | MusicBrainz release-group id, part of the primary key |
+| `dismissed_at` | timestamptz | when the suggestion was hidden |
+| `dismissed_until` | timestamptz | null means forever; otherwise the hide expires at this time |
+
+Rows are filtered at read time, so restoring or expiry brings the suggestion back without waiting for a new discovery refresh.
 
 ## Account seeding
 

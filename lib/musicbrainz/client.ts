@@ -136,6 +136,7 @@ function mapSearchResult(group: RawReleaseGroup): AlbumSearchResult {
     artist: joinArtistCredits(group["artist-credit"]),
     artistMbid: group["artist-credit"]?.[0]?.artist?.id ?? null,
     year: yearFromDate(group["first-release-date"]),
+    releaseDate: group["first-release-date"] ?? null,
     primaryType: group["primary-type"] ?? null,
     coverUrl: coverArtUrl(group.id),
     score: group.score ?? 0,

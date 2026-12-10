@@ -49,6 +49,7 @@ export default async function SearchPage() {
         <DiscoveryPanel
           discovery={discovery}
           listenbrainzConfigured={Boolean(settings.listenbrainzUsername)}
+          minListens={settings.recommendationMinListens}
           refreshing={refreshing}
         />
       </main>

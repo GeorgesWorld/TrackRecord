@@ -1,8 +1,7 @@
 import Link from "next/link";
 
-import { AlbumCover } from "@/components/album-cover";
 import { DiscoveryRefresher } from "@/components/discovery-refresher";
-import { LogAlbumButton } from "@/components/log-album-button";
+import { SuggestionRow } from "@/components/suggestion-row";
 import type { Discovery, DiscoveryAlbum } from "@/lib/discovery";
 
 function DiscoveryList({
@@ -19,33 +18,7 @@ function DiscoveryList({
   return (
     <ul className="mt-4 space-y-2">
       {albums.map((album) => (
-        <li
-          key={album.mbid}
-          className="flex items-center gap-4 rounded-xl border border-line bg-surface/60 p-3 transition-colors hover:border-line/80 hover:bg-surface-raised/60"
-        >
-          <AlbumCover
-            src={album.coverUrl}
-            alt={`${album.title} cover`}
-            title={album.title}
-            className="size-14 shrink-0 rounded-lg border border-line/60"
-          />
-
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-cream">
-              {album.title}
-            </p>
-            <p className="truncate text-sm text-muted">
-              {album.artist || "Unknown artist"}
-            </p>
-            <p className="mt-0.5 text-xs text-muted/80">
-              {[album.year ?? "Year unknown", album.reason]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          </div>
-
-          <LogAlbumButton mbid={album.mbid} />
-        </li>
+        <SuggestionRow key={album.mbid} album={album} />
       ))}
     </ul>
   );
@@ -54,10 +27,12 @@ function DiscoveryList({
 export function DiscoveryPanel({
   discovery,
   listenbrainzConfigured,
+  minListens,
   refreshing,
 }: {
   discovery: Discovery;
   listenbrainzConfigured: boolean;
+  minListens: number;
   refreshing: boolean;
 }) {
   const loading =
@@ -125,7 +100,8 @@ export function DiscoveryPanel({
               From your listening
             </h3>
             <span className="text-[11px] text-muted">
-              Albums with three or more scrobbles that are not tracked yet
+              Albums with {minListens}+ scrobble{minListens === 1 ? "" : "s"}{" "}
+              that are not tracked yet
             </span>
           </div>
           <DiscoveryList

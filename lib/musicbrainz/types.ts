@@ -4,6 +4,8 @@ export type AlbumSearchResult = {
   artist: string;
   artistMbid: string | null;
   year: number | null;
+  /** MusicBrainz first-release-date, which may be partial (year or month). */
+  releaseDate?: string | null;
   primaryType: string | null;
   coverUrl: string;
   score: number;

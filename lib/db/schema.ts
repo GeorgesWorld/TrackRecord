@@ -178,6 +178,9 @@ export const appSettings = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     homeView: text("home_view").notNull().default("rating"),
     releaseThreshold: text("release_threshold").notNull().default("loved"),
+    recommendationMinListens: integer("recommendation_min_listens")
+      .notNull()
+      .default(3),
     listenbrainzUsername: text("listenbrainz_username"),
     listenbrainzToken: text("listenbrainz_token"),
     lidarrUrl: text("lidarr_url"),
@@ -198,6 +201,10 @@ export const appSettings = pgTable(
       "app_settings_release_threshold_check",
       sql`${table.releaseThreshold} in ('3', '4', '5', 'loved', 'island')`,
     ),
+    check(
+      "app_settings_recommendation_min_listens_check",
+      sql`${table.recommendationMinListens} between 1 and 10`,
+    ),
   ],
 );
 
@@ -215,6 +222,27 @@ export const discoverySnapshots = pgTable("discovery_snapshots", {
   refreshedAt: timestamp("refreshed_at", { withTimezone: true }),
   refreshingSince: timestamp("refreshing_since", { withTimezone: true }),
 });
+
+/**
+ * Release groups the user has hidden from discovery. A null `dismissedUntil`
+ * means forever; a timestamp hides the suggestion until it passes. Rows are
+ * matched on the MusicBrainz release-group id and shared by both suggestion
+ * lists.
+ */
+export const dismissedSuggestions = pgTable(
+  "dismissed_suggestions",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    mbid: text("mbid").notNull(),
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    dismissedUntil: timestamp("dismissed_until", { withTimezone: true }),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.mbid] })],
+);
 
 export type User = typeof users.$inferSelect;
 export type Album = typeof albums.$inferSelect;

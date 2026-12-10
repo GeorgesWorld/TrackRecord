@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 
+import { restoreHiddenSuggestions } from "@/lib/actions/discovery";
 import {
   lookForAlbumsInLidarr,
   type LidarrBulkResult,
@@ -93,7 +95,14 @@ function Section({
   );
 }
 
-export function SettingsForm({ settings }: { settings: Settings }) {
+export function SettingsForm({
+  settings,
+  hiddenSuggestionCount,
+}: {
+  settings: Settings;
+  hiddenSuggestionCount: number;
+}) {
+  const router = useRouter();
   const [state, formAction, pending] = useActionState(
     saveSettings,
     initialState,
@@ -107,6 +116,19 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     emptyBulkResult,
   );
   const [bulkPending, startBulk] = useTransition();
+  const [minListens, setMinListens] = useState(
+    settings.recommendationMinListens,
+  );
+  const [hiddenCount, setHiddenCount] = useState(hiddenSuggestionCount);
+  const [restorePending, startRestore] = useTransition();
+
+  function handleRestore() {
+    startRestore(async () => {
+      await restoreHiddenSuggestions();
+      setHiddenCount(0);
+      router.refresh();
+    });
+  }
 
   function handleBulkLookup() {
     startBulk(async () => {
@@ -192,6 +214,56 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             </option>
           ))}
         </select>
+      </Section>
+
+      <Section
+        id="recommendations-heading"
+        title="Recommendations"
+        description="ListenBrainz albums are suggested once you have scrobbled them at least this many times. Hiding a suggestion removes it from both lists."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="recommendationMinListens" className={labelClasses}>
+              Minimum scrobbles
+            </label>
+            <select
+              id="recommendationMinListens"
+              name="recommendationMinListens"
+              value={minListens}
+              onChange={(event) => setMinListens(Number(event.target.value))}
+              className={inputClasses}
+            >
+              {Array.from({ length: 10 }, (_, index) => index + 1).map(
+                (count) => (
+                  <option key={count} value={count}>
+                    {count}
+                  </option>
+                ),
+              )}
+            </select>
+          </div>
+
+          <div>
+            <span className={labelClasses}>Hidden suggestions</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-muted">
+                {hiddenCount === 0
+                  ? "None hidden."
+                  : `${hiddenCount} hidden suggestion${hiddenCount === 1 ? "" : "s"}.`}
+              </p>
+              {hiddenCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleRestore}
+                  disabled={restorePending}
+                  className="rounded-md border border-line px-3 py-1.5 text-xs text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+                >
+                  {restorePending ? "Restoring…" : "Show them again"}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
       </Section>
 
       <Section

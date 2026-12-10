@@ -5,6 +5,7 @@ import { SettingsForm } from "@/components/settings-form";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeSettingControl } from "@/components/theme-setting";
 import { requireUser } from "@/lib/auth/session";
+import { getHiddenSuggestionCount } from "@/lib/discovery";
 import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,10 @@ export const metadata: Metadata = {
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const settings = await getSettings(user.id);
+  const [settings, hiddenSuggestionCount] = await Promise.all([
+    getSettings(user.id),
+    getHiddenSuggestionCount(user.id),
+  ]);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 sm:px-10">
@@ -49,7 +53,10 @@ export default async function SettingsPage() {
         </section>
 
         <div className="mt-5">
-          <SettingsForm settings={settings} />
+          <SettingsForm
+            settings={settings}
+            hiddenSuggestionCount={hiddenSuggestionCount}
+          />
         </div>
 
         <section
