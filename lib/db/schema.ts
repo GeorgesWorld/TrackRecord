@@ -178,6 +178,9 @@ export const appSettings = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     homeView: text("home_view").notNull().default("rating"),
     releaseThreshold: text("release_threshold").notNull().default("loved"),
+    newReleaseWindowMonths: integer("new_release_window_months")
+      .notNull()
+      .default(12),
     recommendationMinListens: integer("recommendation_min_listens")
       .notNull()
       .default(3),
@@ -205,6 +208,10 @@ export const appSettings = pgTable(
       "app_settings_recommendation_min_listens_check",
       sql`${table.recommendationMinListens} between 1 and 10`,
     ),
+    check(
+      "app_settings_new_release_window_months_check",
+      sql`${table.newReleaseWindowMonths} between 1 and 60`,
+    ),
   ],
 );
 
@@ -224,10 +231,8 @@ export const discoverySnapshots = pgTable("discovery_snapshots", {
 });
 
 /**
- * Release groups the user has hidden from discovery. A null `dismissedUntil`
- * means forever; a timestamp hides the suggestion until it passes. Rows are
- * matched on the MusicBrainz release-group id and shared by both suggestion
- * lists.
+ * Release groups the user has hidden from discovery. Rows are matched on the
+ * MusicBrainz release-group id and shared by both suggestion lists.
  */
 export const dismissedSuggestions = pgTable(
   "dismissed_suggestions",
@@ -239,7 +244,6 @@ export const dismissedSuggestions = pgTable(
     dismissedAt: timestamp("dismissed_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    dismissedUntil: timestamp("dismissed_until", { withTimezone: true }),
   },
   (table) => [primaryKey({ columns: [table.userId, table.mbid] })],
 );

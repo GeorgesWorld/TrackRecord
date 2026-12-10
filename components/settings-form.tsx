@@ -1,7 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useState,
+  useTransition,
+} from "react";
 
 import { restoreHiddenSuggestions } from "@/lib/actions/discovery";
 import {
@@ -56,6 +61,8 @@ const thresholdLabels: { value: string; label: string }[] = [
   { value: "loved", label: "Loved (default)" },
   { value: "island", label: "Desert Island Disks only" },
 ];
+
+const releaseWindowOptions = [1, 3, 6, 12, 18, 24, 36];
 
 const inputClasses =
   "w-full rounded-lg border border-line bg-ink/60 px-3 py-2 text-sm text-cream placeholder:text-muted/50 focus:border-accent/60 focus:ring-2 focus:ring-accent/20 focus:outline-none";
@@ -119,8 +126,17 @@ export function SettingsForm({
   const [minListens, setMinListens] = useState(
     settings.recommendationMinListens,
   );
+  const [windowMonths, setWindowMonths] = useState(
+    settings.newReleaseWindowMonths,
+  );
   const [hiddenCount, setHiddenCount] = useState(hiddenSuggestionCount);
   const [restorePending, startRestore] = useTransition();
+
+  // Pull the saved settings back from the server so controlled fields and the
+  // form do not keep showing pre-save values after a successful submit.
+  useEffect(() => {
+    if (state.status === "saved") router.refresh();
+  }, [state, router]);
 
   function handleRestore() {
     startRestore(async () => {
@@ -196,72 +212,45 @@ export function SettingsForm({
 
       <Section
         id="releases-heading"
-        title="New release alerts"
-        description="Albums rated at or above this threshold tell TrackRecord which artists to check for new releases. Alerts appear on the Track a Record page."
+        title="New Releases"
+        description="Albums rated at or above this threshold tell TrackRecord which artists to check. Only releases from the chosen window appear on Track a Record."
       >
-        <label htmlFor="releaseThreshold" className={labelClasses}>
-          Threshold
-        </label>
-        <select
-          id="releaseThreshold"
-          name="releaseThreshold"
-          defaultValue={settings.releaseThreshold}
-          className={inputClasses}
-        >
-          {thresholdLabels.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </Section>
-
-      <Section
-        id="recommendations-heading"
-        title="Recommendations"
-        description="ListenBrainz albums are suggested once you have scrobbled them at least this many times. Hiding a suggestion removes it from both lists."
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="recommendationMinListens" className={labelClasses}>
-              Minimum scrobbles
+            <label htmlFor="releaseThreshold" className={labelClasses}>
+              Threshold
             </label>
             <select
-              id="recommendationMinListens"
-              name="recommendationMinListens"
-              value={minListens}
-              onChange={(event) => setMinListens(Number(event.target.value))}
+              id="releaseThreshold"
+              name="releaseThreshold"
+              defaultValue={settings.releaseThreshold}
               className={inputClasses}
             >
-              {Array.from({ length: 10 }, (_, index) => index + 1).map(
-                (count) => (
-                  <option key={count} value={count}>
-                    {count}
-                  </option>
-                ),
-              )}
+              {thresholdLabels.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
           </div>
-
           <div>
-            <span className={labelClasses}>Hidden suggestions</span>
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm text-muted">
-                {hiddenCount === 0
-                  ? "None hidden."
-                  : `${hiddenCount} hidden suggestion${hiddenCount === 1 ? "" : "s"}.`}
-              </p>
-              {hiddenCount > 0 ? (
-                <button
-                  type="button"
-                  onClick={handleRestore}
-                  disabled={restorePending}
-                  className="rounded-md border border-line px-3 py-1.5 text-xs text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
-                >
-                  {restorePending ? "Restoring…" : "Show them again"}
-                </button>
-              ) : null}
-            </div>
+            <label htmlFor="newReleaseWindowMonths" className={labelClasses}>
+              Release window
+            </label>
+            <select
+              id="newReleaseWindowMonths"
+              name="newReleaseWindowMonths"
+              value={windowMonths}
+              onChange={(event) => setWindowMonths(Number(event.target.value))}
+              className={inputClasses}
+            >
+              {releaseWindowOptions.map((months) => (
+                <option key={months} value={months}>
+                  {months} month{months === 1 ? "" : "s"}
+                  {months === 12 ? " (default)" : ""}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </Section>
@@ -304,6 +293,64 @@ export function SettingsForm({
                   autoComplete="off"
                   className={inputClasses}
                 />
+              </div>
+            </div>
+
+            <div className="mt-4 border-t border-line/70 pt-4">
+              <h4 className="text-[11px] font-medium tracking-[0.16em] text-cream uppercase">
+                Recommendations from your scrobbles
+              </h4>
+              <p className="mt-2 max-w-xl text-[11px] leading-relaxed text-muted/80">
+                Albums are suggested once you have scrobbled them at least this
+                many times. Hidden suggestions can be restored here.
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="recommendationMinListens"
+                    className={labelClasses}
+                  >
+                    Minimum scrobbles
+                  </label>
+                  <select
+                    id="recommendationMinListens"
+                    name="recommendationMinListens"
+                    value={minListens}
+                    onChange={(event) =>
+                      setMinListens(Number(event.target.value))
+                    }
+                    className={inputClasses}
+                  >
+                    {Array.from({ length: 10 }, (_, index) => index + 1).map(
+                      (count) => (
+                        <option key={count} value={count}>
+                          {count}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <span className={labelClasses}>Hidden suggestions</span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="text-sm text-muted">
+                      {hiddenCount === 0
+                        ? "None hidden."
+                        : `${hiddenCount} hidden suggestion${hiddenCount === 1 ? "" : "s"}.`}
+                    </p>
+                    {hiddenCount > 0 ? (
+                      <button
+                        type="button"
+                        onClick={handleRestore}
+                        disabled={restorePending}
+                        className="rounded-md border border-line px-3 py-1.5 text-xs text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+                      >
+                        {restorePending ? "Restoring…" : "Show them again"}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

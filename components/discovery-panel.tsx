@@ -97,7 +97,7 @@ export function DiscoveryPanel({
         <div className="rounded-2xl border border-line bg-surface/40 p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-xs font-medium tracking-[0.16em] text-accent uppercase">
-              From your listening
+              Recommendations from your scrobbles
             </h3>
             <span className="text-[11px] text-muted">
               Albums with {minListens}+ scrobble{minListens === 1 ? "" : "s"}{" "}

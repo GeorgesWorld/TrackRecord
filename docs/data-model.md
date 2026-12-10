@@ -81,6 +81,7 @@ Single row per user, created lazily. Stores preferences that are account-level r
 | `user_id` | uuid | primary key, references `users` |
 | `home_view` | text | `rating`, `recent`, or `listen-later` |
 | `release_threshold` | text | `3`, `4`, `5`, `loved`, or `island` |
+| `new_release_window_months` | integer | how far back new-release alerts look; 1–60, default `12` |
 | `recommendation_min_listens` | integer | 1–10 scrobbles before a ListenBrainz album is suggested; default `3` |
 | `listenbrainz_username`, `listenbrainz_token` | text | integration credentials |
 | `lidarr_url`, `lidarr_api_key` | text | integration credentials |
@@ -104,16 +105,15 @@ A refresh is claimed with a conditional update on `refreshing_since`, so repeate
 
 ### `dismissed_suggestions`
 
-Release groups the user has hidden from the Track a Record suggestions. One row per user/release group; both recommendations and new-release alerts honour it.
+Release groups the user has hidden from the Track a Record suggestions. One row per user/release group; both recommendations and new releases honour it.
 
 | Column | Type | Notes |
 | --- | --- | --- |
 | `user_id` | uuid | references `users`, part of the primary key |
 | `mbid` | text | MusicBrainz release-group id, part of the primary key |
 | `dismissed_at` | timestamptz | when the suggestion was hidden |
-| `dismissed_until` | timestamptz | null means forever; otherwise the hide expires at this time |
 
-Rows are filtered at read time, so restoring or expiry brings the suggestion back without waiting for a new discovery refresh.
+Rows are filtered at read time, so restoring a hidden suggestion brings it back without waiting for a new discovery refresh.
 
 ## Account seeding
 

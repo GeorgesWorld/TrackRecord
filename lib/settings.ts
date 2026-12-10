@@ -17,6 +17,7 @@ export type ReleaseThreshold = (typeof releaseThresholds)[number];
 export type Settings = {
   homeView: HomeView;
   releaseThreshold: ReleaseThreshold;
+  newReleaseWindowMonths: number;
   recommendationMinListens: number;
   listenbrainzUsername: string;
   listenbrainzToken: string;
@@ -30,6 +31,7 @@ export type Settings = {
 export const defaultSettings: Settings = {
   homeView: "rating",
   releaseThreshold: "loved",
+  newReleaseWindowMonths: 12,
   recommendationMinListens: 3,
   listenbrainzUsername: "",
   listenbrainzToken: "",
@@ -87,6 +89,10 @@ export async function getSettings(userId: string): Promise<Settings> {
     recommendationMinListens: Math.min(
       10,
       Math.max(1, row.recommendationMinListens ?? 3),
+    ),
+    newReleaseWindowMonths: Math.min(
+      60,
+      Math.max(1, row.newReleaseWindowMonths ?? 12),
     ),
     listenbrainzUsername: row.listenbrainzUsername ?? "",
     listenbrainzToken: row.listenbrainzToken ?? "",

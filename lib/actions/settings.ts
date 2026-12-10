@@ -97,6 +97,22 @@ export async function saveSettings(
     };
   }
 
+  const newReleaseWindowMonths = Number.parseInt(
+    readField(formData, "newReleaseWindowMonths"),
+    10,
+  );
+
+  if (
+    !Number.isInteger(newReleaseWindowMonths) ||
+    newReleaseWindowMonths < 1 ||
+    newReleaseWindowMonths > 60
+  ) {
+    return {
+      status: "error",
+      message: "Choose a release window between 1 and 60 months.",
+    };
+  }
+
   const urls = {
     lidarrUrl: normalizeUrl(readField(formData, "lidarrUrl")),
     subsonicUrl: normalizeUrl(readField(formData, "subsonicUrl")),
@@ -113,6 +129,7 @@ export async function saveSettings(
     userId: user.id,
     homeView,
     releaseThreshold,
+    newReleaseWindowMonths,
     recommendationMinListens,
     listenbrainzUsername: readField(formData, "listenbrainzUsername"),
     listenbrainzToken: readField(formData, "listenbrainzToken"),
@@ -129,6 +146,7 @@ export async function saveSettings(
   const previous = await getSettings(user.id);
   const discoveryChanged =
     previous.releaseThreshold !== values.releaseThreshold ||
+    previous.newReleaseWindowMonths !== values.newReleaseWindowMonths ||
     previous.recommendationMinListens !== values.recommendationMinListens ||
     previous.listenbrainzUsername !== values.listenbrainzUsername ||
     previous.listenbrainzToken !== values.listenbrainzToken;
@@ -141,6 +159,7 @@ export async function saveSettings(
       set: {
         homeView: values.homeView,
         releaseThreshold: values.releaseThreshold,
+        newReleaseWindowMonths: values.newReleaseWindowMonths,
         recommendationMinListens: values.recommendationMinListens,
         listenbrainzUsername: values.listenbrainzUsername,
         listenbrainzToken: values.listenbrainzToken,

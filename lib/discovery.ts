@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gte, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { after } from "next/server";
 
 import { getDb } from "@/lib/db/client";
@@ -43,8 +43,6 @@ const USER_AGENT =
 const MAX_RECOMMENDATIONS = 6;
 const MAX_ALERT_ARTISTS = 8;
 const MAX_RELEASES = 8;
-/** New-release alerts only cover the last year of releases. */
-const RECENT_MONTHS = 12;
 
 /** How long a stored discovery result is served before a background refresh. */
 const SNAPSHOT_TTL_MS = 15 * 60 * 1000;
@@ -102,20 +100,12 @@ async function getTrackedMbids(userId: string): Promise<Set<string>> {
   return new Set(rows.map((row) => row.mbid));
 }
 
-/** Release groups the user has hidden, including ones hidden forever. */
+/** Release groups the user has hidden from both suggestion lists. */
 async function getHiddenMbids(userId: string): Promise<Set<string>> {
   const rows = await getDb()
     .select({ mbid: dismissedSuggestions.mbid })
     .from(dismissedSuggestions)
-    .where(
-      and(
-        eq(dismissedSuggestions.userId, userId),
-        or(
-          isNull(dismissedSuggestions.dismissedUntil),
-          gt(dismissedSuggestions.dismissedUntil, new Date()),
-        ),
-      ),
-    );
+    .where(eq(dismissedSuggestions.userId, userId));
 
   return new Set(rows.map((row) => row.mbid));
 }
@@ -213,6 +203,7 @@ async function loadArtistReleases(
 async function loadReleaseAlerts(
   userId: string,
   threshold: ReleaseThreshold,
+  windowMonths: number,
   tracked: Set<string>,
 ): Promise<DiscoveryAlbum[]> {
   const db = getDb();
@@ -230,7 +221,7 @@ async function loadReleaseAlerts(
     .limit(MAX_ALERT_ARTISTS);
 
   const cutoff = new Date();
-  cutoff.setUTCMonth(cutoff.getUTCMonth() - RECENT_MONTHS);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - windowMonths);
   const cutoffIso = cutoff.toISOString().slice(0, 10);
   const cutoffYear = cutoff.getUTCFullYear();
 
@@ -308,6 +299,7 @@ async function buildDiscovery(
     releases = await loadReleaseAlerts(
       userId,
       settings.releaseThreshold,
+      settings.newReleaseWindowMonths,
       tracked,
     );
   } catch (error) {

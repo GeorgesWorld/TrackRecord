@@ -1,40 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { AlbumCover } from "@/components/album-cover";
 import { LogAlbumButton } from "@/components/log-album-button";
-import {
-  dismissSuggestion,
-  type SuggestionHideMode,
-} from "@/lib/actions/discovery";
+import { dismissSuggestion } from "@/lib/actions/discovery";
 import type { DiscoveryAlbum } from "@/lib/discovery";
 
 export function SuggestionRow({ album }: { album: DiscoveryAlbum }) {
   const router = useRouter();
   const [hidden, setHidden] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-  const containerRef = useRef<HTMLLIElement>(null);
 
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    function handlePointerDown(event: PointerEvent) {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [menuOpen]);
-
-  function hide(hideFor: SuggestionHideMode) {
-    setMenuOpen(false);
+  function hide() {
     startTransition(async () => {
-      await dismissSuggestion(album.mbid, hideFor);
+      await dismissSuggestion(album.mbid);
       setHidden(true);
       router.refresh();
     });
@@ -44,8 +25,7 @@ export function SuggestionRow({ album }: { album: DiscoveryAlbum }) {
 
   return (
     <li
-      ref={containerRef}
-      className={`relative flex items-center gap-4 rounded-xl border border-line bg-surface/60 p-3 transition-colors hover:border-line/80 hover:bg-surface-raised/60 ${
+      className={`flex items-center gap-4 rounded-xl border border-line bg-surface/60 p-3 transition-colors hover:border-line/80 hover:bg-surface-raised/60 ${
         pending ? "opacity-50" : ""
       }`}
     >
@@ -74,40 +54,14 @@ export function SuggestionRow({ album }: { album: DiscoveryAlbum }) {
 
       <button
         type="button"
-        onClick={() => setMenuOpen((value) => !value)}
+        onClick={hide}
         disabled={pending}
-        aria-expanded={menuOpen}
         aria-label={`Hide ${album.title} from suggestions`}
         title="Hide from suggestions"
         className="grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface hover:text-cream disabled:opacity-50"
       >
         <span aria-hidden>✕</span>
       </button>
-
-      {menuOpen ? (
-        <div
-          role="menu"
-          aria-label={`Hide ${album.title}`}
-          className="absolute top-full right-0 z-30 mt-1 w-48 rounded-xl border border-line bg-surface p-1.5 text-left shadow-2xl shadow-black/30"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => hide("month")}
-            className="block w-full rounded-md px-2.5 py-2 text-xs text-muted transition-colors hover:bg-surface-raised hover:text-cream"
-          >
-            Hide for 30 days
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => hide("forever")}
-            className="block w-full rounded-md px-2.5 py-2 text-xs text-muted transition-colors hover:bg-surface-raised hover:text-cream"
-          >
-            Never show again
-          </button>
-        </div>
-      ) : null}
     </li>
   );
 }

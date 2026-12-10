@@ -29,22 +29,24 @@ TrackRecord is local-first. Integrations are optional, configured in **Settings*
 Recommendations from recently scrobbled releases that are not already in TrackRecord.
 
 - Configured in **Settings** with the ListenBrainz username; a user token is optional and reserved for private profiles.
-- Reads `GET /1/user/<username>/listens?count=100` from `lib/discovery.ts`, groups listens by release group, and only recommends groups that reach the configured minimum scrobbles (three by default, adjustable from 1 to 10 in Settings).
+- The **Recommendations from your scrobbles** subsection of the ListenBrainz settings holds the minimum scrobble count (three by default, adjustable from 1 to 10) and the restore action for hidden suggestions.
+- Reads `GET /1/user/<username>/listens?count=100` from `lib/discovery.ts`, groups listens by release group, and only recommends groups that reach the configured minimum scrobbles.
 - The top six groups are resolved through MusicBrainz for title, artist, year and cover art.
-- Recommendations are cached in Postgres per user and are only shown on the Track a Record page. The page reads the last snapshot immediately; when it is missing or older than 15 minutes, a refresh runs after the response via `after()` and the page polls briefly for the result. Changing the ListenBrainz username, the minimum scrobbles or the release threshold discards the stored snapshot and rebuilds it with the new settings.
-- Each suggestion can be hidden from both lists: **Hide for 30 days** expires on its own, and **Never show again** is permanent until restored. Settings shows how many suggestions are hidden and can bring them all back.
+- Recommendations are cached in Postgres per user and are only shown on the Track a Record page. The page reads the last snapshot immediately; when it is missing or older than 15 minutes, a refresh runs after the response via `after()` and the page polls briefly for the result. Changing the ListenBrainz username, the minimum scrobbles, the release threshold or the release window discards the stored snapshot and rebuilds it with the new settings.
+- Every suggestion has a single ✕ button. Hiding one removes it from both lists immediately; Settings shows how many are hidden and can bring them all back.
 - ListenBrainz does **not** provide genres for release groups. Genre auto-fill uses MusicBrainz plus genres already used in the user's TrackRecord.
 
-## New release alerts
+## New releases
 
 For artists with at least one album rated at or above the configured threshold, browse MusicBrainz for recent release groups.
 
 - Threshold options: 3 stars, 4 stars, 5 stars and above, Loved, Desert Island Disks only.
 - Default threshold: Loved (6.0 and above). The comparison uses the stored rating scale, so 6.0 and 7.0 are included.
+- The **Release window** defaults to 12 months and can be set from 1 to 36 months in Settings.
 - Results appear on the Track a Record page. There is deliberately no email or push notification in this version.
 - The release-group browse is rate-limited by the shared MusicBrainz queue. Results are cached in memory for 24 hours, capped at eight artists and eight albums per background refresh.
-- Only albums first released in the last 12 months are shown, and albums already in the library or hidden from suggestions are excluded.
-- Recommendations and alerts share one stored snapshot. Track a Record never waits on either source: the last snapshot is served immediately and refreshed in the background when it is over 15 minutes old. Saving a new ListenBrainz username, minimum scrobbles or release threshold clears the snapshot so the next visit reflects the change.
+- Only albums first released inside the chosen window are shown, and albums already in the library or hidden from suggestions are excluded.
+- Recommendations and new releases share one stored snapshot. Track a Record never waits on either source: the last snapshot is served immediately and refreshed in the background when it is over 15 minutes old. Saving a new ListenBrainz username, minimum scrobbles, release threshold or release window clears the snapshot so the next visit reflects the change.
 
 ## Streaming search links
 
