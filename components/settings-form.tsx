@@ -22,6 +22,7 @@ import {
 } from "@/lib/actions/settings";
 import type { SettingsActionState } from "@/lib/actions/types";
 import type { Settings } from "@/lib/settings";
+import { ThemeSettingControl } from "./theme-setting";
 
 const initialState: SettingsActionState = { status: "idle" };
 
@@ -213,6 +214,26 @@ export function SettingsForm({
 
   return (
     <form action={formAction} className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90 disabled:opacity-60"
+        >
+          {pending ? "Saving…" : "Save settings"}
+        </button>
+        {state.status === "saved" ? (
+          <p className="text-xs text-success">{state.message}</p>
+        ) : null}
+        {state.status === "error" ? (
+          <p className="text-xs text-danger">{state.message}</p>
+        ) : null}
+      </div>
+
+      <Section id="appearance-heading" title="Appearance">
+        <ThemeSettingControl />
+      </Section>
+
       <Section
         id="home-heading"
         title="Home"
@@ -298,22 +319,6 @@ export function SettingsForm({
         </div>
       </Section>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90 disabled:opacity-60"
-        >
-          {pending ? "Saving…" : "Save settings"}
-        </button>
-        {state.status === "saved" ? (
-          <p className="text-xs text-success">{state.message}</p>
-        ) : null}
-        {state.status === "error" ? (
-          <p className="text-xs text-danger">{state.message}</p>
-        ) : null}
-      </div>
-
       <Section
         id="integrations-heading"
         title="Integrations"
@@ -354,6 +359,13 @@ export function SettingsForm({
                 />
               </div>
             </div>
+
+            <TestAndSave
+              action={listenbrainzAction}
+              pending={listenbrainzPending}
+              disabled={pending}
+              state={listenbrainzState}
+            />
 
             <div className="mt-4 border-t border-line/70 pt-4">
               <h4 className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
@@ -412,13 +424,6 @@ export function SettingsForm({
                 </div>
               </div>
             </div>
-
-            <TestAndSave
-              action={listenbrainzAction}
-              pending={listenbrainzPending}
-              disabled={pending}
-              state={listenbrainzState}
-            />
           </div>
 
           <div className="border-t border-line/70 pt-4">

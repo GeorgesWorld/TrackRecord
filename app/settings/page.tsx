@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { ImportForm } from "@/components/import-form";
 import { SettingsForm } from "@/components/settings-form";
 import { SiteHeader } from "@/components/site-header";
-import { ThemeSettingControl } from "@/components/theme-setting";
 import { requireUser } from "@/lib/auth/session";
 import { getHiddenSuggestionCount } from "@/lib/discovery";
 import { getSettings } from "@/lib/settings";
@@ -36,21 +35,6 @@ export default async function SettingsPage() {
           Choose how My TrackRecord opens, set your release threshold, and
           connect the services you use.
         </p>
-
-        <section
-          aria-labelledby="appearance-heading"
-          className="mt-8 rounded-2xl border border-line bg-surface/50 p-5 sm:p-6"
-        >
-          <h2
-            id="appearance-heading"
-            className="text-sm font-semibold tracking-[0.22em] uppercase"
-          >
-            Appearance
-          </h2>
-          <div className="mt-4">
-            <ThemeSettingControl />
-          </div>
-        </section>
 
         <div className="mt-5">
           <SettingsForm
