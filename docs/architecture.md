@@ -54,6 +54,7 @@ Cover art is built from the Cover Art Archive release-group URL and rendered thr
 - The browser holds an HTTP-only, SameSite=Lax cookie with a 30-day TTL. Cookies are `Secure` in production unless `SESSION_COOKIE_SECURE=false` is set for plain-HTTP LAN access.
 - The first admin is bootstrapped from `APP_USERNAME`, `APP_EMAIL`, and `APP_PASSWORD_HASH` only while the user table is empty. After that, accounts are created in the admin UI or through single-use invite links, and environment changes are ignored.
 - Roles are `admin` and `user`. `requireAdmin()` guards admin pages and Server Actions, and the last admin cannot be demoted or deleted.
+- Lidarr and Subsonic/Navidrome are admin-only. Their Settings blocks, bulk/sync actions and the album-page music-server link are hidden for regular users, and the Server Actions plus automatic sync hooks reject non-admin callers.
 - Failed sign-ins are counted per client address in `login_attempts`; five failures block the address for fifteen minutes.
 - Integration secrets in `app_settings` are encrypted with AES-256-GCM using a key derived from `SESSION_SECRET` (see [integrations.md](integrations.md#credential-storage)).
 - Scheduled `pg_dump` backups and restore are covered in [backups.md](backups.md).

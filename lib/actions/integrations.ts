@@ -46,6 +46,12 @@ export async function lookForAlbumsInLidarr(
   scope: string,
 ): Promise<LidarrBulkResult> {
   const user = await requireUser();
+  if (user.role !== "admin") {
+    return {
+      status: "error",
+      message: "Lidarr is available to admin accounts only.",
+    };
+  }
 
   if (!(lidarrBulkScopes as readonly string[]).includes(scope)) {
     return { status: "error", message: "Choose a valid album filter." };

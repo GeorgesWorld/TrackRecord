@@ -1,6 +1,6 @@
 # Integrations
 
-TrackRecord is local-first. Integrations are optional, configured in **Settings**, and must degrade gracefully when unavailable: the journal and collection features never depend on an external service.
+TrackRecord is local-first. Integrations are optional, configured in **Settings**, and must degrade gracefully when unavailable: the journal and collection features never depend on an external service. ListenBrainz and MusicBrainz are available to every account; **Lidarr and Subsonic/Navidrome are admin-only** and are hidden from regular users, including the album-page music-server link.
 
 ## Status
 

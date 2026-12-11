@@ -2,6 +2,14 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.2.1] — 2026-12-11
+
+### Changed
+
+- **Lidarr and Subsonic/Navidrome are now admin-only.** Their Settings blocks, the bulk request controls and Sync now are hidden for regular users, and album pages only show the music-server link for admins.
+- The corresponding Server Actions and the automatic entry/import sync hooks reject non-admin users, so previously saved credentials cannot be used after an account is demoted.
+- ListenBrainz remains available to every account.
+
 ## [1.2.0] — 2026-12-11
 
 The accounts and operations release.

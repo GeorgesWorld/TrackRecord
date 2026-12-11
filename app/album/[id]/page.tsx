@@ -63,11 +63,12 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
   if (!album) notFound();
 
   const user = await requireUser();
-  const settings = await getSettings(user.id);
+  const settings =
+    user.role === "admin" ? await getSettings(user.id) : null;
   const subsonicConfigured = Boolean(
-    settings.subsonicUrl &&
-      settings.subsonicUsername &&
-      settings.subsonicPassword,
+    settings?.subsonicUrl &&
+      settings?.subsonicUsername &&
+      settings?.subsonicPassword,
   );
 
   const entry = await db.query.entries.findFirst({
@@ -211,7 +212,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
             </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-4">
-              {subsonicConfigured ? (
+              {settings && subsonicConfigured ? (
                 <Suspense
                   fallback={
                     <span className="text-xs text-muted/50">

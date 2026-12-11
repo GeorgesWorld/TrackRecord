@@ -80,6 +80,13 @@ export async function syncSubsonicLibrary(
   }
 
   const user = await requireUser();
+  if (user.role !== "admin") {
+    return {
+      status: "error",
+      message: "Subsonic / Navidrome is available to admin accounts only.",
+    };
+  }
+
   const updatedAt = new Date();
 
   await getDb()

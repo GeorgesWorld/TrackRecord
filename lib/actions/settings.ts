@@ -150,6 +150,13 @@ export async function testLidarrSettings(
   formData: FormData,
 ): Promise<SettingsActionState> {
   const user = await requireUser();
+  if (user.role !== "admin") {
+    return {
+      status: "error",
+      message: "Lidarr is available to admin accounts only.",
+    };
+  }
+
   const current = await getSettings(user.id);
   const rawUrl = readField(formData, "lidarrUrl");
   const rawApiKey = readField(formData, "lidarrApiKey");
@@ -341,6 +348,13 @@ export async function testSubsonicSettings(
   formData: FormData,
 ): Promise<SettingsActionState> {
   const user = await requireUser();
+  if (user.role !== "admin") {
+    return {
+      status: "error",
+      message: "Subsonic / Navidrome is available to admin accounts only.",
+    };
+  }
+
   const current = await getSettings(user.id);
   const rawUrl = readField(formData, "subsonicUrl");
   const url = normalizeUrl(rawUrl);
@@ -827,6 +841,8 @@ export async function clearListenBrainzToken(): Promise<void> {
 
 export async function clearLidarrApiKey(): Promise<void> {
   const user = await requireUser();
+  if (user.role !== "admin") return;
+
   await getDb()
     .update(appSettings)
     .set({ lidarrApiKey: "", updatedAt: new Date() })
@@ -836,6 +852,8 @@ export async function clearLidarrApiKey(): Promise<void> {
 
 export async function clearSubsonicPassword(): Promise<void> {
   const user = await requireUser();
+  if (user.role !== "admin") return;
+
   await getDb()
     .update(appSettings)
     .set({

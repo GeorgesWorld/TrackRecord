@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v1.2.0**.
+Current release: **v1.2.1**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -15,7 +15,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - Reviews, listened dates with a custom calendar, up to three favourite tracks, and tags.
 - Album pages with cover art, tracklist, genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a Subsonic/Navidrome check that links to the album when your music server has it, and automatic Lidarr requests when an album is first tracked.
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
-- **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**.
+- **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**. Lidarr and Subsonic/Navidrome are admin-only: regular users do not see their settings or the album-page music-server link.
 - **CSV import and export** for albums and entries, with a documented format, downloadable template and a full-library export.
 - ListenBrainz recommendations and New Releases from artists you rate highly, shown on the Track a Record page and refreshed in the background and on a schedule so the page stays fast.
 - **Multi-user accounts** with admin and user roles. The first admin is created from the environment on first sign-in; additional accounts come from **Admin → Accounts** or from single-use invite links that expire after seven days.

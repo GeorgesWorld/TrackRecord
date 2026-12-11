@@ -21,6 +21,21 @@ export default async function SettingsPage() {
     getHiddenSuggestionCount(user.id),
   ]);
 
+  // Lidarr and Subsonic are admin-only, so regular users never receive even
+  // the non-secret connection details in the page payload.
+  const visibleSettings =
+    user.role === "admin"
+      ? settings
+      : {
+          ...settings,
+          lidarrUrl: "",
+          lidarrApiKeySet: false,
+          subsonicUrl: "",
+          subsonicUsername: "",
+          subsonicPasswordSet: false,
+          subsonicSyncMode: "off" as const,
+        };
+
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 sm:px-10">
       <SiteHeader />
@@ -39,8 +54,9 @@ export default async function SettingsPage() {
 
         <div className="mt-5">
           <SettingsForm
-            settings={settings}
+            settings={visibleSettings}
             hiddenSuggestionCount={hiddenSuggestionCount}
+            isAdmin={user.role === "admin"}
           />
         </div>
 

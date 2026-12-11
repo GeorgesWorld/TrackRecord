@@ -76,6 +76,16 @@ export async function countAdmins(): Promise<number> {
   return row?.count ?? 0;
 }
 
+/** Media-server integrations (Lidarr, Subsonic) are admin-only. */
+export async function isAdminUser(userId: string): Promise<boolean> {
+  const [row] = await getDb()
+    .select({ role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return row?.role === "admin";
+}
+
 export async function findUserById(id: string): Promise<User | null> {
   const user = await getDb().query.users.findFirst({
     where: eq(users.id, id),

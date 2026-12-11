@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db/client";
 import { albums, entries } from "@/lib/db/schema";
 import { syncAlbumToSubsonic } from "@/lib/integrations/subsonic";
 import { getSettings, type Settings } from "@/lib/settings";
+import { isAdminUser } from "@/lib/users";
 
 export type SubsonicLibrarySummary = {
   albumsSynced: number;
@@ -111,6 +112,18 @@ async function libraryTargets(userId: string): Promise<SyncTarget[]> {
 export async function syncSubsonicLibrary(
   userId: string,
 ): Promise<SubsonicLibrarySummary> {
+  if (!(await isAdminUser(userId))) {
+    return {
+      albumsSynced: 0,
+      ratingsSynced: 0,
+      tracksStarred: 0,
+      tracksSkipped: 0,
+      tracksFailed: 0,
+      albumsNotFound: 0,
+      albumsFailed: 0,
+    };
+  }
+
   const settings = await getSettings(userId);
   return syncTargets(settings, await libraryTargets(userId));
 }
@@ -169,6 +182,7 @@ export function scheduleSubsonicAlbumSync(
 
   after(async () => {
     try {
+      if (!(await isAdminUser(userId))) return;
       await syncAlbumIds(userId, albumIds);
     } catch (error) {
       console.error("Subsonic sync failed", error);

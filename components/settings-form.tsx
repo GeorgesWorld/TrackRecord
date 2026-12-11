@@ -159,9 +159,11 @@ function TestAndSave({
 export function SettingsForm({
   settings,
   hiddenSuggestionCount,
+  isAdmin,
 }: {
   settings: PublicSettings;
   hiddenSuggestionCount: number;
+  isAdmin: boolean;
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(
@@ -475,239 +477,242 @@ export function SettingsForm({
             </div>
           </div>
 
-          <div className="border-t border-line/70 pt-4">
-            <h3 className="text-base font-semibold tracking-[0.14em] text-cream uppercase">
-              Lidarr
-            </h3>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="lidarrUrl" className={labelClasses}>
-                  Server address
-                </label>
-                <input
-                  id="lidarrUrl"
-                  name="lidarrUrl"
-                  placeholder="http://lidarr:8686"
-                  defaultValue={settings.lidarrUrl}
-                  autoComplete="off"
-                  className={inputClasses}
-                />
-              </div>
-              <div>
-                <label htmlFor="lidarrApiKey" className={labelClasses}>
-                  API key
-                </label>
-                <input
-                  id="lidarrApiKey"
-                  name="lidarrApiKey"
-                  type="password"
-                  placeholder={
-                    settings.lidarrApiKeySet
-                      ? "Saved — enter a new key to replace"
-                      : undefined
-                  }
-                  autoComplete="off"
-                  className={inputClasses}
-                />
-              </div>
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
-              New albums are requested automatically when you first add them.
-              Missing artists are added unmonitored so only the album is
-              searched.
-            </p>
-
-            <TestAndSave
-              action={lidarrAction}
-              pending={lidarrPending}
-              disabled={pending}
-              state={lidarrState}
-            />
-            {settings.lidarrApiKeySet ? (
-              <button
-                type="submit"
-                formAction={clearLidarrApiKey}
-                className="mt-2 text-xs text-muted underline-offset-4 transition-colors hover:text-danger hover:underline"
-              >
-                Clear saved key
-              </button>
-            ) : null}
-
-            <div className="mt-4 border-t border-line/70 pt-4">
-              <h4 className="text-[11px] font-medium tracking-[0.16em] text-muted uppercase">
-                Bulk request
-              </h4>
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                <label htmlFor="lidarrBulkScope" className="sr-only">
-                  Albums to look for in Lidarr
-                </label>
-                <select
-                  id="lidarrBulkScope"
-                  value={bulkScope}
-                  onChange={(event) =>
-                    setBulkScope(event.target.value as LidarrBulkScope)
-                  }
-                  disabled={bulkPending}
-                  className={`${inputClasses} sm:max-w-64`}
-                >
-                  {lidarrBulkFilters.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={handleBulkLookup}
-                  disabled={bulkPending}
-                  className="shrink-0 rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
-                >
-                  {bulkPending ? "Looking…" : "Look for albums in Lidarr"}
-                </button>
+          {isAdmin ? (
+            <div className="border-t border-line/70 pt-4">
+              <h3 className="text-base font-semibold tracking-[0.14em] text-cream uppercase">
+                Lidarr
+              </h3>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="lidarrUrl" className={labelClasses}>
+                    Server address
+                  </label>
+                  <input
+                    id="lidarrUrl"
+                    name="lidarrUrl"
+                    placeholder="http://lidarr:8686"
+                    defaultValue={settings.lidarrUrl}
+                    autoComplete="off"
+                    className={inputClasses}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="lidarrApiKey" className={labelClasses}>
+                    API key
+                  </label>
+                  <input
+                    id="lidarrApiKey"
+                    name="lidarrApiKey"
+                    type="password"
+                    placeholder={
+                      settings.lidarrApiKeySet
+                        ? "Saved — enter a new key to replace"
+                        : undefined
+                    }
+                    autoComplete="off"
+                    className={inputClasses}
+                  />
+                </div>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
-                Checks the chosen filter once and requests every album Lidarr is
-                missing. Run it whenever you want a refresh; it never runs
-                automatically.
+                New albums are requested automatically when you first add them.
+                Missing artists are added unmonitored so only the album is
+                searched.
               </p>
-              {bulkResult.status !== "idle" ? (
-                <p
-                  role="status"
-                  className={`mt-2 max-w-xl text-[11px] leading-relaxed ${bulkTone}`}
+
+              <TestAndSave
+                action={lidarrAction}
+                pending={lidarrPending}
+                disabled={pending}
+                state={lidarrState}
+              />
+              {settings.lidarrApiKeySet ? (
+                <button
+                  type="submit"
+                  formAction={clearLidarrApiKey}
+                  className="mt-2 text-xs text-muted underline-offset-4 transition-colors hover:text-danger hover:underline"
                 >
-                  {bulkResult.message}
-                </p>
+                  Clear saved key
+                </button>
               ) : null}
-            </div>
-          </div>
 
-          <div className="border-t border-line/70 pt-4">
-            <h3 className="text-base font-semibold tracking-[0.14em] text-cream uppercase">
-              Subsonic / Navidrome
-            </h3>
-            <div className="mt-2 grid gap-3 sm:grid-cols-3">
-              <div className="sm:col-span-3">
-                <label htmlFor="subsonicUrl" className={labelClasses}>
-                  Server address
-                </label>
-                <input
-                  id="subsonicUrl"
-                  name="subsonicUrl"
-                  placeholder="https://music.example.com"
-                  defaultValue={settings.subsonicUrl}
-                  autoComplete="off"
-                  className={inputClasses}
-                />
-              </div>
-              <div>
-                <label htmlFor="subsonicUsername" className={labelClasses}>
-                  Username
-                </label>
-                <input
-                  id="subsonicUsername"
-                  name="subsonicUsername"
-                  defaultValue={settings.subsonicUsername}
-                  autoComplete="off"
-                  className={inputClasses}
-                />
-              </div>
-              <div>
-                <label htmlFor="subsonicPassword" className={labelClasses}>
-                  Password
-                </label>
-                <input
-                  id="subsonicPassword"
-                  name="subsonicPassword"
-                  type="password"
-                  placeholder={
-                    settings.subsonicPasswordSet
-                      ? "Saved — enter a new password to replace"
-                      : undefined
-                  }
-                  autoComplete="off"
-                  className={inputClasses}
-                />
-              </div>
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
-              When saved, album pages check whether the album is already in your
-              music server, using the Subsonic search API. Navidrome and other
-              Subsonic-compatible servers are supported.
-            </p>
-
-            <TestAndSave
-              action={subsonicAction}
-              pending={subsonicPending}
-              disabled={pending}
-              state={subsonicState}
-            />
-            {settings.subsonicPasswordSet ? (
-              <button
-                type="submit"
-                formAction={clearSubsonicPassword}
-                className="mt-2 text-xs text-muted underline-offset-4 transition-colors hover:text-danger hover:underline"
-              >
-                Clear saved password
-              </button>
-            ) : null}
-
-            <div className="mt-4 border-t border-line/70 pt-4">
-              <h4 className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
-                Rating Sync
-              </h4>
-              <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-muted/80">
-                Push album ratings and favourite-track stars to your music
-                server. Stars are only added, never removed.
-              </p>
-              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
-                <div className="w-full sm:max-w-72">
-                  <label htmlFor="subsonicSyncMode" className={labelClasses}>
-                    Sync mode
+              <div className="mt-4 border-t border-line/70 pt-4">
+                <h4 className="text-[11px] font-medium tracking-[0.16em] text-muted uppercase">
+                  Bulk request
+                </h4>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <label htmlFor="lidarrBulkScope" className="sr-only">
+                    Albums to look for in Lidarr
                   </label>
                   <select
-                    id="subsonicSyncMode"
-                    name="subsonicSyncMode"
-                    value={subsonicSyncMode}
-                    onChange={(event) => {
-                      setSubsonicSyncMode(
-                        event.target.value as SubsonicSyncMode,
-                      );
-                      setSyncResult(null);
-                    }}
-                    className={inputClasses}
+                    id="lidarrBulkScope"
+                    value={bulkScope}
+                    onChange={(event) =>
+                      setBulkScope(event.target.value as LidarrBulkScope)
+                    }
+                    disabled={bulkPending}
+                    className={`${inputClasses} sm:max-w-64`}
                   >
-                    {subsonicSyncOptions.map((option) => (
+                    {lidarrBulkFilters.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>
                     ))}
                   </select>
+                  <button
+                    type="button"
+                    onClick={handleBulkLookup}
+                    disabled={bulkPending}
+                    className="shrink-0 rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+                  >
+                    {bulkPending ? "Looking…" : "Look for albums in Lidarr"}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleSubsonicSync}
-                  disabled={syncPending || subsonicSyncMode === "off"}
-                  className="shrink-0 rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
-                >
-                  {syncPending ? "Syncing…" : "Sync now"}
-                </button>
-              </div>
-              {syncResult ? (
-                <p
-                  role="status"
-                  className={`mt-2 max-w-xl text-[11px] leading-relaxed ${
-                    syncResult.status === "error" ||
-                    (syncResult.albumsFailed ?? 0) > 0 ||
-                    (syncResult.tracksFailed ?? 0) > 0
-                      ? "text-danger"
-                      : "text-success"
-                  }`}
-                >
-                  {syncResult.message}
+                <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
+                  Checks the chosen filter once and requests every album Lidarr is
+                  missing. Run it whenever you want a refresh; it never runs
+                  automatically.
                 </p>
-              ) : null}
+                {bulkResult.status !== "idle" ? (
+                  <p
+                    role="status"
+                    className={`mt-2 max-w-xl text-[11px] leading-relaxed ${bulkTone}`}
+                  >
+                    {bulkResult.message}
+                  </p>
+                ) : null}
+              </div>
             </div>
-          </div>
+          ) : null}
+          {isAdmin ? (
+            <div className="border-t border-line/70 pt-4">
+              <h3 className="text-base font-semibold tracking-[0.14em] text-cream uppercase">
+                Subsonic / Navidrome
+              </h3>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-3">
+                  <label htmlFor="subsonicUrl" className={labelClasses}>
+                    Server address
+                  </label>
+                  <input
+                    id="subsonicUrl"
+                    name="subsonicUrl"
+                    placeholder="https://music.example.com"
+                    defaultValue={settings.subsonicUrl}
+                    autoComplete="off"
+                    className={inputClasses}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="subsonicUsername" className={labelClasses}>
+                    Username
+                  </label>
+                  <input
+                    id="subsonicUsername"
+                    name="subsonicUsername"
+                    defaultValue={settings.subsonicUsername}
+                    autoComplete="off"
+                    className={inputClasses}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="subsonicPassword" className={labelClasses}>
+                    Password
+                  </label>
+                  <input
+                    id="subsonicPassword"
+                    name="subsonicPassword"
+                    type="password"
+                    placeholder={
+                      settings.subsonicPasswordSet
+                        ? "Saved — enter a new password to replace"
+                        : undefined
+                    }
+                    autoComplete="off"
+                    className={inputClasses}
+                  />
+                </div>
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
+                When saved, album pages check whether the album is already in your
+                music server, using the Subsonic search API. Navidrome and other
+                Subsonic-compatible servers are supported.
+              </p>
+
+              <TestAndSave
+                action={subsonicAction}
+                pending={subsonicPending}
+                disabled={pending}
+                state={subsonicState}
+              />
+              {settings.subsonicPasswordSet ? (
+                <button
+                  type="submit"
+                  formAction={clearSubsonicPassword}
+                  className="mt-2 text-xs text-muted underline-offset-4 transition-colors hover:text-danger hover:underline"
+                >
+                  Clear saved password
+                </button>
+              ) : null}
+
+              <div className="mt-4 border-t border-line/70 pt-4">
+                <h4 className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+                  Rating Sync
+                </h4>
+                <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-muted/80">
+                  Push album ratings and favourite-track stars to your music
+                  server. Stars are only added, never removed.
+                </p>
+                <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+                  <div className="w-full sm:max-w-72">
+                    <label htmlFor="subsonicSyncMode" className={labelClasses}>
+                      Sync mode
+                    </label>
+                    <select
+                      id="subsonicSyncMode"
+                      name="subsonicSyncMode"
+                      value={subsonicSyncMode}
+                      onChange={(event) => {
+                        setSubsonicSyncMode(
+                          event.target.value as SubsonicSyncMode,
+                        );
+                        setSyncResult(null);
+                      }}
+                      className={inputClasses}
+                    >
+                      {subsonicSyncOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSubsonicSync}
+                    disabled={syncPending || subsonicSyncMode === "off"}
+                    className="shrink-0 rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+                  >
+                    {syncPending ? "Syncing…" : "Sync now"}
+                  </button>
+                </div>
+                {syncResult ? (
+                  <p
+                    role="status"
+                    className={`mt-2 max-w-xl text-[11px] leading-relaxed ${
+                      syncResult.status === "error" ||
+                      (syncResult.albumsFailed ?? 0) > 0 ||
+                      (syncResult.tracksFailed ?? 0) > 0
+                        ? "text-danger"
+                        : "text-success"
+                    }`}
+                  >
+                    {syncResult.message}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
       </Section>
     </form>

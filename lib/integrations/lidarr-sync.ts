@@ -11,6 +11,7 @@ import {
   type LidarrArtistCache,
 } from "@/lib/integrations/lidarr";
 import { getSettings } from "@/lib/settings";
+import { isAdminUser } from "@/lib/users";
 
 /**
  * Requests newly tracked albums in Lidarr after the response has been sent, so
@@ -26,6 +27,8 @@ export function scheduleLidarrSync(
 
   after(async () => {
     try {
+      if (!(await isAdminUser(userId))) return;
+
       const settings = await getSettings(userId);
       if (!settings.lidarrUrl || !settings.lidarrApiKey) return;
 
