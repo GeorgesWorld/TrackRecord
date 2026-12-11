@@ -137,7 +137,7 @@ export default async function Home({ searchParams }: HomeProps) {
 
               <div className="mt-9 flex flex-wrap items-center gap-2 text-xs text-muted">
                 {[
-                  "0.5 Ã¢â‚¬â€œ 5 stars",
+                  "0.5 – 5 stars",
                   "Loved",
                   "Desert Island Disks",
                   "Favourite tracks",
@@ -163,7 +163,7 @@ export default async function Home({ searchParams }: HomeProps) {
                     My TrackRecord
                   </h2>
                   <p className="mt-1 text-sm text-muted">
-                    0 albums tracked Ã‚Â· 0 rated
+                    0 albums tracked · 0 rated
                   </p>
                 </div>
               </div>
@@ -212,8 +212,8 @@ export default async function Home({ searchParams }: HomeProps) {
                   My TrackRecord
                 </h1>
                 <p className="mt-3 text-sm text-muted">
-                  {stats.total} album{stats.total === 1 ? "" : "s"} Ã‚Â·{" "}
-                  {stats.rated} rated Ã‚Â· {stats.island}/5 Desert Island Disks
+                  {stats.total} album{stats.total === 1 ? "" : "s"} ·{" "}
+                  {stats.rated} rated · {stats.island}/5 Desert Island Disks
                 </p>
               </div>
 
@@ -240,8 +240,8 @@ export default async function Home({ searchParams }: HomeProps) {
 
             {q ? (
               <p className="mt-4 text-xs text-muted">
-                {albums.length} result{albums.length === 1 ? "" : "s"} for Ã¢â‚¬Å“
-                {q}Ã¢â‚¬Â
+                {albums.length} result{albums.length === 1 ? "" : "s"} for “
+                {q}”
               </p>
             ) : null}
 
@@ -277,9 +277,9 @@ export default async function Home({ searchParams }: HomeProps) {
                 </p>
                 <p className="mt-2 text-sm text-muted">
                   {q
-                    ? `Nothing matches Ã¢â‚¬Å“${q}Ã¢â‚¬Â. Try the artist name or a different filter.`
+                    ? `Nothing matches “${q}”. Try the artist name or a different filter.`
                     : tag
-                      ? `Nothing tagged Ã¢â‚¬Å“${tag}Ã¢â‚¬Â here.`
+                      ? `Nothing tagged “${tag}” here.`
                       : "Try a different filter."}
                 </p>
                 <Link

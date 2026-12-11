@@ -33,17 +33,19 @@ async function ensureBackupDir(): Promise<void> {
 
 export function backupPath(name: string): string | null {
   if (!BACKUP_PATTERN.test(name)) return null;
-  return path.join(BACKUP_DIR, name);
+  return path.join(/*turbopackIgnore: true*/ BACKUP_DIR, name);
 }
 
 export async function listBackups(): Promise<BackupFile[]> {
   try {
-    const names = (await readdir(BACKUP_DIR)).filter((name) =>
-      BACKUP_PATTERN.test(name),
+    const names = (await readdir(/*turbopackIgnore: true*/ BACKUP_DIR)).filter(
+      (name) => BACKUP_PATTERN.test(name),
     );
     const files = await Promise.all(
       names.map(async (name) => {
-        const info = await stat(path.join(BACKUP_DIR, name));
+        const info = await stat(
+          path.join(/*turbopackIgnore: true*/ BACKUP_DIR, name),
+        );
         return {
           name,
           size: info.size,
@@ -70,7 +72,9 @@ async function pruneBackups(): Promise<void> {
   ] as const) {
     const matching = files.filter((file) => file.name.startsWith(`${kind}-`));
     for (const file of matching.slice(keep)) {
-      await unlink(path.join(BACKUP_DIR, file.name)).catch(() => undefined);
+      await unlink(
+        path.join(/*turbopackIgnore: true*/ BACKUP_DIR, file.name),
+      ).catch(() => undefined);
     }
   }
 }
@@ -129,8 +133,10 @@ async function runScheduledBackups(): Promise<void> {
   }
 }
 
-/** One timer per process; daily backup, weekly on Sundays. */
+/** One timer per process; daily backup, weekly on Sundays. Production only. */
 export function startBackupScheduler(): void {
+  if (process.env.NODE_ENV !== "production") return;
+
   const globalState = globalThis as typeof globalThis & {
     __trackrecordBackupScheduler?: boolean;
   };

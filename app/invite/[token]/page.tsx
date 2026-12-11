@@ -59,7 +59,6 @@ export default async function InvitePage({ params }: InvitePageProps) {
                 <InviteAcceptForm
                   token={invite.token}
                   email={invite.email}
-                  role={invite.role}
                 />
               </>
             ) : (

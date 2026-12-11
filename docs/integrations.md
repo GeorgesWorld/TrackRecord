@@ -37,7 +37,7 @@ Recommendations from recently scrobbled releases that are not already in TrackRe
 - Reads `GET /1/user/<username>/listens?count=100` from `lib/discovery.ts`, groups listens by release group, and only recommends groups that reach the configured minimum scrobbles.
 - The top six groups are resolved through MusicBrainz for title, artist, year and cover art.
 - Recommendations are cached in Postgres per user and are only shown on the Track a Record page. The page reads the last snapshot immediately; when it is missing or older than 15 minutes, a refresh runs after the response via `after()` and the page polls briefly for the result. Changing the ListenBrainz username, the minimum scrobbles, the release threshold or the release window discards the stored snapshot and rebuilds it with the new settings.
-- Every suggestion has a single Ã¢Å“â€¢ button. Hiding one removes it from both lists immediately; Settings shows how many are hidden and can bring them all back.
+- Every suggestion has a single ✕ button. Hiding one removes it from both lists immediately; Settings shows how many are hidden and can bring them all back.
 - ListenBrainz does **not** provide genres for release groups. Genre auto-fill uses MusicBrainz plus genres already used in the user's TrackRecord.
 
 ## New releases
@@ -109,12 +109,16 @@ Settings → Subsonic / Navidrome has a **Rating Sync** subsection with a mode a
 
 ## CSV import
 
-Settings Ã¢â€ â€™ Import accepts a UTF-8 CSV file and upserts entries by MusicBrainz release-group ID, or by artist and title when no ID is supplied. It is the supported first migration path from a spreadsheet or another journal. The full column list and examples live in [csv-import.md](csv-import.md). The empty template is served from `/templates/trackrecord-import.csv`.
+Settings → Import accepts a UTF-8 CSV file and upserts entries by MusicBrainz release-group ID, or by artist and title when no ID is supplied. It is the supported first migration path from a spreadsheet or another journal. The full column list and examples live in [csv-import.md](csv-import.md). The empty template is served from `/templates/trackrecord-import.csv`.
 
 ## Discogs
 
 Deferred. Importing a collection requires pagination, personal-token auth, and fuzzy matching Discogs releases to MusicBrainz release groups. When built, it will have a review-and-confirm step rather than a silent one-click import.
 
-## Secret storage
+## Credential storage
 
-Integration credentials are stored in `app_settings` and only read by server code. They are never embedded in client components or returned by API routes. For a single-user self-hosted instance this is acceptable; encrypting the columns with a key derived from `SESSION_SECRET` is a planned hardening step.
+Integration credentials are stored in `app_settings` and only read by server code. The token, API-key and password columns are encrypted with AES-256-GCM using a key derived from `SESSION_SECRET`; URLs, usernames and non-secret options stay plaintext so the UI can render them without decrypting anything.
+
+Secrets never round-trip to the browser. Settings shows whether each secret is saved and offers an explicit **Clear saved token/key/password** action; leaving the field blank keeps the stored value. New values are encrypted before writing, and `npm run credentials:encrypt` upgrades rows that predate encryption.
+
+Existing rows are decrypted transparently on read, so an upgrade is safe even before the migration script runs. Changing `SESSION_SECRET` makes stored secrets unreadable: re-enter them after rotating it, and keep the secret with your database backups.

@@ -1,6 +1,6 @@
 # Architecture
 
-TrackRecord is a single-user, self-hosted music journal. It is a Next.js App Router application with a Postgres database, server-rendered pages, and a small number of client components for interactive forms.
+TrackRecord is a multi-user, self-hosted music journal. It is a Next.js App Router application with a Postgres database, server-rendered pages, and a small number of client components for interactive forms.
 
 ## Stack
 
@@ -20,22 +20,25 @@ TrackRecord is a single-user, self-hosted music journal. It is a Next.js App Rou
 | Route | Purpose |
 | --- | --- |
 | `/` | My TrackRecord — the home library |
-| `/login` | Single-user sign-in (public) |
+| `/login` | Sign in with a username or email (public) |
+| `/invite/[token]` | Accept a single-use invitation (public) |
+| `/admin` | Admin health, accounts, invitations and backups |
 | `/search` | Track a Record — MusicBrainz search and recommendations |
 | `/album/[id]` | Album details, entry form, tracklist, genres |
 | `/artist/[mbid]` | Albums in the library by one artist |
 | `/settings` | Appearance, home defaults, releases, integrations |
 | `/api/search` | Proxied MusicBrainz release-group search |
 | `/api/albums` | Cache a release group and return the album row |
+| `/api/admin/backups/[name]` | Download a backup (admin only) |
 | `/api/health` | Database health check (public) |
 
-`proxy.ts` protects every route except `/login`, static assets, and `/api/health`.
+`proxy.ts` protects every route except `/login`, `/invite/`, static assets, and `/api/health`.
 
 ## Request flow
 
 1. `proxy.ts` reads the encrypted session cookie. Unauthenticated page requests redirect to `/login?next=…`; API requests return `401`.
 2. Pages call `requireUser()` from `lib/auth/session.ts`. This is a second check because proxy matchers can drift, and Server Actions always re-check before writing.
-3. Page data comes from `lib/library.ts`, `lib/albums.ts`, or direct Drizzle queries. All queries are scoped to the signed-in user even though the app is single-user.
+3. Page data comes from `lib/library.ts`, `lib/albums.ts`, or direct Drizzle queries. Every query is scoped to the signed-in user, so accounts share a database without sharing journals.
 4. Suggestions come from a per-user `discovery_snapshots` row, so Track a Record renders without calling ListenBrainz or MusicBrainz. A stale or missing snapshot is refreshed after the response with `after()`, and the client polls the route briefly until it lands. An in-process scheduler started from `instrumentation.ts` also refreshes snapshots older than 15 minutes every five minutes, so suggestions stay warm without a page visit.
 5. Mutations run as Server Actions in `lib/actions/`, validate input with Zod, write in a transaction where needed, then `revalidatePath()` the affected routes. Best-effort integration work, such as the automatic Lidarr request after an album is tracked, is scheduled with `after()` so the response is not delayed.
 
@@ -49,7 +52,11 @@ Cover art is built from the Cover Art Archive release-group URL and rendered thr
 
 - Passwords are hashed with `scrypt` (N=16384, r=8, p=1) and stored as `scrypt:salt:hash`. The colon separator avoids `$` interpolation in `.env` and Docker Compose.
 - The browser holds an HTTP-only, SameSite=Lax cookie with a 30-day TTL. Cookies are `Secure` in production unless `SESSION_COOKIE_SECURE=false` is set for plain-HTTP LAN access.
-- The account is seeded from `APP_USERNAME`, `APP_EMAIL`, and `APP_PASSWORD_HASH` on login. See [data-model.md](data-model.md#account-seeding) for the current limitations.
+- The first admin is bootstrapped from `APP_USERNAME`, `APP_EMAIL`, and `APP_PASSWORD_HASH` only while the user table is empty. After that, accounts are created in the admin UI or through single-use invite links, and environment changes are ignored.
+- Roles are `admin` and `user`. `requireAdmin()` guards admin pages and Server Actions, and the last admin cannot be demoted or deleted.
+- Failed sign-ins are counted per client address in `login_attempts`; five failures block the address for fifteen minutes.
+- Integration secrets in `app_settings` are encrypted with AES-256-GCM using a key derived from `SESSION_SECRET` (see [integrations.md](integrations.md#credential-storage)).
+- Scheduled `pg_dump` backups and restore are covered in [backups.md](backups.md).
 
 ## Theming
 
@@ -60,18 +67,20 @@ The palette is monochrome on `#242424` and `#f6f5ef`, with two semantic accents 
 ```text
 app/                 routes, layouts, route handlers, Server Actions usage
 components/          shared UI, mostly server components
-lib/actions/         Server Actions (auth, entries, album metadata, settings, import, integrations)
-lib/auth/            password hashing, session config, route helpers
+lib/actions/         Server Actions (auth, accounts, users, admin backups, entries, album metadata, settings, import, integrations)
+lib/auth/            password hashing, session config, route helpers, login throttle
+lib/backups.ts       scheduled pg_dump backups, retention and safe file lookup
+lib/crypto/          AES-256-GCM encryption for stored credentials
 lib/db/              Drizzle client and schema
 lib/integrations/    third-party clients such as Lidarr
 lib/musicbrainz/     MusicBrainz client and types
 lib/discovery.ts     ListenBrainz recommendations and New Releases, with the stored snapshot
 lib/discovery-scheduler.ts  in-process timer that keeps discovery snapshots warm
 lib/settings.ts      account settings defaults and validation
-docs/                architecture, data model, terminology, integrations, CSV import, roadmap
-instrumentation.ts   starts the discovery scheduler when the server boots
+docs/                architecture, data model, terminology, integrations, CSV import, backups, roadmap
+instrumentation.ts   starts the discovery and backup schedulers when the server boots
 proxy.ts             Next 16 request guard (formerly middleware)
-scripts/             maintenance scripts (password hashing)
+scripts/             maintenance scripts (password hashing, credential encryption)
 ```
 
 ## Conventions

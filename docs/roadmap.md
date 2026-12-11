@@ -25,29 +25,16 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 19 — scheduled discovery refresh:** an in-process scheduler keeps stored suggestions warm between visits instead of refreshing only when Track a Record is opened.
 - **Milestone 20 — Subsonic sync:** optional album-rating sync and favourite-track starring to a Subsonic/Navidrome server, with automatic sync on entry changes and a manual Sync now action.
 - **Milestone 21 — V1.1 polish:** CSV export, Gallery/List/Table home views, artist search results with discography pop-outs, full-length album callouts on artist pages, and general snagging.
-- **Milestone 22 - Authentication and Production Build Polish** — tidy up, snagging, skeletons, empty states, error handling, test suite, multi-user accounts and management, encrypted credentials and more.
-
-## Current Milestone (22):
-
- - Multi-user accounts with admin role.
-    - Admin role includes extra admin page within hamburger menu for error messages and health checking.
- - Account management: display name, email and password changes. Option to delete account or clear account data (red button with "type DELETE" verification). Environment-seeding strategy becomes bootstrap-only or change-detected (help me decide this).
- - Create test user (admin) and migrate seeded data here so that the seeded test database os separate from production data.
- - Login throttling
- - Encrypted integration credentials at rest, keyed from `SESSION_SECRET` and stop round-tripping secrets to the settings UI. Credentials stay out of logs and errors too.
- - Automated test suite. A few integration tests around entries, CSV and discovery to reduce regression risk.
- - Backup/restore routine: Migrations are additive, which helps, but a failed deploy currently relies on restoring the DB/volume manually. Solution: scheduled pg_dump, retention policy, and tested restore. Configured in Admin menu.
- - Review NPM advisories.
- - Background worker: currently ingestion and integrations are request/after() driven.
- - add small link to the github repo in the page footer.
- - Update docs
+- **Milestone 22 — accounts and operations:** multi-user accounts with admin and user roles, bootstrap-only seeding, admin account creation, invite links, role changes, profile and password management, clear-data and delete-account flows, login throttling, encrypted integration secrets, an admin health page, scheduled and manual backups with documented restore, the versioned GitHub footer link, and a docs refresh.
 
 ## Later
 
 - **New Releases page:** give New Releases a dedicated route with the release window and artist metadata, instead of only the section on Track a Record.
-- **Automated tests:** integration coverage around entries, CSV import/export and discovery, plus a browser smoke suite and CI.
+- **Automated tests:** integration coverage around entries, CSV import/export, accounts and discovery, plus a browser smoke suite and CI.
 - **Background worker:** move request/`after()`-driven ingestion and integrations onto a durable job queue.
 - **Production deployment hardening:** reverse proxy, TLS, registry-pushed images and an external deployment runbook.
+- **Open registration:** self-service sign-up with email verification, once outbound email exists. Until then, admins create accounts or issue invite links.
+- **Dependency advisory cleanup:** production dependencies audit clean; the remaining moderate advisories are in `drizzle-kit`'s dev-only `@esbuild-kit` chain and need an upstream release rather than a forced downgrade.
 - **Record Wall:** full-screen artwork grid with hover navigation and ambient rotation. The menu item is visible but disabled until the route exists.
 - **Email notifications:** new-release alerts and rating prompts. `users.email` exists, but nothing is sent and the redesign deliberately keeps alerts on the Track a Record page.
 - **Desktop/mobile shells:** standalone streamer UI, live wallpaper exports and printable artwork.

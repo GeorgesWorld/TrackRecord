@@ -15,11 +15,9 @@ const labelClasses =
 export function InviteAcceptForm({
   token,
   email,
-  role,
 }: {
   token: string;
   email: string | null;
-  role: string;
 }) {
   const [state, formAction, pending] = useActionState(
     acceptInvite,
@@ -29,7 +27,6 @@ export function InviteAcceptForm({
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="token" value={token} />
-      <input type="hidden" name="role" value={role} />
 
       <div>
         <label htmlFor="invite-username" className={labelClasses}>

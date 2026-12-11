@@ -11,8 +11,29 @@ All tables live in `lib/db/schema.ts`; migrations live in `drizzle/`. Run `npm r
 | `id` | uuid | primary key |
 | `username` | text | unique, login identifier |
 | `email` | text | unique, stored for future notifications |
+| `display_name` | text | shown in the UI; falls back to the username |
+| `role` | text | `admin` or `user` |
 | `password_hash` | text | `scrypt:salt:hash` |
 | `created_at` | timestamptz | |
+| `updated_at` | timestamptz | |
+
+### `invites`
+
+Single-use invitations created by an admin. The token is random and expires after seven days; a signed-out visitor opens `/invite/<token>` to choose a username and password.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | primary key |
+| `token` | text | unique, used in the invite URL |
+| `email` | text | optional; prefills and locks the email field |
+| `role` | text | `admin` or `user` |
+| `created_by` | uuid | references `users`, set to null when the admin is deleted |
+| `created_at`, `expires_at`, `used_at` | timestamptz | |
+| `used_by` | uuid | references `users`, set when accepted |
+
+### `login_attempts`
+
+Failed sign-in counters keyed by a hash of the client address. Five failures block that key for fifteen minutes; a successful sign-in deletes the row. The table is disposable operational state, not user data.
 
 ### `albums`
 
@@ -116,11 +137,13 @@ Release groups the user has hidden from the Track a Record suggestions. One row 
 
 Rows are filtered at read time, so restoring a hidden suggestion brings it back without waiting for a new discovery refresh.
 
-## Account seeding
+## Account bootstrap
 
-`ensureSeedUser()` reads `APP_USERNAME`, `APP_EMAIL`, and `APP_PASSWORD_HASH` on each sign-in. It creates the account when missing and synchronises the email and password hash when the environment values change; that is how password rotation works without a database client.
+`ensureBootstrapAdmin()` reads `APP_USERNAME`, `APP_EMAIL`, and `APP_PASSWORD_HASH` only when the `users` table is empty. It creates the first admin with the configured credentials and then stops doing anything: environment changes never overwrite an account that already exists.
 
-Because of this, in-app account editing is deliberately deferred: any email or password change made in Settings would be overwritten on the next sign-in. Account management needs a seeding strategy first (bootstrap-only or change-detected), tracked in [roadmap.md](roadmap.md).
+After bootstrap, accounts are managed in **Admin**. Admins can create users with a password, issue single-use invite links that expire after seven days, promote or demote roles, and delete accounts. Everyone can change their own display name, email and password in Settings. The last admin cannot be demoted or deleted.
+
+Deleting a user cascades through their entries, tags, collection items, settings, discovery snapshots and dismissed suggestions. Clearing journal data removes entries, tags, collection items and discovery state but keeps the account and its integration settings.
 
 ## Migration workflow
 

@@ -70,7 +70,7 @@ export default async function AdminPage() {
           href="/"
           className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
         >
-          ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Ãƒâ€šÃ‚Â Back to your TrackRecord
+          ← Back to your TrackRecord
         </Link>
 
         <p className="mt-8 text-xs font-medium tracking-[0.22em] text-accent uppercase">
@@ -99,7 +99,7 @@ export default async function AdminPage() {
               rel="noreferrer"
               className="text-xs text-muted underline-offset-4 hover:text-cream hover:underline"
             >
-              v{APP_VERSION} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â
+              v{APP_VERSION} ↗
             </a>
           </div>
 
@@ -121,7 +121,7 @@ export default async function AdminPage() {
                 Accounts
               </p>
               <p className="mt-1 text-sm text-cream">
-                {userRows.length} total ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· {adminCount} admin
+                {userRows.length} total · {adminCount} admin
                 {adminCount === 1 ? "" : "s"}
               </p>
             </div>
@@ -159,7 +159,7 @@ export default async function AdminPage() {
                   <div className="min-w-0">
                     <p className="truncate text-sm text-cream">{backup.name}</p>
                     <p className="text-[11px] text-muted">
-                      {formatShortDate(backup.createdAt)} Â·{" "}
+                      {formatShortDate(backup.createdAt)} ·{" "}
                       {backupSize(backup.size)}
                     </p>
                   </div>
@@ -310,7 +310,7 @@ export default async function AdminPage() {
                 >
                   <div className="min-w-0">
                     <p className="text-sm text-cream">
-                      {invite.email ?? "Open invite"} ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· {invite.role}
+                      {invite.email ?? "Open invite"} · {invite.role}
                     </p>
                     <p className="text-[11px] text-muted">
                       Expires {formatShortDate(invite.expiresAt)}

@@ -140,7 +140,7 @@ function TestAndSave({
         disabled={pending || disabled}
         className="rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
       >
-        {pending ? "TestingÃ¢â‚¬Â¦" : "Test and save"}
+        {pending ? "Testing…" : "Test and save"}
       </button>
       {state.status === "saved" ? (
         <p role="status" className="text-[11px] leading-relaxed text-success">
@@ -256,7 +256,7 @@ export function SettingsForm({
           disabled={pending}
           className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90 disabled:opacity-60"
         >
-          {pending ? "SavingÃ¢â‚¬Â¦" : "Save settings"}
+          {pending ? "Saving…" : "Save settings"}
         </button>
         {state.status === "saved" ? (
           <p className="text-xs text-success">{state.message}</p>
@@ -391,7 +391,7 @@ export function SettingsForm({
                   type="password"
                   placeholder={
                     settings.listenbrainzTokenSet
-                      ? "Saved â€” enter a new token to replace"
+                      ? "Saved — enter a new token to replace"
                       : "Optional"
                   }
                   autoComplete="off"
@@ -466,7 +466,7 @@ export function SettingsForm({
                         disabled={restorePending}
                         className="rounded-md border border-line px-3 py-1.5 text-xs text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
                       >
-                        {restorePending ? "RestoringÃ¢â‚¬Â¦" : "Show them again"}
+                        {restorePending ? "Restoring…" : "Show them again"}
                       </button>
                     ) : null}
                   </div>
@@ -503,7 +503,7 @@ export function SettingsForm({
                   type="password"
                   placeholder={
                     settings.lidarrApiKeySet
-                      ? "Saved â€” enter a new key to replace"
+                      ? "Saved — enter a new key to replace"
                       : undefined
                   }
                   autoComplete="off"
@@ -562,7 +562,7 @@ export function SettingsForm({
                   disabled={bulkPending}
                   className="shrink-0 rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
                 >
-                  {bulkPending ? "LookingÃ¢â‚¬Â¦" : "Look for albums in Lidarr"}
+                  {bulkPending ? "Looking…" : "Look for albums in Lidarr"}
                 </button>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
@@ -621,7 +621,7 @@ export function SettingsForm({
                   type="password"
                   placeholder={
                     settings.subsonicPasswordSet
-                      ? "Saved â€” enter a new password to replace"
+                      ? "Saved — enter a new password to replace"
                       : undefined
                   }
                   autoComplete="off"
@@ -689,7 +689,7 @@ export function SettingsForm({
                   disabled={syncPending || subsonicSyncMode === "off"}
                   className="shrink-0 rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
                 >
-                  {syncPending ? "SyncingÃ¢â‚¬Â¦" : "Sync now"}
+                  {syncPending ? "Syncing…" : "Sync now"}
                 </button>
               </div>
               {syncResult ? (

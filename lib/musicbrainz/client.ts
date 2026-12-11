@@ -115,7 +115,7 @@ async function mbGet<T>(path: string): Promise<T> {
 function sanitizeQuery(value: string): string {
   // Strip Lucene operators so user input cannot change the query semantics.
   return value
-    .replace(/[^\p{L}\p{N}\s'Ã¢â‚¬â„¢.,]/gu, " ")
+    .replace(/[^\p{L}\p{N}\s'’.,]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

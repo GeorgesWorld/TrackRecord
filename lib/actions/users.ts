@@ -48,7 +48,7 @@ export async function createUser(
     return {
       status: "error",
       message:
-        "Username must be 3ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“32 characters: lowercase letters, numbers, underscores or hyphens.",
+        "Username must be 3–32 characters: lowercase letters, numbers, underscores or hyphens.",
     };
   }
 
@@ -176,7 +176,6 @@ export async function deleteUser(formData: FormData): Promise<void> {
   revalidatePath("/admin");
 }
 
-
 export async function acceptInvite(
   _previousState: AdminActionState,
   formData: FormData,
@@ -193,7 +192,7 @@ export async function acceptInvite(
     return {
       status: "error",
       message:
-        "Username must be 3â€“32 characters: lowercase letters, numbers, underscores or hyphens.",
+        "Username must be 3–32 characters: lowercase letters, numbers, underscores or hyphens.",
     };
   }
 

@@ -2,6 +2,35 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.2.0] — 2026-12-11
+
+The accounts and operations release.
+
+### Added
+
+- **Multi-user accounts** with admin and user roles. The first admin is bootstrapped from the environment only while the database has no users.
+- Admin account creation, single-use invite links that expire after seven days, role promotion/demotion and account deletion.
+- Account management for every user: display name, email, password change, clear journal data and delete account with a typed `DELETE` confirmation.
+- **Login throttling:** five failures from one client address block sign-in for fifteen minutes.
+- **Admin page** with database health, account administration, pending invitations, and scheduled and manual backups.
+- Daily and weekly `pg_dump` backups with retention, download from Admin, and a documented CLI restore in [docs/backups.md](docs/backups.md).
+- **Encrypted integration secrets** with AES-256-GCM, keyed from `SESSION_SECRET`. Secrets no longer round-trip to Settings; saved values show a placeholder and an explicit clear action.
+- GitHub release link in the footer showing the current version.
+- `npm run credentials:encrypt` to encrypt credentials stored before the upgrade.
+
+### Changed
+
+- Sign-in now accepts a username or email as well as a password.
+- Environment credentials are bootstrap-only; changing `.env` after first run no longer overwrites accounts.
+- Cleaned up double-encoded UTF-8 introduced while editing documentation, UI copy and code during development.
+- README, architecture, data model, integrations and roadmap docs describe the multi-user model, credential encryption and backups.
+
+### Notes
+
+- `npm audit --omit=dev` reports no production vulnerabilities. The remaining moderate advisories are in `drizzle-kit`'s dev-only `@esbuild-kit` chain; the suggested fix is a breaking downgrade, so it is deferred until an upstream release.
+- Changing `SESSION_SECRET` makes existing encrypted integration credentials unreadable; re-enter them after rotating it and store the secret with your database backups.
+- Automated tests, the background worker, open registration and production TLS/deployment hardening remain on the roadmap.
+
 ## [1.1.1] — 2026-12-11 — beta
 
 ### Added

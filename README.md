@@ -1,8 +1,8 @@
 # TrackRecord
 
-Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded ðŸ¤–)
+Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v1.1.1 (beta)**.
+Current release: **v1.2.0**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -18,12 +18,15 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**.
 - **CSV import and export** for albums and entries, with a documented format, downloadable template and a full-library export.
 - ListenBrainz recommendations and New Releases from artists you rate highly, shown on the Track a Record page and refreshed in the background and on a schedule so the page stays fast.
+- **Multi-user accounts** with admin and user roles. The first admin is created from the environment on first sign-in; additional accounts come from **Admin → Accounts** or from single-use invite links that expire after seven days.
+- **Account management** for every user: display name, email, password change, clear journal data, or delete the account after typing `DELETE`.
+- **Admin page** with database health, account administration, pending invitations, and scheduled `pg_dump` backups that can be downloaded or restored from the command line.
 
 ## Planned Features
 
 - Record Wall: an interactive full-screen album cover grid with hover navigation and ambient rotation.
 - Discogs collection import, scrobble history backfill, and statistics.
-- Account management, encrypted credentials at rest, and multi-user profiles.
+- Public profiles and social features.
 - Live wallpaper and printable exports, plus standalone streamer shells.
 - Social features: profiles, follows and comments.
 ## Docker Install
@@ -32,7 +35,7 @@ Requires Docker with Compose v2.
 
 ```bash
 cp .env.example .env
-# set SESSION_SECRET (32+ chars) and APP_EMAIL, then generate a password hash:
+# set SESSION_SECRET (32+ chars), APP_USERNAME and APP_EMAIL, then generate a password hash:
 docker run --rm -v "$PWD":/app -w /app node:22-alpine node scripts/auth-hash.mjs "your password"
 # paste the output into APP_PASSWORD_HASH in .env
 docker compose up -d --build
@@ -40,7 +43,9 @@ docker compose up -d --build
 
 The app runs at <http://localhost:3000>. The database lives in the `db_data` volume and migrations are applied by the `migrate` service before the app starts. Postgres is published on `127.0.0.1` only; set a strong `POSTGRES_PASSWORD` in `.env` if you change that binding.
 
-On the first sign-in the single account is created from `APP_USERNAME`, `APP_EMAIL` and `APP_PASSWORD_HASH`. Changing the hash in `.env` and signing in again rotates the password.
+The environment credentials are used once, on the first sign-in, and only while the database has no users. After that the admin account lives in the database and `.env` changes are ignored. Create further accounts, invites and roles from **Admin** in the hamburger menu; users can change their own display name, email and password in Settings.
+
+Daily backups are written to the `backups_data` volume and can be created or downloaded from **Admin → Backups**. Restore is a documented CLI operation in [docs/backups.md](docs/backups.md).
 
 Check it is alive at <http://localhost:3000/api/health>.
 
@@ -51,6 +56,7 @@ Requires Node 22+ and Postgres 16 (the compose `db` service is fine).
 ```bash
 npm install
 cp .env.example .env
+# set APP_USERNAME, APP_EMAIL and SESSION_SECRET, then generate a password hash:
 npm run auth:hash -- "your password"
 # paste the output into APP_PASSWORD_HASH in .env
 npm run db:migrate
@@ -67,16 +73,21 @@ npm run dev
 | `npm run db:migrate` | apply pending migrations |
 | `npm run db:studio` | Drizzle Studio |
 | `npm run auth:hash` | generate an `APP_PASSWORD_HASH` value |
+| `npm run credentials:encrypt` | encrypt existing plaintext integration credentials after upgrading |
 
 ## Authentication
 
-TrackRecord is single-user. Passwords are hashed with `scrypt` from `node:crypto` and stored as `scrypt:salt:hash`; the browser holds an encrypted, HTTP-only session cookie managed by `iron-session`. `proxy.ts` (Next 16's renamed middleware) protects the app pages and API routes, and the Server Functions check the session again before writing.
+TrackRecord is multi-user. Passwords are hashed with `scrypt` from `node:crypto` and stored as `scrypt:salt:hash`; the browser holds an encrypted, HTTP-only session cookie managed by `iron-session`. `proxy.ts` (Next 16's renamed middleware) protects the app pages and API routes, and the Server Actions check the session again before writing.
 
-The colon separator keeps the hash safe in `.env` files and Docker Compose, where `$` means variable interpolation. To rotate the password, generate a new hash with `npm run auth:hash`, update `.env`, and sign in once; the stored hash is refreshed automatically.
+The first admin is bootstrapped from `APP_USERNAME`, `APP_EMAIL` and `APP_PASSWORD_HASH` only while the database has no users. After that, accounts are managed in-app. Admins can create passwords directly or issue single-use invite links; invitees pick their own username and password at `/invite/<token>`. Roles are `admin` and `user`, and the last admin cannot be demoted or deleted. Everyone's albums, entries, tags, settings and collection are scoped by `user_id`, so accounts never see each other's journals.
 
-The email address from `APP_EMAIL` is stored for future notifications, but nothing is sent in v1. Sessions last 30 days and are ended with the **Log out** control in the hamburger menu.
+Sign-in accepts a username or email. Five failed attempts from one client address block that address for fifteen minutes.
+
+The colon separator in the password hash keeps it safe in `.env` files and Docker Compose, where `$` means variable interpolation. Sessions last 30 days and are ended with the **Log out** control in the hamburger menu.
 
 Cookies are `Secure` in production, which works on `localhost`. If you serve the app over plain HTTP on a LAN address, set `SESSION_COOKIE_SECURE=false` in `.env`.
+
+Integration tokens, API keys and passwords are encrypted with AES-256-GCM using a key derived from `SESSION_SECRET`. They are never sent back to the browser: Settings shows whether a secret is saved and offers an explicit clear action. Changing `SESSION_SECRET` makes existing secrets unreadable, so re-enter them after rotating it.
 
 ## Theme
 
@@ -84,13 +95,14 @@ TrackRecord uses a monochrome palette built on `#242424` (ink) and `#f6f5ef` (cr
 
 ## Documentation
 
-- [docs/architecture.md](docs/architecture.md) â€” stack, routes and request flow
-- [docs/data-model.md](docs/data-model.md) â€” tables, rating tiers and seeding
-- [docs/terminology.md](docs/terminology.md) â€” canonical user-facing language
-- [docs/integrations.md](docs/integrations.md) â€” MusicBrainz, ListenBrainz, Lidarr, Subsonic and streaming links
-- [docs/csv-import.md](docs/csv-import.md) â€” CSV format and import behaviour
-- [docs/roadmap.md](docs/roadmap.md) â€” done, next and later work
-- [CHANGELOG.md](CHANGELOG.md) â€” release history
+- [docs/architecture.md](docs/architecture.md) — stack, routes and request flow
+- [docs/data-model.md](docs/data-model.md) — tables, rating tiers and account bootstrap
+- [docs/terminology.md](docs/terminology.md) — canonical user-facing language
+- [docs/integrations.md](docs/integrations.md) — MusicBrainz, ListenBrainz, Lidarr, Subsonic and streaming links
+- [docs/csv-import.md](docs/csv-import.md) — CSV format and import behaviour
+- [docs/backups.md](docs/backups.md) — scheduled backups and restore
+- [docs/roadmap.md](docs/roadmap.md) — done, next and later work
+- [CHANGELOG.md](CHANGELOG.md) — release history
 
 ## Brand
 
@@ -118,3 +130,5 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 18 (recommendation tuning):** one-click hiding with restore in Settings, a configurable minimum scrobble count, and a configurable New Releases window (default 12 months).
 - **Milestone 19 (scheduled discovery):** an in-process timer keeps stored suggestions warm between visits.
 - **Milestone 20 (Subsonic sync):** optional album-rating sync and favourite-track starring to a Subsonic/Navidrome server, with automatic sync on entry changes and a manual **Sync now** action.
+- **Milestone 21 (V1.1 polish):** CSV export, Gallery/List/Table home views, artist search results with discography pop-outs, full-length album callouts on artist pages and general snagging.
+- **Milestone 22 (accounts and operations):** multi-user accounts with admin and user roles, bootstrap-only seeding, admin account creation and invite links, role changes, profile and password management, clear-data and delete-account flows, login throttling, encrypted integration secrets, an admin health page, scheduled and manual backups with documented restore, and the versioned GitHub footer link.

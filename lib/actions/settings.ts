@@ -508,7 +508,7 @@ function parseImportRow(row: ImportRow): ParsedImportRow | string {
 
   const rating = parseRating(cell(row, "rating", "stars"));
   if (!rating.ok) {
-    return "rating must be empty, 0.5â€“5.0, 6 (Loved) or 7 (Desert Island Disk).";
+    return "rating must be empty, 0.5–5.0, 6 (Loved) or 7 (Desert Island Disk).";
   }
 
   const rawStatus = cell(row, "status").toLowerCase();
@@ -654,7 +654,7 @@ export async function importAlbums(
 
       if (!mbid) {
         errors.push(
-          `Row ${rowNumber}: no MusicBrainz match for â€œ${parsed.artist} â€“ ${parsed.title}â€.`,
+          `Row ${rowNumber}: no MusicBrainz match for “${parsed.artist} – ${parsed.title}”.`,
         );
         continue;
       }
