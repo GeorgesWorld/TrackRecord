@@ -2,6 +2,17 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.3.1] — 2026-12-11
+
+### Added
+
+- **A–Z** sort on My TrackRecord, first in the sort menu. It orders albums by title, then artist.
+- Choosing a sort now applies that sort's natural direction: A–Z and Artist ascending, date and rating sorts descending. Use the Direction control to flip it.
+
+### Removed
+
+- Tag filtering controls from the home filter menu. Tags remain editable on entries and visible on albums.
+
 ## [1.3.0] — 2026-12-11
 
 ### Added

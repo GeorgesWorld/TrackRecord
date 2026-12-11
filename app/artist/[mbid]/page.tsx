@@ -25,7 +25,6 @@ export async function generateMetadata({
   const { albums } = await getLibrary({
     view: "all",
     sort: "rating",
-    tag: null,
     artistMbid: mbid,
   });
 
@@ -41,7 +40,6 @@ export default async function ArtistPage({ params }: ArtistPageProps) {
   const { albums } = await getLibrary({
     view: "all",
     sort: "rating",
-    tag: null,
     artistMbid: mbid,
   });
 

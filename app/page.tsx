@@ -88,16 +88,13 @@ export default async function Home({ searchParams }: HomeProps) {
   const sort = parseSort(params.sort, defaults.sort);
   const direction = parseDirection(params.dir, defaultSortDirections[sort]);
   const layout = parseLayout(params.layout);
-  const rawTag = typeof params.tag === "string" ? params.tag.trim() : "";
-  const tag = rawTag ? rawTag.slice(0, 40) : null;
   const rawQuery = typeof params.q === "string" ? params.q.trim() : "";
   const q = rawQuery.slice(0, 100);
 
-  const { albums, stats, tagCounts } = await getLibrary({
+  const { albums, stats } = await getLibrary({
     view,
     sort,
     direction,
-    tag,
     q,
   });
 
@@ -230,12 +227,10 @@ export default async function Home({ searchParams }: HomeProps) {
               sort={sort}
               direction={direction}
               layout={layout}
-              tag={tag}
               q={q}
               defaultView={defaults.view}
               defaultSort={defaults.sort}
               stats={stats}
-              tagCounts={tagCounts}
             />
 
             {q ? (
@@ -278,9 +273,7 @@ export default async function Home({ searchParams }: HomeProps) {
                 <p className="mt-2 text-sm text-muted">
                   {q
                     ? `Nothing matches “${q}”. Try the artist name or a different filter.`
-                    : tag
-                      ? `Nothing tagged “${tag}” here.`
-                      : "Try a different filter."}
+                    : "Try a different filter."}
                 </p>
                 <Link
                   href={`/?view=all${

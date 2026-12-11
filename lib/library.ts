@@ -27,6 +27,7 @@ export const libraryViews = [
 export type LibraryView = (typeof libraryViews)[number];
 
 export const librarySorts = [
+  "az",
   "updated",
   "rated",
   "rating",
@@ -68,15 +69,9 @@ export type LibraryStats = {
   wanted: number;
 };
 
-export type LibraryTag = {
-  name: string;
-  count: number;
-};
-
 export type Library = {
   albums: LibraryAlbum[];
   stats: LibraryStats;
-  tagCounts: LibraryTag[];
 };
 
 const emptyStats: LibraryStats = {
@@ -99,7 +94,6 @@ export async function getLibrary(options: {
   view: LibraryView;
   sort: LibrarySort;
   direction?: LibrarySortDirection;
-  tag: string | null;
   q?: string;
   artistMbid?: string;
 }): Promise<Library> {
@@ -134,16 +128,8 @@ export async function getLibrary(options: {
       }
     : emptyStats;
 
-  const tagCounts = await db
-    .select({ name: tags.name, count: sql<number>`count(*)::int` })
-    .from(tags)
-    .innerJoin(entryTags, eq(entryTags.tagId, tags.id))
-    .where(eq(tags.userId, user.id))
-    .groupBy(tags.name)
-    .orderBy(sql`count(*) desc`, asc(tags.name));
-
   if (stats.total === 0) {
-    return { albums: [], stats, tagCounts };
+    return { albums: [], stats };
   }
 
   const conditions = [eq(entries.userId, user.id)];
@@ -183,23 +169,11 @@ export async function getLibrary(options: {
     conditions.push(eq(albums.artistMbid, options.artistMbid));
   }
 
-  if (options.tag) {
-    conditions.push(
-      inArray(
-        entries.id,
-        db
-          .select({ entryId: entryTags.entryId })
-          .from(entryTags)
-          .innerJoin(tags, eq(entryTags.tagId, tags.id))
-          .where(and(eq(tags.userId, user.id), eq(tags.name, options.tag))),
-      ),
-    );
-  }
-
   const direction = options.direction ?? defaultSortDirections[options.sort];
   const ordered = direction === "asc" ? asc : desc;
 
   const orderBy = {
+    az: [ordered(albums.title), ordered(albums.artist)],
     updated: [ordered(entries.updatedAt)],
     rated: [
       direction === "asc"
@@ -278,5 +252,5 @@ export async function getLibrary(options: {
     tags: tagsByEntry.get(row.entryId) ?? [],
   }));
 
-  return { albums: libraryAlbums, stats, tagCounts };
+  return { albums: libraryAlbums, stats };
 }

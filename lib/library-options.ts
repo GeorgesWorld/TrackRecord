@@ -16,13 +16,15 @@ export function isLibraryLayout(value: unknown): value is LibraryLayout {
 }
 
 /**
- * The direction each sort uses until the user asks for the other one. Artist
- * reads best A–Z; everything else starts with the newest, highest or latest.
+ * The direction each sort uses until the user asks for the other one. A–Z and
+ * Artist read best ascending; everything else starts with the newest, highest
+ * or latest.
  */
 export const defaultSortDirections: Record<
   LibrarySort,
   LibrarySortDirection
 > = {
+  az: "asc",
   updated: "desc",
   rated: "desc",
   rating: "desc",

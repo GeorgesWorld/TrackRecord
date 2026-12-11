@@ -7,7 +7,6 @@ import { collectionStatusLabels } from "@/lib/collection";
 import type {
   LibrarySort,
   LibraryStats,
-  LibraryTag,
   LibraryView,
 } from "@/lib/library";
 import {
@@ -22,12 +21,10 @@ type WallFiltersProps = {
   sort: LibrarySort;
   direction: LibrarySortDirection;
   layout: LibraryLayout;
-  tag: string | null;
   q: string;
   defaultView: LibraryView;
   defaultSort: LibrarySort;
   stats: LibraryStats;
-  tagCounts: LibraryTag[];
 };
 
 type ViewPreset = {
@@ -88,6 +85,7 @@ const viewPresets: ViewPreset[] = [
 ];
 
 const sortOptions: { value: LibrarySort; label: string }[] = [
+  { value: "az", label: "A–Z" },
   { value: "rating", label: "Rating" },
   { value: "artist", label: "Artist" },
   { value: "year", label: "Year" },
@@ -115,7 +113,6 @@ type FilterState = {
   sort: LibrarySort;
   direction: LibrarySortDirection;
   layout: LibraryLayout;
-  tag: string | null;
   q: string;
 };
 
@@ -133,7 +130,6 @@ function buildHref(
     params.set("dir", next.direction);
   }
   if (next.layout !== "gallery") params.set("layout", next.layout);
-  if (next.tag) params.set("tag", next.tag);
   if (next.q) params.set("q", next.q);
 
   const query = params.toString();
@@ -145,15 +141,13 @@ export function WallFilters({
   sort,
   direction,
   layout,
-  tag,
   q,
   defaultView,
   defaultSort,
   stats,
-  tagCounts,
 }: WallFiltersProps) {
   const [open, setOpen] = useState(false);
-  const current = { view, sort, direction, layout, tag, q };
+  const current = { view, sort, direction, layout, q };
   const defaults = { view: defaultView, sort: defaultSort };
   const activePreset = viewPresets.find(
     (preset) => view === preset.view && (!preset.sort || sort === preset.sort),
@@ -174,12 +168,6 @@ export function WallFilters({
           <span className="text-cream">
             {sortLabel} {directionArrow}
           </span>
-          {tag ? (
-            <>
-              <span className="mx-1.5 text-muted/40">•</span>
-              <span className="text-accent">#{tag}</span>
-            </>
-          ) : null}
         </p>
         <button
           type="button"
@@ -223,7 +211,6 @@ export function WallFilters({
             {layout !== "gallery" ? (
               <input type="hidden" name="layout" value={layout} />
             ) : null}
-            {tag ? <input type="hidden" name="tag" value={tag} /> : null}
             <button
               type="submit"
               className="rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent"
@@ -254,6 +241,9 @@ export function WallFilters({
                     {
                       view: preset.view,
                       sort: preset.sort ?? sort,
+                      direction: preset.sort
+                        ? defaultSortDirections[preset.sort]
+                        : direction,
                     },
                     defaults,
                   )}
@@ -286,7 +276,14 @@ export function WallFilters({
                 return (
                   <Link
                     key={option.value}
-                    href={buildHref(current, { sort: option.value }, defaults)}
+                    href={buildHref(
+                      current,
+                      {
+                        sort: option.value,
+                        direction: defaultSortDirections[option.value],
+                      },
+                      defaults,
+                    )}
                     aria-current={active ? "true" : undefined}
                     className={`rounded-md px-2 py-1 text-xs transition-colors ${
                       active
@@ -348,42 +345,6 @@ export function WallFilters({
               );
             })}
           </div>
-
-          {tagCounts.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-3">
-              <span className="mr-1 text-[10px] font-medium tracking-[0.16em] text-muted/70 uppercase">
-                Tags
-              </span>
-              {tag ? (
-                <Link
-                  href={buildHref(current, { tag: null }, defaults)}
-                  className="rounded-md bg-accent/15 px-2 py-1 text-xs text-accent"
-                >
-                  {tag} ✕
-                </Link>
-              ) : null}
-              {tagCounts.map((tagCount) => {
-                if (tagCount.name === tag) return null;
-
-                return (
-                  <Link
-                    key={tagCount.name}
-                    href={buildHref(
-                      current,
-                      { tag: tagCount.name },
-                      defaults,
-                    )}
-                    className="rounded-md px-2 py-1 text-xs text-muted transition-colors hover:text-cream"
-                  >
-                    {tagCount.name}
-                    <span className="ml-1 text-[10px] text-muted/50">
-                      {tagCount.count}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          ) : null}
         </div>
       ) : null}
     </div>

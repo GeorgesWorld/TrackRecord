@@ -2,13 +2,13 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v1.3.0**.
+Current release: **v1.3.1**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
 ## Current Features
 
-- **My TrackRecord** home library with rating, recently-rated and Listen Later presets, tag filters, in-library search, gallery/list/table views and a gold Desert Island Disk callout in Gallery.
+- **My TrackRecord** home library with rating, recently-rated and Listen Later presets, in-library search, A–Z/artist/rating/year sorting, gallery/list/table views and a gold Desert Island Disk callout in Gallery.
 - **Track a Record** search with MusicBrainz results, mixed artist/album results ordered by relevance, artist discography pop-outs and direct tracking.
 - **Artist pages** for your tracked albums, with a collapsible callout listing full-length albums by that artist that are not yet in your TrackRecord.
 - Ratings from half a star to five stars, plus **Loved** and **Desert Island Disk** tiers with pink and gold accents.
