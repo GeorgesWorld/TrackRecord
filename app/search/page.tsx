@@ -39,9 +39,9 @@ export default async function SearchPage() {
           Track a Record
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
-          Find the release group that matches the album you listened to. Lookup
-          is rate-limited to one request per second and results are cached for a
-          few minutes.
+          Search for an album or artist, or open an artist’s full discography.
+          Lookup is rate-limited to one request per second and results are
+          cached for a few minutes.
         </p>
 
         <SearchClient />

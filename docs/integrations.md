@@ -22,6 +22,8 @@ TrackRecord is local-first. Integrations are optional, configured in **Settings*
 - User agent: `TrackRecord/1.0 (https://github.com/GeorgesWorld/TrackRecord)`
 - Rate limit: one request per second, enforced by a process-wide queue in `lib/musicbrainz/client.ts`.
 - Search results are cached in memory for five minutes; album metadata and tracklists are cached in Postgres.
+- Track a Record searches artists and release groups together, lists artist matches above albums, and opens a pop-out discography for each artist.
+- Discographies group **Albums** first, then **EPs**, **Singles** and other release types, newest first inside each group (up to 500 release groups).
 - Track a Record keeps MusicBrainz relevance order within each tier, but lists **Album** results before unknown types and then EPs, singles and other types, so LPs are not buried under singles.
 - No credentials are required.
 

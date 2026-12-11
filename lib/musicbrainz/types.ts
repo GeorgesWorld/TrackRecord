@@ -11,6 +11,16 @@ export type AlbumSearchResult = {
   score: number;
 };
 
+export type ArtistSearchResult = {
+  mbid: string;
+  name: string;
+  sortName: string;
+  disambiguation: string | null;
+  type: string | null;
+  country: string | null;
+  score: number;
+};
+
 export type ReleaseGroupDetails = {
   mbid: string;
   title: string;

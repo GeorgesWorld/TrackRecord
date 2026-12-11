@@ -1,5 +1,6 @@
 import type {
   AlbumSearchResult,
+  ArtistSearchResult,
   ReleaseGroupDetails,
   Track,
 } from "./types";
@@ -29,6 +30,16 @@ type RawReleaseGroup = {
   "artist-credit"?: RawArtistCredit[];
   genres?: { name: string; count?: number }[];
   releases?: { id: string; status?: string; date?: string }[];
+};
+
+type RawArtist = {
+  id: string;
+  name: string;
+  "sort-name"?: string;
+  score?: number;
+  disambiguation?: string;
+  type?: string;
+  country?: string;
 };
 
 type RawTrack = {
@@ -173,6 +184,109 @@ export async function searchReleaseGroups(
   }
   searchCache.set(cacheKey, {
     expiresAt: Date.now() + SEARCH_TTL_MS,
+    results,
+  });
+
+  return results;
+}
+
+const artistSearchCache = new Map<
+  string,
+  { expiresAt: number; results: ArtistSearchResult[] }
+>();
+
+function mapArtist(artist: RawArtist): ArtistSearchResult {
+  return {
+    mbid: artist.id,
+    name: artist.name,
+    sortName: artist["sort-name"] ?? artist.name,
+    disambiguation: artist.disambiguation ?? null,
+    type: artist.type ?? null,
+    country: artist.country ?? null,
+    score: artist.score ?? 0,
+  };
+}
+
+/** Searches MusicBrainz artists. Artists are shown above album results. */
+export async function searchArtists(
+  query: string,
+  limit = 5,
+): Promise<ArtistSearchResult[]> {
+  const sanitized = sanitizeQuery(query);
+  if (!sanitized) return [];
+
+  const cacheKey = `${sanitized.toLowerCase()}|${limit}`;
+  const cached = artistSearchCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.results;
+  }
+
+  const params = new URLSearchParams({
+    query: sanitized,
+    fmt: "json",
+    limit: String(limit),
+  });
+  const data = await mbGet<{ artists?: RawArtist[] }>(
+    `/artist/?${params.toString()}`,
+  );
+  const results = (data.artists ?? []).map(mapArtist);
+
+  if (artistSearchCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = artistSearchCache.keys().next().value;
+    if (oldestKey) artistSearchCache.delete(oldestKey);
+  }
+  artistSearchCache.set(cacheKey, {
+    expiresAt: Date.now() + SEARCH_TTL_MS,
+    results,
+  });
+
+  return results;
+}
+
+const discographyCache = new Map<
+  string,
+  { expiresAt: number; results: AlbumSearchResult[] }
+>();
+const DISCOGRAPHY_TTL_MS = 10 * 60 * 1000;
+const DISCOGRAPHY_PAGE_SIZE = 100;
+const DISCOGRAPHY_MAX = 500;
+
+/**
+ * Fetches an artist's release groups page by page so the discography dialog is
+ * not limited to the first 100 entries. Cached briefly because browsing is
+ * rate-limited to one request per second.
+ */
+export async function getArtistDiscography(
+  artistMbid: string,
+): Promise<AlbumSearchResult[]> {
+  const cached = discographyCache.get(artistMbid);
+  if (cached && cached.expiresAt > Date.now()) return cached.results;
+
+  const results: AlbumSearchResult[] = [];
+
+  for (let offset = 0; offset < DISCOGRAPHY_MAX; offset += DISCOGRAPHY_PAGE_SIZE) {
+    const params = new URLSearchParams({
+      artist: artistMbid,
+      inc: "artist-credits",
+      fmt: "json",
+      limit: String(DISCOGRAPHY_PAGE_SIZE),
+      offset: String(offset),
+    });
+    const data = await mbGet<{ "release-groups"?: RawReleaseGroup[] }>(
+      `/release-group/?${params.toString()}`,
+    );
+    const page = (data["release-groups"] ?? []).map(mapSearchResult);
+    results.push(...page);
+
+    if (page.length < DISCOGRAPHY_PAGE_SIZE) break;
+  }
+
+  if (discographyCache.size >= 50) {
+    const oldestKey = discographyCache.keys().next().value;
+    if (oldestKey) discographyCache.delete(oldestKey);
+  }
+  discographyCache.set(artistMbid, {
+    expiresAt: Date.now() + DISCOGRAPHY_TTL_MS,
     results,
   });
 

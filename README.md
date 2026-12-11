@@ -9,7 +9,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 ## Current Features
 
 - **My TrackRecord** home library with rating, recently-rated and Listen Later presets, tag filters, in-library search, gallery/list/table views and a gold Desert Island Disk callout in Gallery.
-- **Track a Record** search with MusicBrainz results, album-first prioritisation over EPs and singles, direct tracking, and artist pages for albums already in your journal.
+- **Track a Record** search with MusicBrainz results, artist entries that open a discography pop-out, album-first prioritisation over EPs and singles, direct tracking, and artist pages for albums already in your journal.
 - Ratings from half a star to five stars, plus **Loved** and **Desert Island Disk** tiers with pink and gold accents.
 - Reviews, listened dates with a custom calendar, up to three favourite tracks, and tags.
 - Album pages with cover art, tracklist, genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a Subsonic/Navidrome check that links to the album when your music server has it, and automatic Lidarr requests when an album is first tracked.

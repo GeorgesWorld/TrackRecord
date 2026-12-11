@@ -1,5 +1,8 @@
 import { getCurrentUser } from "@/lib/auth/session";
-import { searchReleaseGroups } from "@/lib/musicbrainz/client";
+import {
+  searchArtists,
+  searchReleaseGroups,
+} from "@/lib/musicbrainz/client";
 
 export const dynamic = "force-dynamic";
 
@@ -24,15 +27,33 @@ export async function GET(request: Request) {
   const query = searchParams.get("q")?.trim() ?? "";
 
   if (query.length < 2) {
-    return Response.json({ results: [] });
+    return Response.json({ artists: [], albums: [] });
   }
 
   try {
-    const results = await searchReleaseGroups(query);
-    const prioritized = [...results].sort(
+    const [artistSearch, albumSearch] = await Promise.allSettled([
+      searchArtists(query),
+      searchReleaseGroups(query),
+    ]);
+
+    if (artistSearch.status === "rejected" && albumSearch.status === "rejected") {
+      throw albumSearch.reason;
+    }
+
+    if (artistSearch.status === "rejected") {
+      console.error("Artist search failed", artistSearch.reason);
+    }
+    if (albumSearch.status === "rejected") {
+      console.error("Release-group search failed", albumSearch.reason);
+    }
+
+    const artists =
+      artistSearch.status === "fulfilled" ? artistSearch.value : [];
+    const results = albumSearch.status === "fulfilled" ? albumSearch.value : [];
+    const albums = [...results].sort(
       (left, right) => albumPriority(left) - albumPriority(right),
     );
-    return Response.json({ results: prioritized });
+    return Response.json({ artists, albums });
   } catch (error) {
     console.error("MusicBrainz search failed", error);
     return Response.json(
