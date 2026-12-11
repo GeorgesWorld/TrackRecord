@@ -40,6 +40,7 @@ export type LibrarySort = (typeof librarySorts)[number];
 export type LibraryAlbum = {
   entryId: string;
   albumId: string;
+  mbid: string;
   title: string;
   artist: string;
   artistMbid: string | null;
@@ -226,6 +227,7 @@ export async function getLibrary(options: {
     .select({
       entryId: entries.id,
       albumId: albums.id,
+      mbid: albums.mbid,
       title: albums.title,
       artist: albums.artist,
       artistMbid: albums.artistMbid,

@@ -6,21 +6,19 @@ import { AlbumCover } from "@/components/album-cover";
 import { ArtistDiscographyDialog } from "@/components/artist-discography-dialog";
 import { LogAlbumButton } from "@/components/log-album-button";
 import type {
-  AlbumSearchResult,
   ArtistSearchResult,
+  SearchResult,
 } from "@/lib/musicbrainz/types";
 
 type SearchState = {
   status: "idle" | "loading" | "success" | "error";
-  artists: ArtistSearchResult[];
-  albums: AlbumSearchResult[];
+  results: SearchResult[];
   error?: string;
 };
 
 const initialState: SearchState = {
   status: "idle",
-  artists: [],
-  albums: [],
+  results: [],
 };
 
 export default function SearchClient() {
@@ -52,20 +50,14 @@ export default function SearchClient() {
         }
 
         const data = (await response.json()) as {
-          artists: ArtistSearchResult[];
-          albums: AlbumSearchResult[];
+          results: SearchResult[];
         };
-        setState({
-          status: "success",
-          artists: data.artists,
-          albums: data.albums,
-        });
+        setState({ status: "success", results: data.results });
       } catch {
         if (controller.signal.aborted) return;
         setState({
           status: "error",
-          artists: [],
-          albums: [],
+          results: [],
           error: "Could not reach MusicBrainz. Try again in a moment.",
         });
       }
@@ -76,8 +68,6 @@ export default function SearchClient() {
       clearTimeout(timer);
     };
   }, [query]);
-
-  const resultCount = state.artists.length + state.albums.length;
 
   return (
     <div className="mt-8">
@@ -121,101 +111,109 @@ export default function SearchClient() {
           </p>
         ) : null}
 
-        {!isIdle && state.status === "success" && resultCount === 0 ? (
+        {!isIdle && state.status === "success" && state.results.length === 0 ? (
           <p className="text-sm text-muted">
             No matches for “{query.trim()}”. Try the artist name as well.
           </p>
         ) : null}
 
-        {!isIdle && state.status === "success" && resultCount > 0 ? (
+        {!isIdle && state.status === "success" && state.results.length > 0 ? (
           <>
             <p className="mb-3 text-xs tracking-[0.16em] text-muted uppercase">
-              {resultCount} result{resultCount === 1 ? "" : "s"}
+              {state.results.length} result
+              {state.results.length === 1 ? "" : "s"}
             </p>
             <ul className="space-y-2">
-              {state.artists.map((artist) => {
-                const details = [
-                  artist.type,
-                  artist.country,
-                  artist.disambiguation,
-                ]
-                  .filter(Boolean)
-                  .join(" · ");
+              {state.results.map((result) => {
+                if (result.kind === "artist") {
+                  const artist = result.artist;
+                  const displayType =
+                    artist.type === "Person" ? "Artist" : artist.type;
+                  const details = [
+                    displayType,
+                    artist.country,
+                    artist.disambiguation,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+
+                  return (
+                    <li key={`artist-${artist.mbid}`}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedArtist(artist)}
+                        aria-haspopup="dialog"
+                        className="flex w-full items-center gap-4 rounded-xl border border-line bg-surface/60 p-3 text-left transition-colors hover:border-line/80 hover:bg-surface-raised/60"
+                      >
+                        <AlbumCover
+                          src={null}
+                          alt={`${artist.name} artist`}
+                          title={artist.name}
+                          className="size-16 shrink-0 rounded-full border border-line/60"
+                        />
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-cream">
+                            {artist.name}
+                          </p>
+                          <p className="truncate text-sm text-muted">
+                            {details || "Artist"}
+                          </p>
+                          <p className="mt-0.5 text-[11px] tracking-[0.12em] text-accent/80 uppercase">
+                            View discography
+                          </p>
+                        </div>
+
+                        <span className="hidden shrink-0 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[10px] tracking-[0.14em] text-accent uppercase sm:inline-flex">
+                          Discography →
+                        </span>
+                      </button>
+                    </li>
+                  );
+                }
+
+                const album = result.album;
 
                 return (
-                  <li key={`artist-${artist.mbid}`}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedArtist(artist)}
-                      aria-haspopup="dialog"
-                      className="flex w-full items-center gap-4 rounded-xl border border-line bg-surface/60 p-3 text-left transition-colors hover:border-line/80 hover:bg-surface-raised/60"
-                    >
-                      <AlbumCover
-                        src={null}
-                        alt={`${artist.name} artist`}
-                        title={artist.name}
-                        className="size-16 shrink-0 rounded-full border border-line/60"
-                      />
+                  <li
+                    key={`album-${album.mbid}`}
+                    className="flex items-center gap-4 rounded-xl border border-line bg-surface/60 p-3 transition-colors hover:border-line/80 hover:bg-surface-raised/60"
+                  >
+                    <AlbumCover
+                      src={album.coverUrl}
+                      alt={`${album.title} cover`}
+                      title={album.title}
+                      className="size-16 shrink-0 rounded-lg border border-line/60"
+                    />
 
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-cream">
-                          {artist.name}
-                        </p>
-                        <p className="truncate text-sm text-muted">
-                          {details || "Artist"}
-                        </p>
-                        <p className="mt-0.5 text-[11px] tracking-[0.12em] text-accent/80 uppercase">
-                          Artist · View discography
-                        </p>
-                      </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-cream">
+                        {album.title}
+                      </p>
+                      <p className="truncate text-sm text-muted">
+                        {album.artist || "Unknown artist"}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted/80">
+                        {[album.year ?? "Year unknown", album.primaryType]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
 
-                      <span className="hidden shrink-0 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[10px] tracking-[0.14em] text-accent uppercase sm:inline-flex">
-                        Discography →
-                      </span>
-                    </button>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <a
+                        href={`https://musicbrainz.org/release-group/${album.mbid}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hidden rounded-md border border-line px-2.5 py-1.5 text-xs text-muted transition-colors hover:text-cream sm:inline-block"
+                      >
+                        MusicBrainz ↗
+                      </a>
+                      <LogAlbumButton mbid={album.mbid} />
+                    </div>
                   </li>
                 );
               })}
-
-              {state.albums.map((result) => (
-                <li
-                  key={result.mbid}
-                  className="flex items-center gap-4 rounded-xl border border-line bg-surface/60 p-3 transition-colors hover:border-line/80 hover:bg-surface-raised/60"
-                >
-                  <AlbumCover
-                    src={result.coverUrl}
-                    alt={`${result.title} cover`}
-                    title={result.title}
-                    className="size-16 shrink-0 rounded-lg border border-line/60"
-                  />
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-cream">
-                      {result.title}
-                    </p>
-                    <p className="truncate text-sm text-muted">
-                      {result.artist || "Unknown artist"}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted/80">
-                      {[result.year ?? "Year unknown", result.primaryType]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2">
-                    <a
-                      href={`https://musicbrainz.org/release-group/${result.mbid}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hidden rounded-md border border-line px-2.5 py-1.5 text-xs text-muted transition-colors hover:text-cream sm:inline-block"
-                    >
-                      MusicBrainz ↗
-                    </a>
-                    <LogAlbumButton mbid={result.mbid} />
-                  </div>
-                </li>
-              ))}
             </ul>
           </>
         ) : null}

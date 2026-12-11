@@ -7,6 +7,7 @@ export type AlbumSearchResult = {
   /** MusicBrainz first-release-date, which may be partial (year or month). */
   releaseDate?: string | null;
   primaryType: string | null;
+  secondaryTypes?: string[];
   coverUrl: string;
   score: number;
 };
@@ -20,6 +21,10 @@ export type ArtistSearchResult = {
   country: string | null;
   score: number;
 };
+
+export type SearchResult =
+  | { kind: "artist"; artist: ArtistSearchResult }
+  | { kind: "album"; album: AlbumSearchResult };
 
 export type ReleaseGroupDetails = {
   mbid: string;

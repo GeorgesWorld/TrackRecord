@@ -3,6 +3,7 @@ import {
   searchArtists,
   searchReleaseGroups,
 } from "@/lib/musicbrainz/client";
+import type { SearchResult } from "@/lib/musicbrainz/types";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   const query = searchParams.get("q")?.trim() ?? "";
 
   if (query.length < 2) {
-    return Response.json({ artists: [], albums: [] });
+    return Response.json({ results: [] });
   }
 
   try {
@@ -53,7 +54,18 @@ export async function GET(request: Request) {
     const albums = [...results].sort(
       (left, right) => albumPriority(left) - albumPriority(right),
     );
-    return Response.json({ artists, albums });
+
+    const merged: SearchResult[] = [
+      ...artists.map((artist) => ({ kind: "artist" as const, artist })),
+      ...albums.map((album) => ({ kind: "album" as const, album })),
+    ];
+    merged.sort(
+      (left, right) =>
+        (right.kind === "artist" ? right.artist.score : right.album.score) -
+        (left.kind === "artist" ? left.artist.score : left.album.score),
+    );
+
+    return Response.json({ results: merged });
   } catch (error) {
     console.error("MusicBrainz search failed", error);
     return Response.json(

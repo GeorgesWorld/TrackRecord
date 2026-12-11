@@ -27,6 +27,7 @@ type RawReleaseGroup = {
   score?: number;
   "first-release-date"?: string;
   "primary-type"?: string;
+  "secondary-types"?: string[];
   "artist-credit"?: RawArtistCredit[];
   genres?: { name: string; count?: number }[];
   releases?: { id: string; status?: string; date?: string }[];
@@ -149,6 +150,7 @@ function mapSearchResult(group: RawReleaseGroup): AlbumSearchResult {
     year: yearFromDate(group["first-release-date"]),
     releaseDate: group["first-release-date"] ?? null,
     primaryType: group["primary-type"] ?? null,
+    secondaryTypes: group["secondary-types"] ?? [],
     coverUrl: coverArtUrl(group.id),
     score: group.score ?? 0,
   };

@@ -87,7 +87,8 @@ export function ArtistDiscographyDialog({
     return [...grouped.entries()];
   }, [state.releases]);
 
-  const details = [artist.type, artist.country, artist.disambiguation]
+  const displayType = artist.type === "Person" ? "Artist" : artist.type;
+  const details = [displayType, artist.country, artist.disambiguation]
     .filter(Boolean)
     .join(" · ");
 
