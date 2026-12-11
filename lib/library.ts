@@ -52,6 +52,7 @@ export type LibraryAlbum = {
   ratedAt: string | null;
   createdAt: string;
   collectionStatus: string | null;
+  genres: string[];
   tags: string[];
 };
 
@@ -237,6 +238,7 @@ export async function getLibrary(options: {
       ratedAt: entries.ratedAt,
       createdAt: entries.createdAt,
       collectionStatus: collectionItems.status,
+      genres: albums.genres,
     })
     .from(entries)
     .innerJoin(albums, eq(entries.albumId, albums.id))

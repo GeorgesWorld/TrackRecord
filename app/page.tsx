@@ -4,6 +4,8 @@ import { IslandCallout } from "@/components/island-callout";
 import { SiteHeader } from "@/components/site-header";
 import { WallCard } from "@/components/wall-card";
 import { WallFilters } from "@/components/wall-filters";
+import { WallList } from "@/components/wall-list";
+import { WallTable } from "@/components/wall-table";
 import { requireUser } from "@/lib/auth/session";
 import {
   getLibrary,
@@ -14,7 +16,9 @@ import {
 } from "@/lib/library";
 import {
   defaultSortDirections,
+  isLibraryLayout,
   isSortDirection,
+  type LibraryLayout,
   type LibrarySortDirection,
 } from "@/lib/library-options";
 import { isDesertIsland } from "@/lib/rating";
@@ -62,6 +66,12 @@ function parseDirection(
   return isSortDirection(value) ? value : fallback;
 }
 
+function parseLayout(
+  value: string | string[] | undefined,
+): LibraryLayout {
+  return isLibraryLayout(value) ? value : "gallery";
+}
+
 type HomeProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
@@ -75,6 +85,7 @@ export default async function Home({ searchParams }: HomeProps) {
   const view = parseView(params.view, defaults.view);
   const sort = parseSort(params.sort, defaults.sort);
   const direction = parseDirection(params.dir, defaultSortDirections[sort]);
+  const layout = parseLayout(params.layout);
   const rawTag = typeof params.tag === "string" ? params.tag.trim() : "";
   const tag = rawTag ? rawTag.slice(0, 40) : null;
   const rawQuery = typeof params.q === "string" ? params.q.trim() : "";
@@ -89,7 +100,10 @@ export default async function Home({ searchParams }: HomeProps) {
   });
 
   const showIslands =
-    sort === "rating" && direction === "desc" && view !== "island";
+    layout === "gallery" &&
+    sort === "rating" &&
+    direction === "desc" &&
+    view !== "island";
   const islands = showIslands
     ? albums.filter((album) => isDesertIsland(album.rating))
     : [];
@@ -213,6 +227,7 @@ export default async function Home({ searchParams }: HomeProps) {
               view={view}
               sort={sort}
               direction={direction}
+              layout={layout}
               tag={tag}
               q={q}
               defaultView={defaults.view}
@@ -228,14 +243,26 @@ export default async function Home({ searchParams }: HomeProps) {
               </p>
             ) : null}
 
-            {islands.length > 0 ? <IslandCallout albums={islands} /> : null}
+            {layout === "gallery" ? (
+              <>
+                {islands.length > 0 ? (
+                  <IslandCallout albums={islands} />
+                ) : null}
 
-            {remaining.length > 0 ? (
-              <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {remaining.map((album) => (
-                  <WallCard key={album.albumId} album={album} />
-                ))}
-              </div>
+                {remaining.length > 0 ? (
+                  <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                    {remaining.map((album) => (
+                      <WallCard key={album.albumId} album={album} />
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            ) : albums.length > 0 ? (
+              layout === "list" ? (
+                <WallList albums={albums} />
+              ) : (
+                <WallTable albums={albums} />
+              )
             ) : null}
 
             {albums.length === 0 ? (
@@ -251,7 +278,9 @@ export default async function Home({ searchParams }: HomeProps) {
                       : "Try a different filter."}
                 </p>
                 <Link
-                  href="/?view=all"
+                  href={`/?view=all${
+                    layout === "gallery" ? "" : `&layout=${layout}`
+                  }`}
                   className="mt-5 inline-block rounded-md border border-line px-4 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent"
                 >
                   Show everything

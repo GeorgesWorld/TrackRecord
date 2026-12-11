@@ -8,7 +8,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 
 ## Current Features
 
-- **My TrackRecord** home library with rating, recently-rated and Listen Later presets, tag filters, in-library search and a gold Desert Island Disk callout.
+- **My TrackRecord** home library with rating, recently-rated and Listen Later presets, tag filters, in-library search, gallery/list/table views and a gold Desert Island Disk callout in Gallery.
 - **Track a Record** search with MusicBrainz results, direct tracking, and artist pages for albums already in your journal.
 - Ratings from half a star to five stars, plus **Loved** and **Desert Island Disk** tiers with pink and gold accents.
 - Reviews, listened dates with a custom calendar, up to three favourite tracks, and tags.

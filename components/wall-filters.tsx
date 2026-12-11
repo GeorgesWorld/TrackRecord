@@ -12,6 +12,8 @@ import type {
 } from "@/lib/library";
 import {
   defaultSortDirections,
+  libraryLayouts,
+  type LibraryLayout,
   type LibrarySortDirection,
 } from "@/lib/library-options";
 
@@ -19,6 +21,7 @@ type WallFiltersProps = {
   view: LibraryView;
   sort: LibrarySort;
   direction: LibrarySortDirection;
+  layout: LibraryLayout;
   tag: string | null;
   q: string;
   defaultView: LibraryView;
@@ -111,6 +114,7 @@ type FilterState = {
   view: LibraryView;
   sort: LibrarySort;
   direction: LibrarySortDirection;
+  layout: LibraryLayout;
   tag: string | null;
   q: string;
 };
@@ -128,6 +132,7 @@ function buildHref(
   if (next.direction !== defaultSortDirections[next.sort]) {
     params.set("dir", next.direction);
   }
+  if (next.layout !== "gallery") params.set("layout", next.layout);
   if (next.tag) params.set("tag", next.tag);
   if (next.q) params.set("q", next.q);
 
@@ -139,6 +144,7 @@ export function WallFilters({
   view,
   sort,
   direction,
+  layout,
   tag,
   q,
   defaultView,
@@ -147,7 +153,7 @@ export function WallFilters({
   tagCounts,
 }: WallFiltersProps) {
   const [open, setOpen] = useState(false);
-  const current = { view, sort, direction, tag, q };
+  const current = { view, sort, direction, layout, tag, q };
   const defaults = { view: defaultView, sort: defaultSort };
   const activePreset = viewPresets.find(
     (preset) => view === preset.view && (!preset.sort || sort === preset.sort),
@@ -213,6 +219,9 @@ export function WallFilters({
             ) : null}
             {direction !== defaultSortDirections[sort] ? (
               <input type="hidden" name="dir" value={direction} />
+            ) : null}
+            {layout !== "gallery" ? (
+              <input type="hidden" name="layout" value={layout} />
             ) : null}
             {tag ? <input type="hidden" name="tag" value={tag} /> : null}
             <button
@@ -314,6 +323,30 @@ export function WallFilters({
                 );
               })}
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-3">
+            <span className="mr-1 text-[10px] font-medium tracking-[0.16em] text-muted/70 uppercase">
+              View
+            </span>
+            {libraryLayouts.map((option) => {
+              const active = layout === option;
+
+              return (
+                <Link
+                  key={option}
+                  href={buildHref(current, { layout: option }, defaults)}
+                  aria-current={active ? "true" : undefined}
+                  className={`rounded-md px-2 py-1 text-xs transition-colors ${
+                    active
+                      ? "bg-accent/15 text-accent"
+                      : "text-muted hover:text-cream"
+                  }`}
+                >
+                  {option.charAt(0).toUpperCase() + option.slice(1)}
+                </Link>
+              );
+            })}
           </div>
 
           {tagCounts.length > 0 ? (

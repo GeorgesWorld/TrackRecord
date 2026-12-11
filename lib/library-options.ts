@@ -4,6 +4,17 @@ export const librarySortDirections = ["asc", "desc"] as const;
 
 export type LibrarySortDirection = (typeof librarySortDirections)[number];
 
+export const libraryLayouts = ["gallery", "list", "table"] as const;
+
+export type LibraryLayout = (typeof libraryLayouts)[number];
+
+export function isLibraryLayout(value: unknown): value is LibraryLayout {
+  return (
+    typeof value === "string" &&
+    (libraryLayouts as readonly string[]).includes(value)
+  );
+}
+
 /**
  * The direction each sort uses until the user asks for the other one. Artist
  * reads best A–Z; everything else starts with the newest, highest or latest.
