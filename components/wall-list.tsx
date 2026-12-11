@@ -38,7 +38,7 @@ function AlbumRow({ album }: { album: LibraryAlbum }) {
             <div className="min-w-0">
               <Link
                 href={`/album/${album.albumId}`}
-                className="block truncate text-sm font-medium text-cream transition-colors group-hover:text-accent"
+                className="block truncate text-[15px] font-medium text-cream transition-colors group-hover:text-accent"
               >
                 {album.title}
               </Link>
@@ -64,11 +64,11 @@ function AlbumRow({ album }: { album: LibraryAlbum }) {
 
             <div className="shrink-0">
               {album.status === "want" ? (
-                <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-medium tracking-[0.14em] text-muted uppercase">
+                <span className="rounded-full border border-line px-2.5 py-1 text-xs font-medium tracking-[0.14em] text-muted uppercase">
                   Listen Later
                 </span>
               ) : (
-                <RatingBadge rating={album.rating} />
+                <RatingBadge rating={album.rating} size="large" />
               )}
             </div>
           </div>
