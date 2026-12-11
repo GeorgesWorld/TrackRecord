@@ -1,8 +1,12 @@
 import Link from "next/link";
 
+import { getCurrentUser } from "@/lib/auth/session";
+
 import { SiteMenu } from "./site-menu";
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const user = await getCurrentUser();
+
   return (
     <header className="flex items-center justify-between gap-4 py-6 sm:py-7">
       <Link
@@ -17,7 +21,7 @@ export function SiteHeader() {
         />
       </Link>
 
-      <SiteMenu />
+      <SiteMenu isAdmin={user?.role === "admin"} />
     </header>
   );
 }

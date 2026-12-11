@@ -18,10 +18,52 @@ export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   username: text("username").notNull().unique(),
   email: text("email").notNull().unique(),
+  displayName: text("display_name"),
+  role: text("role").notNull().default("user"),
   passwordHash: text("password_hash").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+}, (table) => [
+  check("users_role_check", sql`${table.role} in ('admin', 'user')`),
+]);
+
+/**
+ * Admin-created invitations. The token is single-use and expires; a signed-out
+ * visitor opens /invite/<token> to choose their username and password.
+ */
+export const invites = pgTable("invites", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  token: text("token").notNull().unique(),
+  email: text("email"),
+  role: text("role").notNull().default("user"),
+  createdBy: uuid("created_by").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  usedBy: uuid("used_by").references(() => users.id, { onDelete: "set null" }),
+}, (table) => [
+  check("invites_role_check", sql`${table.role} in ('admin', 'user')`),
+]);
+
+/**
+ * Failed sign-in counters, keyed by a hash of client address and username.
+ * Five failures block that key for fifteen minutes.
+ */
+export const loginAttempts = pgTable("login_attempts", {
+  key: text("key").primaryKey(),
+  failures: integer("failures").notNull().default(0),
+  firstFailedAt: timestamp("first_failed_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  blockedUntil: timestamp("blocked_until", { withTimezone: true }),
 });
 
 export const albums = pgTable(

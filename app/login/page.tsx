@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <div className="w-full max-w-sm">
           <div
             role="img"
-            aria-label="TrackRecord — Your music journal"
+            aria-label="TrackRecord â€” Your music journal"
             className="login-logo mx-auto aspect-[1997/507] w-full max-w-[350px]"
           />
 
@@ -43,14 +43,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               Welcome back
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Enter your password to open your journal.
+              Enter your username and password to open your journal.
             </p>
 
             <LoginForm next={next === "/" ? undefined : next} />
           </div>
 
           <p className="mt-7 text-center text-xs text-muted">
-            TrackRecord · self-hosted, single-user, no trackers.
+            TrackRecord Â· self-hosted, multi-user, no trackers.
           </p>
         </div>
       </main>

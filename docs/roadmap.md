@@ -45,6 +45,9 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 ## Later
 
 - **New Releases page:** give New Releases a dedicated route with the release window and artist metadata, instead of only the section on Track a Record.
+- **Automated tests:** integration coverage around entries, CSV import/export and discovery, plus a browser smoke suite and CI.
+- **Background worker:** move request/`after()`-driven ingestion and integrations onto a durable job queue.
+- **Production deployment hardening:** reverse proxy, TLS, registry-pushed images and an external deployment runbook.
 - **Record Wall:** full-screen artwork grid with hover navigation and ambient rotation. The menu item is visible but disabled until the route exists.
 - **Email notifications:** new-release alerts and rating prompts. `users.email` exists, but nothing is sent and the redesign deliberately keeps alerts on the Track a Record page.
 - **Desktop/mobile shells:** standalone streamer UI, live wallpaper exports and printable artwork.

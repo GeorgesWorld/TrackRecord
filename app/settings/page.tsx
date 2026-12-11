@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 
+import { AccountSettings } from "@/components/account-settings";
 import { ImportForm } from "@/components/import-form";
 import { SettingsForm } from "@/components/settings-form";
 import { SiteHeader } from "@/components/site-header";
 import { requireUser } from "@/lib/auth/session";
 import { getHiddenSuggestionCount } from "@/lib/discovery";
-import { getSettings } from "@/lib/settings";
+import { getPublicSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default async function SettingsPage() {
   const user = await requireUser();
   const [settings, hiddenSuggestionCount] = await Promise.all([
-    getSettings(user.id),
+    getPublicSettings(user.id),
     getHiddenSuggestionCount(user.id),
   ]);
 
@@ -88,7 +89,7 @@ export default async function SettingsPage() {
 
         <section
           aria-labelledby="account-heading"
-          className="mt-5 rounded-2xl border border-dashed border-line px-5 py-6"
+          className="mt-5 rounded-2xl border border-line bg-surface/50 p-5 sm:p-6"
         >
           <h2
             id="account-heading"
@@ -96,15 +97,9 @@ export default async function SettingsPage() {
           >
             Account
           </h2>
-          <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted">
-            Account editing — display name, email and password — is deferred
-            until the environment-seeding strategy is reworked. For now, rotate
-            the password with{" "}
-            <code className="rounded bg-ink/60 px-1 py-0.5 text-[11px]">
-              npm run auth:hash
-            </code>{" "}
-            and update <code>.env</code>.
-          </p>
+          <div className="mt-4">
+            <AccountSettings user={user} />
+          </div>
         </section>
       </main>
     </div>

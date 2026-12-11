@@ -13,3 +13,19 @@ export type SettingsActionState = {
   message?: string;
 };
 
+export type AdminActionState = {
+  status: "idle" | "saved" | "error";
+  message?: string;
+  inviteLink?: string;
+};
+
+export type AccountActionState = {
+  status: "idle" | "saved" | "error";
+  message?: string;
+};
+
+export type BackupActionState = {
+  status: "idle" | "saved" | "error";
+  message?: string;
+};
+

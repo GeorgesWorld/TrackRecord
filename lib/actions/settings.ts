@@ -16,6 +16,7 @@ import {
   tags,
 } from "@/lib/db/schema";
 import { resetDiscovery } from "@/lib/discovery";
+import { encryptSecret } from "@/lib/crypto/credentials";
 import {
   LidarrError,
   testLidarrConnection,
@@ -149,10 +150,11 @@ export async function testLidarrSettings(
   formData: FormData,
 ): Promise<SettingsActionState> {
   const user = await requireUser();
+  const current = await getSettings(user.id);
   const rawUrl = readField(formData, "lidarrUrl");
   const rawApiKey = readField(formData, "lidarrApiKey");
   const url = normalizeUrl(rawUrl);
-  const apiKey = rawApiKey;
+  const apiKey = rawApiKey || current.lidarrApiKey;
 
   // Clearing both fields disables the integration without requiring a test.
   if (!rawUrl && !rawApiKey) {
@@ -200,7 +202,6 @@ export async function testLidarrSettings(
     };
   }
 
-  const current = await getSettings(user.id);
   const updatedAt = new Date();
 
   await getDb()
@@ -210,12 +211,16 @@ export async function testLidarrSettings(
       homeView: current.homeView,
       releaseThreshold: current.releaseThreshold,
       lidarrUrl: url,
-      lidarrApiKey: apiKey,
+      lidarrApiKey: encryptSecret(apiKey),
       updatedAt,
     })
     .onConflictDoUpdate({
       target: appSettings.userId,
-      set: { lidarrUrl: url, lidarrApiKey: apiKey, updatedAt },
+      set: {
+        lidarrUrl: url,
+        lidarrApiKey: encryptSecret(apiKey),
+        updatedAt,
+      },
     });
 
   revalidatePath("/");
@@ -243,8 +248,10 @@ export async function testListenBrainzSettings(
   formData: FormData,
 ): Promise<SettingsActionState> {
   const user = await requireUser();
+  const current = await getSettings(user.id);
   const username = readField(formData, "listenbrainzUsername");
-  const token = readField(formData, "listenbrainzToken");
+  const rawToken = readField(formData, "listenbrainzToken");
+  const token = rawToken || current.listenbrainzToken;
   const recommendationMinListens = Number.parseInt(
     readField(formData, "recommendationMinListens"),
     10,
@@ -264,7 +271,7 @@ export async function testListenBrainzSettings(
   const updatedAt = new Date();
 
   // Clearing both fields disables the integration without requiring a test.
-  if (!username && !token) {
+  if (!username && !rawToken) {
     await getDb()
       .insert(appSettings)
       .values({
@@ -307,7 +314,7 @@ export async function testListenBrainzSettings(
     .values({
       userId: user.id,
       listenbrainzUsername: username,
-      listenbrainzToken: token,
+      listenbrainzToken: encryptSecret(token),
       recommendationMinListens,
       updatedAt,
     })
@@ -315,7 +322,7 @@ export async function testListenBrainzSettings(
       target: appSettings.userId,
       set: {
         listenbrainzUsername: username,
-        listenbrainzToken: token,
+        listenbrainzToken: encryptSecret(token),
         recommendationMinListens,
         updatedAt,
       },
@@ -334,14 +341,16 @@ export async function testSubsonicSettings(
   formData: FormData,
 ): Promise<SettingsActionState> {
   const user = await requireUser();
+  const current = await getSettings(user.id);
   const rawUrl = readField(formData, "subsonicUrl");
   const url = normalizeUrl(rawUrl);
   const username = readField(formData, "subsonicUsername");
-  const password = readField(formData, "subsonicPassword");
+  const rawPassword = readField(formData, "subsonicPassword");
+  const password = rawPassword || current.subsonicPassword;
   const subsonicSyncMode = readField(formData, "subsonicSyncMode") || "off";
 
   // Clearing all fields disables the integration and its sync mode.
-  if (!rawUrl && !username && !password) {
+  if (!rawUrl && !username && !rawPassword) {
     const updatedAt = new Date();
     await getDb()
       .insert(appSettings)
@@ -398,7 +407,7 @@ export async function testSubsonicSettings(
       userId: user.id,
       subsonicUrl: url,
       subsonicUsername: username,
-      subsonicPassword: password,
+      subsonicPassword: encryptSecret(password),
       subsonicSyncMode,
       updatedAt,
     })
@@ -407,7 +416,7 @@ export async function testSubsonicSettings(
       set: {
         subsonicUrl: url,
         subsonicUsername: username,
-        subsonicPassword: password,
+        subsonicPassword: encryptSecret(password),
         subsonicSyncMode,
         updatedAt,
       },
@@ -499,7 +508,7 @@ function parseImportRow(row: ImportRow): ParsedImportRow | string {
 
   const rating = parseRating(cell(row, "rating", "stars"));
   if (!rating.ok) {
-    return "rating must be empty, 0.5–5.0, 6 (Loved) or 7 (Desert Island Disk).";
+    return "rating must be empty, 0.5â€“5.0, 6 (Loved) or 7 (Desert Island Disk).";
   }
 
   const rawStatus = cell(row, "status").toLowerCase();
@@ -645,7 +654,7 @@ export async function importAlbums(
 
       if (!mbid) {
         errors.push(
-          `Row ${rowNumber}: no MusicBrainz match for “${parsed.artist} – ${parsed.title}”.`,
+          `Row ${rowNumber}: no MusicBrainz match for â€œ${parsed.artist} â€“ ${parsed.title}â€.`,
         );
         continue;
       }
@@ -803,4 +812,37 @@ export async function importAlbums(
         ? `${summary} Skipped ${errors.length}: ${errors.slice(0, 4).join(" ")}`
         : summary,
   };
+}
+
+export async function clearListenBrainzToken(): Promise<void> {
+  const user = await requireUser();
+  await getDb()
+    .update(appSettings)
+    .set({ listenbrainzToken: "", updatedAt: new Date() })
+    .where(eq(appSettings.userId, user.id));
+  await resetDiscovery(user.id, await getSettings(user.id));
+  revalidatePath("/settings");
+  revalidatePath("/search");
+}
+
+export async function clearLidarrApiKey(): Promise<void> {
+  const user = await requireUser();
+  await getDb()
+    .update(appSettings)
+    .set({ lidarrApiKey: "", updatedAt: new Date() })
+    .where(eq(appSettings.userId, user.id));
+  revalidatePath("/settings");
+}
+
+export async function clearSubsonicPassword(): Promise<void> {
+  const user = await requireUser();
+  await getDb()
+    .update(appSettings)
+    .set({
+      subsonicPassword: "",
+      subsonicSyncMode: "off",
+      updatedAt: new Date(),
+    })
+    .where(eq(appSettings.userId, user.id));
+  revalidatePath("/settings");
 }

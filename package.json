@@ -1,6 +1,6 @@
 {
   "name": "trackrecord",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -11,7 +11,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "auth:hash": "node scripts/auth-hash.mjs"
+    "auth:hash": "node scripts/auth-hash.mjs",
+    "credentials:encrypt": "node scripts/encrypt-credentials.mjs"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",

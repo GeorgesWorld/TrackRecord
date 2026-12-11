@@ -16,6 +16,25 @@ export default function LoginForm({ next }: { next?: string }) {
 
       <div>
         <label
+          htmlFor="username"
+          className="mb-2 block text-xs font-medium tracking-[0.16em] text-muted uppercase"
+        >
+          Username or email
+        </label>
+        <input
+          id="username"
+          name="username"
+          type="text"
+          required
+          autoFocus
+          autoComplete="username"
+          spellCheck={false}
+          className="w-full rounded-xl border border-line bg-ink px-4 py-3 text-base text-cream placeholder:text-muted/60 focus:border-accent/60 focus:ring-2 focus:ring-accent/20 focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label
           htmlFor="password"
           className="mb-2 block text-xs font-medium tracking-[0.16em] text-muted uppercase"
         >
@@ -26,7 +45,6 @@ export default function LoginForm({ next }: { next?: string }) {
           name="password"
           type="password"
           required
-          autoFocus
           autoComplete="current-password"
           spellCheck={false}
           className="w-full rounded-xl border border-line bg-ink px-4 py-3 text-base text-cream placeholder:text-muted/60 focus:border-accent/60 focus:ring-2 focus:ring-accent/20 focus:outline-none"

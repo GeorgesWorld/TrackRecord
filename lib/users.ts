@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 
 import { getDb } from "@/lib/db/client";
 import { users, type User } from "@/lib/db/schema";
@@ -13,11 +13,11 @@ export class AuthConfigError extends Error {
 }
 
 export function getConfiguredUsername(): string {
-  return process.env.APP_USERNAME?.trim() || "admin";
+  return process.env.APP_USERNAME?.trim().toLowerCase() || "admin";
 }
 
 function getConfiguredEmail(): string | null {
-  return process.env.APP_EMAIL?.trim() || null;
+  return process.env.APP_EMAIL?.trim().toLowerCase() || null;
 }
 
 export function getConfiguredPasswordHash(): string | null {
@@ -25,62 +25,55 @@ export function getConfiguredPasswordHash(): string | null {
 }
 
 /**
- * Keeps the single env-configured account in sync with the database.
- *
- * Runs on each login attempt. A newly generated `APP_PASSWORD_HASH` therefore
- * rotates the password without a manual database edit, and an existing user is
- * never recreated or duplicated.
+ * Creates the first admin only when the user table is empty. After bootstrap,
+ * the database is the source of truth and environment values are ignored, so
+ * account edits are not overwritten on the next sign-in.
  */
-export async function ensureSeedUser(): Promise<User> {
+export async function ensureBootstrapAdmin(): Promise<void> {
   const db = getDb();
-  const username = getConfiguredUsername();
-  const configuredEmail = getConfiguredEmail();
-  const passwordHash = getConfiguredPasswordHash();
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(users);
 
-  const existing = await db.query.users.findFirst({
-    where: eq(users.username, username),
+  if ((row?.count ?? 0) > 0) return;
+
+  const passwordHash = getConfiguredPasswordHash();
+  if (!passwordHash) {
+    throw new AuthConfigError(
+      "APP_PASSWORD_HASH is not set. Generate one with `npm run auth:hash` and add it to .env.",
+    );
+  }
+
+  const username = getConfiguredUsername();
+  await db.insert(users).values({
+    username,
+    email: getConfiguredEmail() ?? "admin@localhost",
+    displayName: username,
+    role: "admin",
+    passwordHash,
+  });
+}
+
+export async function findUserByLogin(login: string): Promise<User | null> {
+  const normalized = login.trim().toLowerCase();
+  if (!normalized) return null;
+
+  const user = await getDb().query.users.findFirst({
+    where: or(
+      sql`lower(${users.username}) = ${normalized}`,
+      sql`lower(${users.email}) = ${normalized}`,
+    ),
   });
 
-  if (!existing) {
-    if (!passwordHash) {
-      throw new AuthConfigError(
-        "APP_PASSWORD_HASH is not set. Generate one with `npm run auth:hash` and add it to .env.",
-      );
-    }
+  return user ?? null;
+}
 
-    const [created] = await db
-      .insert(users)
-      .values({
-        username,
-        email: configuredEmail ?? "admin@localhost",
-        passwordHash,
-      })
-      .returning();
-
-    if (!created) {
-      throw new Error("Could not create the configured user");
-    }
-
-    return created;
-  }
-
-  const nextEmail = configuredEmail ?? existing.email;
-  const nextPasswordHash = passwordHash ?? existing.passwordHash;
-
-  if (
-    nextEmail === existing.email &&
-    nextPasswordHash === existing.passwordHash
-  ) {
-    return existing;
-  }
-
-  const [updated] = await db
-    .update(users)
-    .set({ email: nextEmail, passwordHash: nextPasswordHash })
-    .where(eq(users.id, existing.id))
-    .returning();
-
-  return updated ?? existing;
+export async function countAdmins(): Promise<number> {
+  const [row] = await getDb()
+    .select({ count: sql<number>`count(*)::int` })
+    .from(users)
+    .where(eq(users.role, "admin"));
+  return row?.count ?? 0;
 }
 
 export async function findUserById(id: string): Promise<User | null> {

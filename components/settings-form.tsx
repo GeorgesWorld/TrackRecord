@@ -15,6 +15,9 @@ import {
   type LidarrBulkScope,
 } from "@/lib/actions/integrations";
 import {
+  clearLidarrApiKey,
+  clearListenBrainzToken,
+  clearSubsonicPassword,
   saveSettings,
   testLidarrSettings,
   testListenBrainzSettings,
@@ -25,7 +28,7 @@ import {
   type SubsonicSyncResult,
 } from "@/lib/actions/subsonic";
 import type { SettingsActionState } from "@/lib/actions/types";
-import type { Settings, SubsonicSyncMode } from "@/lib/settings";
+import type { PublicSettings, SubsonicSyncMode } from "@/lib/settings";
 import { ThemeSettingControl } from "./theme-setting";
 
 const initialState: SettingsActionState = { status: "idle" };
@@ -137,7 +140,7 @@ function TestAndSave({
         disabled={pending || disabled}
         className="rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
       >
-        {pending ? "Testing…" : "Test and save"}
+        {pending ? "TestingÃ¢â‚¬Â¦" : "Test and save"}
       </button>
       {state.status === "saved" ? (
         <p role="status" className="text-[11px] leading-relaxed text-success">
@@ -157,7 +160,7 @@ export function SettingsForm({
   settings,
   hiddenSuggestionCount,
 }: {
-  settings: Settings;
+  settings: PublicSettings;
   hiddenSuggestionCount: number;
 }) {
   const router = useRouter();
@@ -253,7 +256,7 @@ export function SettingsForm({
           disabled={pending}
           className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90 disabled:opacity-60"
         >
-          {pending ? "Saving…" : "Save settings"}
+          {pending ? "SavingÃ¢â‚¬Â¦" : "Save settings"}
         </button>
         {state.status === "saved" ? (
           <p className="text-xs text-success">{state.message}</p>
@@ -386,7 +389,11 @@ export function SettingsForm({
                   id="listenbrainzToken"
                   name="listenbrainzToken"
                   type="password"
-                  defaultValue={settings.listenbrainzToken}
+                  placeholder={
+                    settings.listenbrainzTokenSet
+                      ? "Saved â€” enter a new token to replace"
+                      : "Optional"
+                  }
                   autoComplete="off"
                   className={inputClasses}
                 />
@@ -399,6 +406,15 @@ export function SettingsForm({
               disabled={pending}
               state={listenbrainzState}
             />
+            {settings.listenbrainzTokenSet ? (
+              <button
+                type="submit"
+                formAction={clearListenBrainzToken}
+                className="mt-2 text-xs text-muted underline-offset-4 transition-colors hover:text-danger hover:underline"
+              >
+                Clear saved token
+              </button>
+            ) : null}
 
             <div className="mt-4 border-t border-line/70 pt-4">
               <h4 className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
@@ -450,7 +466,7 @@ export function SettingsForm({
                         disabled={restorePending}
                         className="rounded-md border border-line px-3 py-1.5 text-xs text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
                       >
-                        {restorePending ? "Restoring…" : "Show them again"}
+                        {restorePending ? "RestoringÃ¢â‚¬Â¦" : "Show them again"}
                       </button>
                     ) : null}
                   </div>
@@ -485,7 +501,11 @@ export function SettingsForm({
                   id="lidarrApiKey"
                   name="lidarrApiKey"
                   type="password"
-                  defaultValue={settings.lidarrApiKey}
+                  placeholder={
+                    settings.lidarrApiKeySet
+                      ? "Saved â€” enter a new key to replace"
+                      : undefined
+                  }
                   autoComplete="off"
                   className={inputClasses}
                 />
@@ -503,6 +523,15 @@ export function SettingsForm({
               disabled={pending}
               state={lidarrState}
             />
+            {settings.lidarrApiKeySet ? (
+              <button
+                type="submit"
+                formAction={clearLidarrApiKey}
+                className="mt-2 text-xs text-muted underline-offset-4 transition-colors hover:text-danger hover:underline"
+              >
+                Clear saved key
+              </button>
+            ) : null}
 
             <div className="mt-4 border-t border-line/70 pt-4">
               <h4 className="text-[11px] font-medium tracking-[0.16em] text-muted uppercase">
@@ -533,7 +562,7 @@ export function SettingsForm({
                   disabled={bulkPending}
                   className="shrink-0 rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
                 >
-                  {bulkPending ? "Looking…" : "Look for albums in Lidarr"}
+                  {bulkPending ? "LookingÃ¢â‚¬Â¦" : "Look for albums in Lidarr"}
                 </button>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
@@ -590,7 +619,11 @@ export function SettingsForm({
                   id="subsonicPassword"
                   name="subsonicPassword"
                   type="password"
-                  defaultValue={settings.subsonicPassword}
+                  placeholder={
+                    settings.subsonicPasswordSet
+                      ? "Saved â€” enter a new password to replace"
+                      : undefined
+                  }
                   autoComplete="off"
                   className={inputClasses}
                 />
@@ -608,6 +641,15 @@ export function SettingsForm({
               disabled={pending}
               state={subsonicState}
             />
+            {settings.subsonicPasswordSet ? (
+              <button
+                type="submit"
+                formAction={clearSubsonicPassword}
+                className="mt-2 text-xs text-muted underline-offset-4 transition-colors hover:text-danger hover:underline"
+              >
+                Clear saved password
+              </button>
+            ) : null}
 
             <div className="mt-4 border-t border-line/70 pt-4">
               <h4 className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
@@ -647,7 +689,7 @@ export function SettingsForm({
                   disabled={syncPending || subsonicSyncMode === "off"}
                   className="shrink-0 rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
                 >
-                  {syncPending ? "Syncing…" : "Sync now"}
+                  {syncPending ? "SyncingÃ¢â‚¬Â¦" : "Sync now"}
                 </button>
               </div>
               {syncResult ? (

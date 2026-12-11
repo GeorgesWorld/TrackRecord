@@ -16,7 +16,7 @@ const primaryLinks = [
 const itemClasses =
   "block rounded-lg px-3 py-2 text-sm text-cream transition-colors hover:bg-surface-raised hover:text-accent focus-visible:bg-surface-raised focus-visible:text-accent focus-visible:outline-none";
 
-export function SiteMenu() {
+export function SiteMenu({ isAdmin = false }: { isAdmin?: boolean }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -116,6 +116,17 @@ export function SiteMenu() {
                   </Link>
                 </li>
               ))}
+              {isAdmin ? (
+                <li>
+                  <Link
+                    href="/admin"
+                    onClick={() => setOpen(false)}
+                    className={itemClasses}
+                  >
+                    Admin
+                  </Link>
+                </li>
+              ) : null}
             </ul>
           </nav>
 

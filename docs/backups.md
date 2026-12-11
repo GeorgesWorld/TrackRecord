@@ -1,0 +1,46 @@
+# Backups and restore
+
+TrackRecord runs a `pg_dump` daily inside the app container and stores custom-format dumps in the `backups_data` Docker volume, mounted at `/app/backups`.
+
+- Daily copies: last 7.
+- Weekly copies (Sundays): last 4.
+- Manual copies: last 30.
+- Admins can create and download backups from **Admin → Backups**.
+
+## Restore
+
+Restore is deliberately a CLI operation; there is no one-click destructive restore button.
+
+1. Download the chosen `.dump` file from Admin → Backups.
+2. Stop the app so it cannot write while the database is restored:
+
+   ```bash
+   docker compose stop app
+   ```
+
+3. Restore with `pg_restore` from the database container:
+
+   ```bash
+   docker compose exec -T db pg_restore \
+     -U trackrecord -d trackrecord \
+     --clean --if-exists < daily-2026-12-11.dump
+   ```
+
+   On PowerShell, pipe the bytes instead:
+
+   ```powershell
+   Get-Content -AsByteStream daily-2026-12-11.dump |
+     docker compose exec -T db pg_restore -U trackrecord -d trackrecord --clean --if-exists
+   ```
+
+4. Start the app again:
+
+   ```bash
+   docker compose start app
+   ```
+
+5. Sign in and verify albums, settings and integrations. Treat the direct `pg_dump`/`pg_restore` commands as the fallback when the Docker volume itself is lost.
+
+## Secrets
+
+Integration secrets are encrypted with a key derived from `SESSION_SECRET`. A database backup therefore requires the matching `SESSION_SECRET` to decrypt saved credentials. Store the secret with your backups; changing it makes existing encrypted credentials unreadable and they must be re-entered.

@@ -16,7 +16,7 @@ export async function proxy(request: NextRequest) {
   );
   const isSignedIn = Boolean(session.userId);
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname.startsWith("/invite/")) {
     if (isSignedIn) {
       return NextResponse.redirect(new URL("/", request.url));
     }

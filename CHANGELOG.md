@@ -2,6 +2,30 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.1.1] — 2026-12-11 — beta
+
+### Added
+
+- **Multi-user accounts** with admin and user roles. The first admin is bootstrapped from the environment only when the database has no users.
+- Admin account creation, single-use invite links, role promotion/demotion and account deletion.
+- Account management for every user: display name, email, password change, clear journal data and delete account with a typed DELETE confirmation.
+- **Login throttling** after repeated failures.
+- **Admin page** with database health, account management, invitations and scheduled database backups.
+- Daily and weekly `pg_dump` backups with retention, manual backups, download from Admin and documented CLI restore.
+- GitHub release link in the footer showing the current version.
+- Encrypted integration secrets at rest, keyed from `SESSION_SECRET`; secrets are no longer sent back to the Settings UI.
+
+### Changed
+
+- Sign-in now takes a username or email as well as a password.
+- Settings shows saved-secret placeholders and explicit clear actions instead of round-tripping credentials.
+- Environment credentials are bootstrap-only; changing `.env` after first run no longer overwrites account changes.
+
+### Notes
+
+- Changing `SESSION_SECRET` makes existing encrypted integration credentials unreadable; re-enter them after rotating it.
+- Test suites, the background worker and production TLS/deployment are deferred to Later.
+
 ## [1.1.0] — 2026-12-11 — beta
 
 ### Added

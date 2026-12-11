@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 
 import { getDb } from "@/lib/db/client";
 import { appSettings } from "@/lib/db/schema";
+import { decryptSecret } from "@/lib/crypto/credentials";
 import type { LibrarySort, LibraryView } from "@/lib/library";
 
 export const homeViewOptions = ["rating", "recent", "listen-later"] as const;
@@ -35,6 +36,15 @@ export type Settings = {
   subsonicUsername: string;
   subsonicPassword: string;
   subsonicSyncMode: SubsonicSyncMode;
+};
+
+export type PublicSettings = Omit<
+  Settings,
+  "listenbrainzToken" | "lidarrApiKey" | "subsonicPassword"
+> & {
+  listenbrainzTokenSet: boolean;
+  lidarrApiKeySet: boolean;
+  subsonicPasswordSet: boolean;
 };
 
 export const defaultSettings: Settings = {
@@ -114,14 +124,33 @@ export async function getSettings(userId: string): Promise<Settings> {
       Math.max(1, row.newReleaseWindowMonths ?? 12),
     ),
     listenbrainzUsername: row.listenbrainzUsername ?? "",
-    listenbrainzToken: row.listenbrainzToken ?? "",
+    listenbrainzToken: decryptSecret(row.listenbrainzToken),
     lidarrUrl: row.lidarrUrl ?? "",
-    lidarrApiKey: row.lidarrApiKey ?? "",
+    lidarrApiKey: decryptSecret(row.lidarrApiKey),
     subsonicUrl: row.subsonicUrl ?? "",
     subsonicUsername: row.subsonicUsername ?? "",
-    subsonicPassword: row.subsonicPassword ?? "",
+    subsonicPassword: decryptSecret(row.subsonicPassword),
     subsonicSyncMode: isSubsonicSyncMode(row.subsonicSyncMode)
       ? row.subsonicSyncMode
       : "off",
+  };
+}
+
+export async function getPublicSettings(
+  userId: string,
+): Promise<PublicSettings> {
+  const settings = await getSettings(userId);
+  const {
+    listenbrainzToken,
+    lidarrApiKey,
+    subsonicPassword,
+    ...rest
+  } = settings;
+
+  return {
+    ...rest,
+    listenbrainzTokenSet: Boolean(listenbrainzToken),
+    lidarrApiKeySet: Boolean(lidarrApiKey),
+    subsonicPasswordSet: Boolean(subsonicPassword),
   };
 }
