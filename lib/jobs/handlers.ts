@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { refreshDiscoveryForUser } from "@/lib/discovery";
+import { sendDigestForUser } from "@/lib/email/digest";
 import { requestAlbumInLidarrForUser } from "@/lib/integrations/lidarr-sync";
 import { syncSubsonicAlbumForUser } from "@/lib/integrations/subsonic-sync";
 import type { ClaimedJob } from "@/lib/jobs/queue";
@@ -37,6 +38,12 @@ export async function handleJob(job: ClaimedJob): Promise<void> {
     case "discovery.refresh": {
       const { userId } = discoveryPayload.parse(job.payload);
       await refreshDiscoveryForUser(userId);
+      return;
+    }
+
+    case "notifications.digest": {
+      const { userId } = discoveryPayload.parse(job.payload);
+      await sendDigestForUser(userId);
       return;
     }
 

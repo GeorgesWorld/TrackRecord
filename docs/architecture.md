@@ -61,6 +61,10 @@ Cover art is built from the Cover Art Archive release-group URL and rendered thr
 - Scheduled `pg_dump` backups and restore are covered in [backups.md](backups.md).
 - Durable background jobs are covered in [jobs.md](jobs.md).
 
+## Email
+
+Optional SMTP-backed digests are queued by a scheduler started from `instrumentation.ts` and delivered by the job worker. Preferences live on `app_settings`; `email_log` makes sends idempotent. Messages include signed one-click unsubscribe links, and SMTP credentials stay in the environment. See [notifications.md](notifications.md).
+
 ## Theming
 
 The palette is monochrome on `#242424` and `#f6f5ef`, with two semantic accents for ratings: pink for Loved and gold for Desert Island Disks. Theme selection is device-local (`localStorage`, key `tr-mode`) and applied by an inline script before first paint to avoid a flash. Light, Dark, and Auto are supported; Auto resolves through `prefers-color-scheme` and follows system changes live.
@@ -74,6 +78,7 @@ lib/actions/         Server Actions (auth, accounts, users, admin backups, entri
 lib/auth/            password hashing, session config, route helpers, login throttle
 lib/backups.ts       scheduled pg_dump backups, retention and safe file lookup
 lib/crypto/          AES-256-GCM encryption for stored credentials
+lib/email/           SMTP transport, digest generation, templates, scheduler and unsubscribe tokens
 lib/db/              Drizzle client and schema
 lib/integrations/    third-party clients such as Lidarr
 lib/jobs/            durable Postgres job queue, handlers and the worker
@@ -81,8 +86,8 @@ lib/musicbrainz/     MusicBrainz client and types
 lib/discovery.ts     ListenBrainz recommendations and New Releases, with the stored snapshot
 lib/discovery-scheduler.ts  timer that queues discovery refreshes
 lib/settings.ts      account settings defaults and validation
-docs/                architecture, data model, terminology, integrations, CSV import, backups, jobs, roadmap
-instrumentation.ts   starts the job worker and discovery/backup schedulers when the server boots
+docs/                architecture, data model, terminology, integrations, CSV import, backups, jobs, notifications, roadmap
+instrumentation.ts   starts the job worker and discovery/backup/email schedulers when the server boots
 proxy.ts             Next 16 request guard (formerly middleware)
 scripts/             maintenance scripts (password hashing, credential encryption)
 ```

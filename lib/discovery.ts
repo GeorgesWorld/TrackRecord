@@ -378,6 +378,46 @@ export async function refreshDiscoveryForUser(userId: string): Promise<void> {
   await refreshDiscovery(userId, settings);
 }
 
+/**
+ * Returns releases from the stored snapshot, refreshing it first when it is
+ * stale. Used by the email digest so new-release alerts are current.
+ */
+export async function getFreshDiscoveryReleases(
+  userId: string,
+): Promise<DiscoveryAlbum[]> {
+  const db = getDb();
+  const settings = await getSettings(userId);
+  const now = Date.now();
+
+  const readSnapshot = async () => {
+    const [snapshot] = await db
+      .select({
+        payload: discoverySnapshots.payload,
+        refreshedAt: discoverySnapshots.refreshedAt,
+        refreshingSince: discoverySnapshots.refreshingSince,
+      })
+      .from(discoverySnapshots)
+      .where(eq(discoverySnapshots.userId, userId))
+      .limit(1);
+    return snapshot;
+  };
+
+  let snapshot = await readSnapshot();
+  const stale =
+    !snapshot?.refreshedAt ||
+    now - snapshot.refreshedAt.getTime() > SNAPSHOT_TTL_MS;
+  const running =
+    snapshot?.refreshingSince != null &&
+    now - snapshot.refreshingSince.getTime() < REFRESH_LOCK_MS;
+
+  if (stale && !running) {
+    await refreshDiscovery(userId, settings);
+    snapshot = await readSnapshot();
+  }
+
+  return readPayload(snapshot?.payload).releases;
+}
+
 /** Queues a refresh; the durable worker performs the network work. */
 async function scheduleRefresh(userId: string): Promise<void> {
   try {

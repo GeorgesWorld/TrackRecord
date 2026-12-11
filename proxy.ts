@@ -16,6 +16,10 @@ export async function proxy(request: NextRequest) {
   );
   const isSignedIn = Boolean(session.userId);
 
+  if (pathname.startsWith("/api/notifications/unsubscribe")) {
+    return response;
+  }
+
   if (pathname === "/login" || pathname.startsWith("/invite/")) {
     if (isSignedIn) {
       return NextResponse.redirect(new URL("/", request.url));
@@ -41,6 +45,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next|brand/|favicon.ico|icon.png|apple-icon.png|api/health).*)",
+    "/((?!_next|brand/|favicon.ico|icon.png|apple-icon.png|api/health|api/notifications/unsubscribe).*)",
   ],
 };

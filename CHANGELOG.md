@@ -2,6 +2,30 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.4.0] — 2026-12-11
+
+### Added
+
+- **Email notifications** with optional daily or weekly digests.
+- **New-release alerts:** recent releases from artists rated at or above the account's release threshold, excluding tracked and hidden albums.
+- **Rating prompts:** listened albums that still have no rating, sent at most once per album.
+- Per-account preferences for frequency and which sections to include, plus a **Send test email** action in Settings.
+- SMTP configuration through environment variables, with `APP_URL` for links.
+- Signed one-click unsubscribe links and `List-Unsubscribe` headers; the endpoint works without signing in.
+- `email_log` delivery history so digests and individual alerts are never sent twice.
+- Admin health card showing whether email is configured and how many messages went out in the last seven days.
+
+### Changed
+
+- The durable job queue now handles `notifications.digest` jobs; the email scheduler only queues work and never blocks a request.
+- Roadmap no longer lists email sending as out of scope.
+
+### Notes
+
+- Email stays off until `SMTP_HOST` and `SMTP_FROM` are set. Preferences can be saved before that and take effect once configured.
+- Email addresses are not verified; use the test-email action to confirm delivery.
+- Digest times are UTC. `EMAIL_DIGEST_HOUR_UTC` defaults to 8 and `EMAIL_WEEKLY_DAY` to Monday.
+
 ## [1.3.1] — 2026-12-11
 
 ### Added

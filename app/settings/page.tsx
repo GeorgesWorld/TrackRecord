@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 
 import { AccountSettings } from "@/components/account-settings";
+import { EmailSettingsForm } from "@/components/email-settings-form";
 import { ImportForm } from "@/components/import-form";
 import { SettingsForm } from "@/components/settings-form";
 import { SiteHeader } from "@/components/site-header";
 import { requireUser } from "@/lib/auth/session";
 import { getHiddenSuggestionCount } from "@/lib/discovery";
+import { isEmailConfigured } from "@/lib/email/config";
 import { getPublicSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +61,32 @@ export default async function SettingsPage() {
             isAdmin={user.role === "admin"}
           />
         </div>
+
+        <section
+          aria-labelledby="email-heading"
+          className="mt-5 rounded-2xl border border-line bg-surface/50 p-5 sm:p-6"
+        >
+          <h2
+            id="email-heading"
+            className="text-sm font-semibold tracking-[0.22em] uppercase"
+          >
+            Email notifications
+          </h2>
+          <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted">
+            Get a digest of new releases from artists you rate highly and
+            gentle reminders for albums you listened to but have not rated.
+            Emails are optional and off by default.
+          </p>
+          <div className="mt-4">
+            <EmailSettingsForm
+              email={user.email}
+              frequency={settings.emailNotifications}
+              newReleases={settings.emailNewReleases}
+              ratingPrompts={settings.emailRatingPrompts}
+              configured={isEmailConfigured()}
+            />
+          </div>
+        </section>
 
         <section
           aria-labelledby="import-heading"

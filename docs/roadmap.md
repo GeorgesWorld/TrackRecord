@@ -27,23 +27,22 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 21 — V1.1 polish:** CSV export, Gallery/List/Table home views, artist search results with discography pop-outs, full-length album callouts on artist pages, and general snagging.
 - **Milestone 22 — accounts and operations:** multi-user accounts with admin and user roles, bootstrap-only seeding, admin account creation, invite links, role changes, profile and password management, clear-data and delete-account flows, login throttling, encrypted integration secrets, an admin health page, scheduled and manual backups with documented restore, the versioned GitHub footer link, and a docs refresh.
 - **Milestone 23 — background worker:** a durable Postgres job queue with an in-process worker, retries and backoff, deduplication, stale-lock recovery and retention; Lidarr requests, Subsonic album syncs and discovery refreshes now run as queued jobs instead of `after()` callbacks, with queue health and failed-job retry in Admin.
+- **Milestone 24 — email notifications:** optional daily or weekly digests with new releases from artists rated highly and prompts for listened but unrated albums; SMTP delivery, signed one-click unsubscribe, delivery history, a Settings test-email action and an Admin email health card.
 
 ## Later
 
 - **New Releases page:** give New Releases a dedicated route with the release window and artist metadata, instead of only the section on Track a Record.
 - **Automated tests:** integration coverage around entries, CSV import/export, accounts, jobs and discovery, plus a browser smoke suite and CI.
 - **Production deployment hardening:** reverse proxy, TLS, registry-pushed images and an external deployment runbook.
-- **Open registration:** self-service sign-up with email verification, once outbound email exists. Until then, admins create accounts or issue invite links.
+- **Open registration:** self-service sign-up with email verification. Until then, admins create accounts or issue invite links.
 - **Dependency advisory cleanup:** production dependencies audit clean; the remaining moderate advisories are in `drizzle-kit`'s dev-only `@esbuild-kit` chain and need an upstream release rather than a forced downgrade.
 - **Record Wall:** full-screen artwork grid with hover navigation and ambient rotation. The menu item is visible but disabled until the route exists.
-- **Email notifications:** new-release alerts and rating prompts. `users.email` exists, but nothing is sent and the redesign deliberately keeps alerts on the Track a Record page.
 - **Desktop/mobile shells:** standalone streamer UI, live wallpaper exports and printable artwork.
 - **Public Profiles and Social features:** profiles, follows, comments.
 - **OpenID Integration** - For use with authelia or authentik.
 
 ## Explicitly out of scope for now
 
-- Email sending in this version.
 - Exact Spotify or Apple Music album links (they need developer apps and token storage).
 - Wallpaper export and standalone streamer shells.
 - **Discogs collection sync** beyond the initial import.

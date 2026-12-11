@@ -16,8 +16,9 @@ import {
 import { retryFailedJobs } from "@/lib/actions/jobs";
 import { requireAdmin } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
-import { invites, jobs, users } from "@/lib/db/schema";
+import { emailLog, invites, jobs, users } from "@/lib/db/schema";
 import { listBackups } from "@/lib/backups";
+import { isEmailConfigured } from "@/lib/email/config";
 import { formatShortDate } from "@/lib/dates";
 import { APP_VERSION, GITHUB_REPO_URL } from "@/lib/version";
 
@@ -31,7 +32,7 @@ export default async function AdminPage() {
   const admin = await requireAdmin();
   const db = getDb();
 
-  const [userRows, inviteRows, backups, jobStatusRows, failedJobs] =
+  const [userRows, inviteRows, backups, jobStatusRows, failedJobs, emailCountRow] =
     await Promise.all([
       db
         .select({
@@ -70,6 +71,15 @@ export default async function AdminPage() {
         .where(eq(jobs.status, "failed"))
         .orderBy(desc(jobs.updatedAt))
         .limit(5),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(emailLog)
+        .where(
+          and(
+            gt(emailLog.sentAt, sql`now() - interval '7 days'`),
+            eq(emailLog.kind, "delivery"),
+          ),
+        ),
     ]);
 
   let databaseUp = true;
@@ -88,6 +98,8 @@ export default async function AdminPage() {
   const pendingJobs = jobCounts.get("pending") ?? 0;
   const runningJobs = jobCounts.get("running") ?? 0;
   const failedJobCount = jobCounts.get("failed") ?? 0;
+  const emailsConfigured = isEmailConfigured();
+  const emailsSent = emailCountRow[0]?.count ?? 0;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 sm:px-10">
@@ -131,7 +143,7 @@ export default async function AdminPage() {
             </a>
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-xl border border-line bg-ink/30 p-3">
               <p className="text-[10px] tracking-[0.14em] text-muted uppercase">
                 Database
@@ -171,6 +183,21 @@ export default async function AdminPage() {
                   {failedJobCount} failed
                 </p>
               ) : null}
+            </div>
+            <div className="rounded-xl border border-line bg-ink/30 p-3">
+              <p className="text-[10px] tracking-[0.14em] text-muted uppercase">
+                Email
+              </p>
+              <p
+                className={`mt-1 text-sm ${
+                  emailsConfigured ? "text-success" : "text-muted"
+                }`}
+              >
+                {emailsConfigured ? "Configured" : "Not configured"}
+              </p>
+              <p className="mt-0.5 text-[10px] text-muted">
+                {emailsSent} sent in 7 days
+              </p>
             </div>
           </div>
 

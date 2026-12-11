@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  boolean,
   date,
   index,
   integer,
@@ -107,6 +108,34 @@ export const jobs = pgTable(
       .where(
         sql`${table.dedupeKey} is not null and ${table.status} in ('pending', 'running')`,
       ),
+  ],
+);
+
+/**
+ * Tracks which notification items have already been emailed. Dedupe keys are
+ * scoped per user and kind: a release mbid, an album id for rating prompts, or
+ * an ISO date for digest deliveries.
+ */
+export const emailLog = pgTable(
+  "email_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    dedupeKey: text("dedupe_key").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("email_log_user_kind_key_idx").on(
+      table.userId,
+      table.kind,
+      table.dedupeKey,
+    ),
+    index("email_log_user_sent_idx").on(table.userId, table.sentAt),
   ],
 );
 
@@ -278,6 +307,11 @@ export const appSettings = pgTable(
     subsonicUsername: text("subsonic_username"),
     subsonicPassword: text("subsonic_password"),
     subsonicSyncMode: text("subsonic_sync_mode").notNull().default("off"),
+    emailNotifications: text("email_notifications").notNull().default("off"),
+    emailNewReleases: boolean("email_new_releases").notNull().default(true),
+    emailRatingPrompts: boolean("email_rating_prompts")
+      .notNull()
+      .default(true),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -302,6 +336,10 @@ export const appSettings = pgTable(
     check(
       "app_settings_subsonic_sync_mode_check",
       sql`${table.subsonicSyncMode} in ('off', 'ratings', 'ratings-favourites')`,
+    ),
+    check(
+      "app_settings_email_notifications_check",
+      sql`${table.emailNotifications} in ('off', 'daily', 'weekly')`,
     ),
   ],
 );

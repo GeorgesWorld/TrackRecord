@@ -5,13 +5,16 @@ export async function register() {
     { startDiscoveryScheduler },
     { startBackupScheduler },
     { startJobWorker },
+    { startEmailScheduler },
   ] = await Promise.all([
     import("@/lib/discovery-scheduler"),
     import("@/lib/backups"),
     import("@/lib/jobs/worker"),
+    import("@/lib/email/scheduler"),
   ]);
 
   startJobWorker();
+  startEmailScheduler();
   startDiscoveryScheduler();
   startBackupScheduler();
 }

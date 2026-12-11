@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v1.3.1**.
+Current release: **v1.4.0**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -19,6 +19,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - **CSV import and export** for albums and entries, with a documented format, downloadable template and a full-library export.
 - ListenBrainz recommendations and New Releases from artists you rate highly, shown on the Track a Record page and refreshed in the background and on a schedule so the page stays fast.
 - **Durable background jobs:** Lidarr requests, Subsonic syncs and discovery refreshes run through a Postgres-backed worker with retries, deduplication and failed-job retry in Admin.
+- **Email notifications:** optional daily or weekly digests with new releases from artists you rate highly and prompts for albums you listened to but have not rated, with one-click unsubscribe.
 - **Multi-user accounts** with admin and user roles. The first admin is created from the environment on first sign-in; additional accounts come from **Admin → Accounts** or from single-use invite links that expire after seven days.
 - **Account management** for every user: display name, email, password change, clear journal data, or delete the account after typing `DELETE`.
 - **Admin page** with database health, account administration, pending invitations, and scheduled `pg_dump` backups that can be downloaded or restored from the command line.
@@ -103,6 +104,7 @@ TrackRecord uses a monochrome palette built on `#242424` (ink) and `#f6f5ef` (cr
 - [docs/csv-import.md](docs/csv-import.md) — CSV format and import behaviour
 - [docs/backups.md](docs/backups.md) — scheduled backups and restore
 - [docs/jobs.md](docs/jobs.md) — background job queue and worker
+- [docs/notifications.md](docs/notifications.md) — email digests, SMTP setup and unsubscribe
 - [docs/roadmap.md](docs/roadmap.md) — done, next and later work
 - [CHANGELOG.md](CHANGELOG.md) — release history
 
@@ -135,3 +137,4 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 21 (V1.1 polish):** CSV export, Gallery/List/Table home views, artist search results with discography pop-outs, full-length album callouts on artist pages and general snagging.
 - **Milestone 22 (accounts and operations):** multi-user accounts with admin and user roles, bootstrap-only seeding, admin account creation and invite links, role changes, profile and password management, clear-data and delete-account flows, login throttling, encrypted integration secrets, an admin health page, scheduled and manual backups with documented restore, and the versioned GitHub footer link.
 - **Milestone 23 (background worker):** a durable Postgres job queue and worker with retries, backoff, deduplication, stale-lock recovery and retention; Lidarr, Subsonic and discovery work no longer runs in `after()` callbacks, and Admin shows queue health plus failed-job retry.
+- **Milestone 24 (email notifications):** optional daily or weekly digests with new releases from artists you rate highly and prompts for listened but unrated albums; SMTP configuration, signed one-click unsubscribe, delivery history and a Settings test-email action.

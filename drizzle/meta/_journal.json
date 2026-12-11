@@ -71,6 +71,13 @@
       "when": 1797000121673,
       "tag": "0009_marvelous_the_call",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797031631950,
+      "tag": "0010_serious_stardust",
+      "breakpoints": true
     }
   ]
 }
