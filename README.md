@@ -15,7 +15,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - Album pages with cover art, tracklist, genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a Subsonic/Navidrome check that links to the album when your music server has it, and automatic Lidarr requests when an album is first tracked.
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
 - **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**.
-- **CSV import** for albums and entries, with a documented format and downloadable template.
+- **CSV import and export** for albums and entries, with a documented format, downloadable template and a full-library export.
 - ListenBrainz recommendations and New Releases from artists you rate highly, shown on the Track a Record page and refreshed in the background and on a schedule so the page stays fast.
 
 ## Planned Features

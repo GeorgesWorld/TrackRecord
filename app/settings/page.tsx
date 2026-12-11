@@ -65,6 +65,25 @@ export default async function SettingsPage() {
           <div className="mt-4">
             <ImportForm />
           </div>
+
+          <div className="mt-6 border-t border-line/70 pt-4">
+            <h3
+              id="export-heading"
+              className="text-xs font-semibold tracking-[0.16em] text-muted uppercase"
+            >
+              Export
+            </h3>
+            <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted">
+              Download every entry as a CSV in the same format used by import.
+            </p>
+            <a
+              href="/api/export"
+              download
+              className="mt-3 inline-flex rounded-md border border-line px-3 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent"
+            >
+              Export CSV
+            </a>
+          </div>
         </section>
 
         <section

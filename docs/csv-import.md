@@ -10,6 +10,10 @@ Settings → Import accepts a UTF-8 CSV file and upserts one entry per row. Exis
 
 Download the empty template from `/templates/trackrecord-import.csv`.
 
+## Export
+
+Settings → Import → **Export CSV** downloads every entry as `trackrecord-export.csv` using the same columns as the import. It is a straight database export: MBIDs, entry values, tags joined with `|`, and favourite tracks joined with `|`. Re-importing the file is the round-trip restore path.
+
 ## Columns
 
 | Column | Required | Values |
