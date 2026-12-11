@@ -24,6 +24,7 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 18 — recommendation tuning:** one-click hiding for suggestions with restore in Settings, a configurable minimum scrobble count, and a configurable New Releases window (default 12 months).
 - **Milestone 19 — scheduled discovery refresh:** an in-process scheduler keeps stored suggestions warm between visits instead of refreshing only when Track a Record is opened.
 - **Milestone 20 — Subsonic sync:** optional album-rating sync and favourite-track starring to a Subsonic/Navidrome server, with automatic sync on entry changes and a manual Sync now action.
+- **Milestone 21 — V1.1 polish:** CSV export, Gallery/List/Table home views, artist search results with discography pop-outs, full-length album callouts on artist pages, and general snagging.
 - **Polish** — tidy up, snagging, skeletons, empty states, error handling
 
 ## Next
@@ -34,14 +35,12 @@ No active items right now; see Later.
 
 - **New Releases page:** give New Releases a dedicated route with the release window and artist metadata, instead of only the section on Track a Record.
 - **Record Wall:** full-screen artwork grid with hover navigation and ambient rotation. The menu item is visible but disabled until the route exists.
-- **Scrobble import:** ListenBrainz or Last.fm history backfill, mapping scrobbles to release groups. The current ListenBrainz use is recommendations only.
 - **Email notifications:** new-release alerts and rating prompts. `users.email` exists, but nothing is sent and the redesign deliberately keeps alerts on the Track a Record page.
 - **Account management:** display name, email and password changes. Deferred until the environment-seeding strategy becomes bootstrap-only or change-detected.
 - **Encrypted integration credentials** at rest, keyed from `SESSION_SECRET`.
 - **Multi-user accounts and public profiles.**
 - **Desktop/mobile shells:** standalone streamer UI, live wallpaper exports and printable artwork.
 - **Social features:** profiles, follows, comments.
-- **Export to CSV** produces CSV file from user data in same format as import.
 
 ## Explicitly out of scope for now
 

@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v1.0.0**.
+Current release: **v1.1.0 (beta)**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -90,6 +90,7 @@ TrackRecord uses a monochrome palette built on `#242424` (ink) and `#f6f5ef` (cr
 - [docs/integrations.md](docs/integrations.md) — MusicBrainz, ListenBrainz, Lidarr, Subsonic and streaming links
 - [docs/csv-import.md](docs/csv-import.md) — CSV format and import behaviour
 - [docs/roadmap.md](docs/roadmap.md) — done, next and later work
+- [CHANGELOG.md](CHANGELOG.md) — release history
 
 ## Brand
 
