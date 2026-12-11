@@ -259,7 +259,10 @@ export default async function Home({ searchParams }: HomeProps) {
               </>
             ) : albums.length > 0 ? (
               layout === "list" ? (
-                <WallList albums={albums} />
+                <WallList
+                  albums={albums}
+                  groupByRating={sort === "rating"}
+                />
               ) : (
                 <WallTable albums={albums} />
               )
