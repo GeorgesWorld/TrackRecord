@@ -1,11 +1,11 @@
 import "server-only";
 
 import { and, eq, inArray } from "drizzle-orm";
-import { after } from "next/server";
 
 import { getDb } from "@/lib/db/client";
 import { albums, entries } from "@/lib/db/schema";
 import { syncAlbumToSubsonic } from "@/lib/integrations/subsonic";
+import { enqueueJob } from "@/lib/jobs/queue";
 import { getSettings, type Settings } from "@/lib/settings";
 import { isAdminUser } from "@/lib/users";
 
@@ -108,31 +108,48 @@ async function libraryTargets(userId: string): Promise<SyncTarget[]> {
   }));
 }
 
+function emptySummary(): SubsonicLibrarySummary {
+  return {
+    albumsSynced: 0,
+    ratingsSynced: 0,
+    tracksStarred: 0,
+    tracksSkipped: 0,
+    tracksFailed: 0,
+    albumsNotFound: 0,
+    albumsFailed: 0,
+  };
+}
+
 /** Syncs the whole library for the manual Settings action. */
 export async function syncSubsonicLibrary(
   userId: string,
 ): Promise<SubsonicLibrarySummary> {
-  if (!(await isAdminUser(userId))) {
-    return {
-      albumsSynced: 0,
-      ratingsSynced: 0,
-      tracksStarred: 0,
-      tracksSkipped: 0,
-      tracksFailed: 0,
-      albumsNotFound: 0,
-      albumsFailed: 0,
-    };
-  }
+  if (!(await isAdminUser(userId))) return emptySummary();
 
   const settings = await getSettings(userId);
   return syncTargets(settings, await libraryTargets(userId));
 }
 
-async function syncAlbumIds(
+/** Worker handler: pushes one album's rating and favourite tracks. */
+export async function syncSubsonicAlbumForUser(
+  userId: string,
+  albumId: string,
+): Promise<void> {
+  if (!(await isAdminUser(userId))) return;
+
+  const summary = await syncSubsonicAlbums(userId, [albumId]);
+  if (summary.albumsFailed > 0) {
+    throw new Error(
+      `Subsonic sync failed for ${summary.albumsFailed} album(s).`,
+    );
+  }
+}
+
+async function syncSubsonicAlbums(
   userId: string,
   albumIds: string[],
-): Promise<void> {
-  if (albumIds.length === 0) return;
+): Promise<SubsonicLibrarySummary> {
+  if (albumIds.length === 0) return emptySummary();
 
   const settings = await getSettings(userId);
   if (
@@ -141,7 +158,7 @@ async function syncAlbumIds(
     !settings.subsonicUsername ||
     !settings.subsonicPassword
   ) {
-    return;
+    return emptySummary();
   }
 
   const rows = await getDb()
@@ -167,25 +184,32 @@ async function syncAlbumIds(
     favouriteTracks: favouriteTracks(row.favouriteTracks),
   }));
 
-  await syncTargets(settings, targets);
+  return syncTargets(settings, targets);
 }
 
 /**
- * Runs after the response so saving or importing entries never waits on the
- * music server. Called for every saved entry; the mode decides what is pushed.
+ * Queues a music-server sync for saved entries. The worker performs the HTTP
+ * work, so saving or importing entries never waits on the music server.
  */
-export function scheduleSubsonicAlbumSync(
+export async function scheduleSubsonicAlbumSync(
   userId: string,
   albumIds: string[],
-): void {
-  if (albumIds.length === 0) return;
+): Promise<void> {
+  const ids = [...new Set(albumIds)].filter(Boolean);
+  if (ids.length === 0) return;
+  if (!(await isAdminUser(userId))) return;
 
-  after(async () => {
-    try {
-      if (!(await isAdminUser(userId))) return;
-      await syncAlbumIds(userId, albumIds);
-    } catch (error) {
-      console.error("Subsonic sync failed", error);
-    }
-  });
+  try {
+    await Promise.all(
+      ids.map((albumId) =>
+        enqueueJob(
+          "subsonic.sync-album",
+          { userId, albumId },
+          { dedupeKey: `subsonic:${userId}:${albumId}` },
+        ),
+      ),
+    );
+  } catch (error) {
+    console.error("Could not queue Subsonic sync", error);
+  }
 }

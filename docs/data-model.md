@@ -35,6 +35,26 @@ Single-use invitations created by an admin. The token is random and expires afte
 
 Failed sign-in counters keyed by a hash of the client address. Five failures block that key for fifteen minutes; a successful sign-in deletes the row. The table is disposable operational state, not user data.
 
+### `jobs`
+
+Durable background work. See [jobs.md](jobs.md) for the lifecycle, handlers and worker configuration.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | primary key |
+| `type` | text | job kind, e.g. `lidarr.request-album` |
+| `payload` | jsonb | handler-specific data, including the owning user |
+| `dedupe_key` | text | optional; blocks duplicate pending/running work |
+| `status` | text | `pending`, `running`, `succeeded` or `failed` |
+| `priority` | integer | higher values are claimed first |
+| `run_at` | timestamptz | earliest claim time; moved forward by retry backoff |
+| `attempts`, `max_attempts` | integer | claim count and retry budget (default 5) |
+| `locked_at`, `locked_by` | timestamptz, text | lease held by a running worker |
+| `last_error` | text | most recent failure message |
+| `created_at`, `updated_at`, `completed_at` | timestamptz | audit timestamps |
+
+A partial unique index on `(type, dedupe_key)` covers pending and running rows. The claim index covers `(status, run_at)`. Succeeded rows are pruned after seven days and failed rows after thirty.
+
 ### `albums`
 
 One row per MusicBrainz release group; pressings collapse into one album.

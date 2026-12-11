@@ -36,7 +36,7 @@ Recommendations from recently scrobbled releases that are not already in TrackRe
 - The **Recommendations from your scrobbles** subsection of the ListenBrainz settings holds the minimum scrobble count (three by default, adjustable from 1 to 10) and the restore action for hidden suggestions.
 - Reads `GET /1/user/<username>/listens?count=100` from `lib/discovery.ts`, groups listens by release group, and only recommends groups that reach the configured minimum scrobbles.
 - The top six groups are resolved through MusicBrainz for title, artist, year and cover art.
-- Recommendations are cached in Postgres per user and are only shown on the Track a Record page. The page reads the last snapshot immediately; when it is missing or older than 15 minutes, a refresh runs after the response via `after()` and the page polls briefly for the result. Changing the ListenBrainz username, the minimum scrobbles, the release threshold or the release window discards the stored snapshot and rebuilds it with the new settings.
+- Recommendations are cached in Postgres per user and are only shown on the Track a Record page. The page reads the last snapshot immediately; when it is missing or older than 15 minutes, a `discovery.refresh` job is queued and the page polls briefly for the result. Changing the ListenBrainz username, the minimum scrobbles, the release threshold or the release window discards the stored snapshot and rebuilds it with the new settings.
 - Every suggestion has a single ✕ button. Hiding one removes it from both lists immediately; Settings shows how many are hidden and can bring them all back.
 - ListenBrainz does **not** provide genres for release groups. Genre auto-fill uses MusicBrainz plus genres already used in the user's TrackRecord.
 
@@ -54,7 +54,7 @@ For artists with at least one album rated at or above the configured threshold, 
 
 ## Scheduled discovery refresh
 
-The app runs one in-process scheduler per server instance, started from `instrumentation.ts`. Every five minutes it refreshes any snapshot older than the 15-minute TTL, so suggestions are ready before Track a Record is opened. It only writes when a snapshot is stale, and the same database claim used by page loads prevents duplicate refreshes across instances. Set `DISCOVERY_REFRESH_INTERVAL_MS` to override the five-minute tick (minimum 10 seconds); this is mainly useful for testing. The timer is best-effort: if the app is stopped, no refresh runs until it starts again.
+The app runs one scheduler per server instance, started from `instrumentation.ts`. Every five minutes it queues refresh jobs for snapshots older than the 15-minute TTL, so suggestions are ready before Track a Record is opened. The durable worker performs the network work; the same database claim used by page loads prevents duplicate refreshes across instances. Set `DISCOVERY_REFRESH_INTERVAL_MS` to override the five-minute tick (minimum 10 seconds); this is mainly useful for testing. The timer is best-effort: if the app is stopped, no refresh is queued until it starts again, and queued jobs wait for the worker.
 
 ## Streaming search links
 
@@ -73,7 +73,7 @@ TrackRecord requests albums in Lidarr automatically and also offers a manual bul
 - Lidarr identifies artists and albums by MusicBrainz IDs, so TrackRecord matches on the stored artist and release-group MBIDs.
 - Requesting an album adds the artist unmonitored when it is not in Lidarr, then adds the release group monitored and starts a search. Nothing else by the artist is downloaded.
 - If the album is already in Lidarr, the request is a no-op that reports the existing album instead of duplicating it.
-- Saving an album's **first entry** also requests it automatically, including albums added through CSV import. The request runs with Next's `after()` once the response is sent, so tracking an album never waits on Lidarr; missing credentials and failures are logged and otherwise ignored.
+- Saving an album's **first entry** also requests it automatically, including albums added through CSV import. The request is queued as a `lidarr.request-album` job, so tracking an album never waits on Lidarr; missing credentials are a no-op and failures retry in the background. See [jobs.md](jobs.md).
 - Errors are returned as inline status text and never block the journal; a request failure leaves the entry untouched.
 - The client lives in `lib/integrations/lidarr.ts`, uses `X-Api-Key`, and gives up after 20 seconds.
 
@@ -104,7 +104,7 @@ Settings → Subsonic / Navidrome has a **Rating Sync** subsection with a mode a
 - **Off** (default), **Album ratings only**, or **Album ratings + favourite tracks**.
 - Album ratings are pushed with `setRating` on the matched album. Subsonic only accepts whole stars, so 0.5–5 ratings are rounded to 1–5; Loved and Desert Island Disks become five stars.
 - Favourite tracks are matched by normalized title against the album's songs and starred with `star`. Unmatched titles are reported. Stars are only added, never removed, and unrated albums are not cleared on the server.
-- Saving an entry, including through CSV import, triggers a background sync for that album when sync is enabled. The **Sync now** button saves the chosen mode and pushes the whole library, reporting albums synced, ratings, stars, unmatched tracks and failures.
+- Saving an entry, including through CSV import, queues a background sync for that album when sync is enabled. The **Sync now** button saves the chosen mode and pushes the whole library, reporting albums synced, ratings, stars, unmatched tracks and failures.
 - Clearing the server URL, username and password and pressing **Test and save** disables the integration and turns sync off.
 
 ## CSV import

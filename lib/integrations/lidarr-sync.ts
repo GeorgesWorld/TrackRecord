@@ -1,69 +1,60 @@
 import "server-only";
 
-import { inArray } from "drizzle-orm";
-import { after } from "next/server";
+import { eq } from "drizzle-orm";
 
 import { getDb } from "@/lib/db/client";
 import { albums } from "@/lib/db/schema";
-import {
-  LidarrError,
-  requestAlbumInLidarr,
-  type LidarrArtistCache,
-} from "@/lib/integrations/lidarr";
+import { requestAlbumInLidarr } from "@/lib/integrations/lidarr";
+import { enqueueJob } from "@/lib/jobs/queue";
 import { getSettings } from "@/lib/settings";
 import { isAdminUser } from "@/lib/users";
 
 /**
- * Requests newly tracked albums in Lidarr after the response has been sent, so
- * saving an entry never waits on the integration. Missing credentials and
- * Lidarr failures are logged and otherwise ignored.
+ * Queues Lidarr requests for newly tracked albums. The worker performs the
+ * HTTP work, so saving or importing an entry never waits on Lidarr.
  */
-export function scheduleLidarrSync(
+export async function scheduleLidarrSync(
   userId: string,
   albumIds: string[],
-): void {
+): Promise<void> {
   const ids = [...new Set(albumIds)].filter(Boolean);
   if (ids.length === 0) return;
+  if (!(await isAdminUser(userId))) return;
 
-  after(async () => {
-    try {
-      if (!(await isAdminUser(userId))) return;
+  try {
+    await Promise.all(
+      ids.map((albumId) =>
+        enqueueJob(
+          "lidarr.request-album",
+          { userId, albumId },
+          { dedupeKey: `lidarr:${userId}:${albumId}` },
+        ),
+      ),
+    );
+  } catch (error) {
+    console.error("Could not queue Lidarr sync", error);
+  }
+}
 
-      const settings = await getSettings(userId);
-      if (!settings.lidarrUrl || !settings.lidarrApiKey) return;
+/** Worker handler: requests one album in Lidarr, or no-ops when unconfigured. */
+export async function requestAlbumInLidarrForUser(
+  userId: string,
+  albumId: string,
+): Promise<void> {
+  if (!(await isAdminUser(userId))) return;
 
-      const rows = await getDb()
-        .select({
-          mbid: albums.mbid,
-          title: albums.title,
-          artist: albums.artist,
-          artistMbid: albums.artistMbid,
-        })
-        .from(albums)
-        .where(inArray(albums.id, ids));
+  const settings = await getSettings(userId);
+  if (!settings.lidarrUrl || !settings.lidarrApiKey) return;
 
-      const cache: LidarrArtistCache = new Map();
+  const album = await getDb().query.albums.findFirst({
+    where: eq(albums.id, albumId),
+  });
+  if (!album?.artistMbid) return;
 
-      for (const album of rows) {
-        if (!album.artistMbid) continue;
-
-        try {
-          await requestAlbumInLidarr(settings, album, cache);
-        } catch (error) {
-          if (error instanceof LidarrError) {
-            console.error(
-              "Automatic Lidarr sync failed",
-              album.artist,
-              album.title,
-              error.message,
-            );
-          } else {
-            console.error("Automatic Lidarr sync failed", album, error);
-          }
-        }
-      }
-    } catch (error) {
-      console.error("Automatic Lidarr sync failed", error);
-    }
+  await requestAlbumInLidarr(settings, {
+    mbid: album.mbid,
+    title: album.title,
+    artist: album.artist,
+    artistMbid: album.artistMbid,
   });
 }

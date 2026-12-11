@@ -26,12 +26,12 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 20 — Subsonic sync:** optional album-rating sync and favourite-track starring to a Subsonic/Navidrome server, with automatic sync on entry changes and a manual Sync now action.
 - **Milestone 21 — V1.1 polish:** CSV export, Gallery/List/Table home views, artist search results with discography pop-outs, full-length album callouts on artist pages, and general snagging.
 - **Milestone 22 — accounts and operations:** multi-user accounts with admin and user roles, bootstrap-only seeding, admin account creation, invite links, role changes, profile and password management, clear-data and delete-account flows, login throttling, encrypted integration secrets, an admin health page, scheduled and manual backups with documented restore, the versioned GitHub footer link, and a docs refresh.
+- **Milestone 23 — background worker:** a durable Postgres job queue with an in-process worker, retries and backoff, deduplication, stale-lock recovery and retention; Lidarr requests, Subsonic album syncs and discovery refreshes now run as queued jobs instead of `after()` callbacks, with queue health and failed-job retry in Admin.
 
 ## Later
 
 - **New Releases page:** give New Releases a dedicated route with the release window and artist metadata, instead of only the section on Track a Record.
-- **Automated tests:** integration coverage around entries, CSV import/export, accounts and discovery, plus a browser smoke suite and CI.
-- **Background worker:** move request/`after()`-driven ingestion and integrations onto a durable job queue.
+- **Automated tests:** integration coverage around entries, CSV import/export, accounts, jobs and discovery, plus a browser smoke suite and CI.
 - **Production deployment hardening:** reverse proxy, TLS, registry-pushed images and an external deployment runbook.
 - **Open registration:** self-service sign-up with email verification, once outbound email exists. Until then, admins create accounts or issue invite links.
 - **Dependency advisory cleanup:** production dependencies audit clean; the remaining moderate advisories are in `drizzle-kit`'s dev-only `@esbuild-kit` chain and need an upstream release rather than a forced downgrade.

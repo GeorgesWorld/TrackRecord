@@ -51,6 +51,9 @@ services:
       APP_USERNAME: ${APP_USERNAME:-admin}
       APP_EMAIL: ${APP_EMAIL:-}
       APP_PASSWORD_HASH: ${APP_PASSWORD_HASH:?set APP_PASSWORD_HASH in .env}
+      WORKER_ENABLED: ${WORKER_ENABLED:-true}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-3}
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-3000}
     depends_on:
       migrate:
         condition: service_completed_successfully

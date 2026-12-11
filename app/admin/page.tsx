@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, asc, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, sql } from "drizzle-orm";
 
 import { AdminCreateInviteForm } from "@/components/admin-create-invite-form";
 import { AdminCreateUserForm } from "@/components/admin-create-user-form";
@@ -13,9 +13,10 @@ import {
   revokeInvite,
   updateUserRole,
 } from "@/lib/actions/users";
+import { retryFailedJobs } from "@/lib/actions/jobs";
 import { requireAdmin } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
-import { invites, users } from "@/lib/db/schema";
+import { invites, jobs, users } from "@/lib/db/schema";
 import { listBackups } from "@/lib/backups";
 import { formatShortDate } from "@/lib/dates";
 import { APP_VERSION, GITHUB_REPO_URL } from "@/lib/version";
@@ -30,25 +31,46 @@ export default async function AdminPage() {
   const admin = await requireAdmin();
   const db = getDb();
 
-  const [userRows, inviteRows, backups] = await Promise.all([
-    db
-      .select({
-        id: users.id,
-        username: users.username,
-        email: users.email,
-        displayName: users.displayName,
-        role: users.role,
-        createdAt: users.createdAt,
-      })
-      .from(users)
-      .orderBy(asc(users.createdAt)),
-    db
-      .select()
-      .from(invites)
-      .where(and(isNull(invites.usedAt), gt(invites.expiresAt, new Date())))
-      .orderBy(asc(invites.expiresAt)),
-    listBackups(),
-  ]);
+  const [userRows, inviteRows, backups, jobStatusRows, failedJobs] =
+    await Promise.all([
+      db
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          displayName: users.displayName,
+          role: users.role,
+          createdAt: users.createdAt,
+        })
+        .from(users)
+        .orderBy(asc(users.createdAt)),
+      db
+        .select()
+        .from(invites)
+        .where(and(isNull(invites.usedAt), gt(invites.expiresAt, new Date())))
+        .orderBy(asc(invites.expiresAt)),
+      listBackups(),
+      db
+        .select({
+          status: jobs.status,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(jobs)
+        .groupBy(jobs.status),
+      db
+        .select({
+          id: jobs.id,
+          type: jobs.type,
+          attempts: jobs.attempts,
+          maxAttempts: jobs.maxAttempts,
+          lastError: jobs.lastError,
+          updatedAt: jobs.updatedAt,
+        })
+        .from(jobs)
+        .where(eq(jobs.status, "failed"))
+        .orderBy(desc(jobs.updatedAt))
+        .limit(5),
+    ]);
 
   let databaseUp = true;
   try {
@@ -60,6 +82,12 @@ export default async function AdminPage() {
   const adminCount = userRows.filter((user) => user.role === "admin").length;
   const lastAdmin = adminCount <= 1;
   const backupSize = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
+  const jobCounts = new Map(
+    jobStatusRows.map((row) => [row.status, row.count]),
+  );
+  const pendingJobs = jobCounts.get("pending") ?? 0;
+  const runningJobs = jobCounts.get("running") ?? 0;
+  const failedJobCount = jobCounts.get("failed") ?? 0;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 sm:px-10">
@@ -103,7 +131,7 @@ export default async function AdminPage() {
             </a>
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-line bg-ink/30 p-3">
               <p className="text-[10px] tracking-[0.14em] text-muted uppercase">
                 Database
@@ -131,7 +159,57 @@ export default async function AdminPage() {
               </p>
               <p className="mt-1 text-sm text-cream">{inviteRows.length}</p>
             </div>
+            <div className="rounded-xl border border-line bg-ink/30 p-3">
+              <p className="text-[10px] tracking-[0.14em] text-muted uppercase">
+                Background jobs
+              </p>
+              <p className="mt-1 text-sm text-cream">
+                {pendingJobs} queued · {runningJobs} running
+              </p>
+              {failedJobCount > 0 ? (
+                <p className="mt-0.5 text-[10px] text-danger">
+                  {failedJobCount} failed
+                </p>
+              ) : null}
+            </div>
           </div>
+
+          {failedJobs.length > 0 ? (
+            <div className="mt-4 rounded-xl border border-danger/30 bg-danger/5 p-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-danger">
+                    {failedJobCount} failed job
+                    {failedJobCount === 1 ? "" : "s"}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                    Retrying resets the attempt count and puts every failed job
+                    back in the queue.
+                  </p>
+                </div>
+                <form action={retryFailedJobs}>
+                  <button
+                    type="submit"
+                    className="rounded-md border border-danger/40 bg-danger/10 px-3 py-1.5 text-xs text-danger transition-colors hover:bg-danger/20"
+                  >
+                    Retry failed jobs
+                  </button>
+                </form>
+              </div>
+              <ul className="mt-3 space-y-1">
+                {failedJobs.map((job) => (
+                  <li
+                    key={job.id}
+                    className="break-words text-[11px] text-muted"
+                  >
+                    <span className="text-cream">{job.type}</span> · attempt{" "}
+                    {job.attempts}/{job.maxAttempts}
+                    {job.lastError ? ` · ${job.lastError}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </section>
 
         <section className="mt-5 rounded-2xl border border-line bg-surface/50 p-5 sm:p-6">

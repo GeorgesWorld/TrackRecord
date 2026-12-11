@@ -2,6 +2,22 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.3.0] — 2026-12-11
+
+### Added
+
+- **Durable background job queue** backed by Postgres. Jobs survive restarts and are safe to share between app replicas.
+- Worker with configurable concurrency and polling (`WORKER_CONCURRENCY`, `WORKER_POLL_MS`), exponential retry backoff, deduplication, stale-lock recovery and job retention.
+- Job types for Lidarr requests, Subsonic album syncs and discovery refreshes.
+- **Admin → Health** shows queued, running and failed job counts, lists recent failures and can retry all failed jobs.
+- Documentation in [docs/jobs.md](docs/jobs.md).
+
+### Changed
+
+- Automatic Lidarr requests, Subsonic syncs and discovery refreshes now enqueue durable jobs instead of running in `after()` callbacks.
+- The scheduled discovery tick now queues refreshes; the worker performs the network work.
+- Queued integration jobs for a removed account become no-ops and are pruned normally.
+
 ## [1.2.1] — 2026-12-11
 
 ### Changed

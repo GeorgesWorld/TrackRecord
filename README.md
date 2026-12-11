@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v1.2.1**.
+Current release: **v1.3.0**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -18,6 +18,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**. Lidarr and Subsonic/Navidrome are admin-only: regular users do not see their settings or the album-page music-server link.
 - **CSV import and export** for albums and entries, with a documented format, downloadable template and a full-library export.
 - ListenBrainz recommendations and New Releases from artists you rate highly, shown on the Track a Record page and refreshed in the background and on a schedule so the page stays fast.
+- **Durable background jobs:** Lidarr requests, Subsonic syncs and discovery refreshes run through a Postgres-backed worker with retries, deduplication and failed-job retry in Admin.
 - **Multi-user accounts** with admin and user roles. The first admin is created from the environment on first sign-in; additional accounts come from **Admin → Accounts** or from single-use invite links that expire after seven days.
 - **Account management** for every user: display name, email, password change, clear journal data, or delete the account after typing `DELETE`.
 - **Admin page** with database health, account administration, pending invitations, and scheduled `pg_dump` backups that can be downloaded or restored from the command line.
@@ -101,6 +102,7 @@ TrackRecord uses a monochrome palette built on `#242424` (ink) and `#f6f5ef` (cr
 - [docs/integrations.md](docs/integrations.md) — MusicBrainz, ListenBrainz, Lidarr, Subsonic and streaming links
 - [docs/csv-import.md](docs/csv-import.md) — CSV format and import behaviour
 - [docs/backups.md](docs/backups.md) — scheduled backups and restore
+- [docs/jobs.md](docs/jobs.md) — background job queue and worker
 - [docs/roadmap.md](docs/roadmap.md) — done, next and later work
 - [CHANGELOG.md](CHANGELOG.md) — release history
 
@@ -132,3 +134,4 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 20 (Subsonic sync):** optional album-rating sync and favourite-track starring to a Subsonic/Navidrome server, with automatic sync on entry changes and a manual **Sync now** action.
 - **Milestone 21 (V1.1 polish):** CSV export, Gallery/List/Table home views, artist search results with discography pop-outs, full-length album callouts on artist pages and general snagging.
 - **Milestone 22 (accounts and operations):** multi-user accounts with admin and user roles, bootstrap-only seeding, admin account creation and invite links, role changes, profile and password management, clear-data and delete-account flows, login throttling, encrypted integration secrets, an admin health page, scheduled and manual backups with documented restore, and the versioned GitHub footer link.
+- **Milestone 23 (background worker):** a durable Postgres job queue and worker with retries, backoff, deduplication, stale-lock recovery and retention; Lidarr, Subsonic and discovery work no longer runs in `after()` callbacks, and Admin shows queue health plus failed-job retry.

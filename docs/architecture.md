@@ -39,8 +39,9 @@ TrackRecord is a multi-user, self-hosted music journal. It is a Next.js App Rout
 1. `proxy.ts` reads the encrypted session cookie. Unauthenticated page requests redirect to `/login?next=…`; API requests return `401`.
 2. Pages call `requireUser()` from `lib/auth/session.ts`. This is a second check because proxy matchers can drift, and Server Actions always re-check before writing.
 3. Page data comes from `lib/library.ts`, `lib/albums.ts`, or direct Drizzle queries. Every query is scoped to the signed-in user, so accounts share a database without sharing journals.
-4. Suggestions come from a per-user `discovery_snapshots` row, so Track a Record renders without calling ListenBrainz or MusicBrainz. A stale or missing snapshot is refreshed after the response with `after()`, and the client polls the route briefly until it lands. An in-process scheduler started from `instrumentation.ts` also refreshes snapshots older than 15 minutes every five minutes, so suggestions stay warm without a page visit.
-5. Mutations run as Server Actions in `lib/actions/`, validate input with Zod, write in a transaction where needed, then `revalidatePath()` the affected routes. Best-effort integration work, such as the automatic Lidarr request after an album is tracked, is scheduled with `after()` so the response is not delayed.
+4. Suggestions come from a per-user `discovery_snapshots` row, so Track a Record renders without calling ListenBrainz or MusicBrainz. A stale or missing snapshot enqueues a `discovery.refresh` job, and the client polls the route briefly until it lands. A scheduler started from `instrumentation.ts` also enqueues refreshes for snapshots older than 15 minutes every five minutes, so suggestions stay warm without a page visit.
+5. Mutations run as Server Actions in `lib/actions/`, validate input with Zod, write in a transaction where needed, then `revalidatePath()` the affected routes. Best-effort integration work, such as the automatic Lidarr request after an album is tracked, is inserted into the durable job queue and completed by the worker; the response is not delayed. See [jobs.md](jobs.md).
+6. The job worker starts from `instrumentation.ts`. It claims pending rows in Postgres with `FOR UPDATE SKIP LOCKED`, runs handlers with retries and exponential backoff, recovers abandoned locks, and prunes completed work.
 
 ## MusicBrainz client
 
@@ -58,6 +59,7 @@ Cover art is built from the Cover Art Archive release-group URL and rendered thr
 - Failed sign-ins are counted per client address in `login_attempts`; five failures block the address for fifteen minutes.
 - Integration secrets in `app_settings` are encrypted with AES-256-GCM using a key derived from `SESSION_SECRET` (see [integrations.md](integrations.md#credential-storage)).
 - Scheduled `pg_dump` backups and restore are covered in [backups.md](backups.md).
+- Durable background jobs are covered in [jobs.md](jobs.md).
 
 ## Theming
 
@@ -74,12 +76,13 @@ lib/backups.ts       scheduled pg_dump backups, retention and safe file lookup
 lib/crypto/          AES-256-GCM encryption for stored credentials
 lib/db/              Drizzle client and schema
 lib/integrations/    third-party clients such as Lidarr
+lib/jobs/            durable Postgres job queue, handlers and the worker
 lib/musicbrainz/     MusicBrainz client and types
 lib/discovery.ts     ListenBrainz recommendations and New Releases, with the stored snapshot
-lib/discovery-scheduler.ts  in-process timer that keeps discovery snapshots warm
+lib/discovery-scheduler.ts  timer that queues discovery refreshes
 lib/settings.ts      account settings defaults and validation
-docs/                architecture, data model, terminology, integrations, CSV import, backups, roadmap
-instrumentation.ts   starts the discovery and backup schedulers when the server boots
+docs/                architecture, data model, terminology, integrations, CSV import, backups, jobs, roadmap
+instrumentation.ts   starts the job worker and discovery/backup schedulers when the server boots
 proxy.ts             Next 16 request guard (formerly middleware)
 scripts/             maintenance scripts (password hashing, credential encryption)
 ```

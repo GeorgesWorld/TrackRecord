@@ -134,7 +134,7 @@ export async function saveSettings(
   revalidatePath("/settings");
 
   if (discoveryChanged) {
-    await resetDiscovery(user.id, await getSettings(user.id));
+    await resetDiscovery(user.id);
     revalidatePath("/search");
   }
 
@@ -298,7 +298,7 @@ export async function testListenBrainzSettings(
         },
       });
 
-    await resetDiscovery(user.id, await getSettings(user.id));
+    await resetDiscovery(user.id);
     revalidatePath("/settings");
     revalidatePath("/search");
     return { status: "saved", message: "Saved." };
@@ -335,7 +335,7 @@ export async function testListenBrainzSettings(
       },
     });
 
-  await resetDiscovery(user.id, await getSettings(user.id));
+  await resetDiscovery(user.id);
   revalidatePath("/settings");
   revalidatePath("/search");
 
@@ -804,8 +804,8 @@ export async function importAlbums(
 
   if (imported > 0) {
     revalidatePath("/");
-    scheduleLidarrSync(user.id, newAlbumIds);
-    scheduleSubsonicAlbumSync(user.id, syncedAlbumIds);
+    await scheduleLidarrSync(user.id, newAlbumIds);
+    await scheduleSubsonicAlbumSync(user.id, syncedAlbumIds);
   }
 
   if (imported === 0) {
@@ -834,7 +834,7 @@ export async function clearListenBrainzToken(): Promise<void> {
     .update(appSettings)
     .set({ listenbrainzToken: "", updatedAt: new Date() })
     .where(eq(appSettings.userId, user.id));
-  await resetDiscovery(user.id, await getSettings(user.id));
+  await resetDiscovery(user.id);
   revalidatePath("/settings");
   revalidatePath("/search");
 }

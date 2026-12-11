@@ -1,7 +1,6 @@
 import "server-only";
 
 import { and, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
-import { after } from "next/server";
 
 import { getDb } from "@/lib/db/client";
 import {
@@ -21,7 +20,9 @@ import {
   coverArtUrl,
   getReleaseGroup,
 } from "@/lib/musicbrainz/client";
+import { enqueueJob } from "@/lib/jobs/queue";
 import { getSettings, type ReleaseThreshold, type Settings } from "@/lib/settings";
+import { findUserById } from "@/lib/users";
 
 export type DiscoveryAlbum = AlbumSearchResult & {
   reason: string;
@@ -59,7 +60,6 @@ const artistReleaseCache = new Map<
   string,
   { expiresAt: number; results: AlbumSearchResult[] }
 >();
-const inFlight = new Map<string, number>();
 
 type ListenBrainzListen = {
   track_metadata?: {
@@ -369,23 +369,26 @@ async function refreshDiscovery(
   }
 }
 
-/** Queues a refresh once the response has been sent. */
-function scheduleRefresh(userId: string, settings: Settings): void {
-  const startedAt = inFlight.get(userId);
-  if (startedAt !== undefined && Date.now() - startedAt < REFRESH_LOCK_MS) {
-    return;
-  }
-  inFlight.set(userId, Date.now());
+/** Worker handler: rebuilds one user's snapshot from their saved settings. */
+export async function refreshDiscoveryForUser(userId: string): Promise<void> {
+  // A queued job can outlive the account that created it.
+  if (!(await findUserById(userId))) return;
 
-  after(async () => {
-    try {
-      await refreshDiscovery(userId, settings);
-    } catch (error) {
-      console.error("Discovery refresh failed", error);
-    } finally {
-      inFlight.delete(userId);
-    }
-  });
+  const settings = await getSettings(userId);
+  await refreshDiscovery(userId, settings);
+}
+
+/** Queues a refresh; the durable worker performs the network work. */
+async function scheduleRefresh(userId: string): Promise<void> {
+  try {
+    await enqueueJob(
+      "discovery.refresh",
+      { userId },
+      { dedupeKey: `discovery:${userId}` },
+    );
+  } catch (error) {
+    console.error("Could not queue discovery refresh", error);
+  }
 }
 
 /**
@@ -393,21 +396,18 @@ function scheduleRefresh(userId: string, settings: Settings): void {
  * settings change, so the next visit never serves suggestions built from the
  * old configuration.
  */
-export async function resetDiscovery(
-  userId: string,
-  settings: Settings,
-): Promise<void> {
+export async function resetDiscovery(userId: string): Promise<void> {
   await getDb()
     .delete(discoverySnapshots)
     .where(eq(discoverySnapshots.userId, userId));
 
-  scheduleRefresh(userId, settings);
+  await scheduleRefresh(userId);
 }
 
 /**
- * Refreshes every user's snapshot that is past its TTL. Run by the in-process
- * scheduler so suggestions stay warm even when Track a Record is not opened.
- * Concurrent instances are deduped by the same database claim as page loads.
+ * Queues a refresh for every user whose snapshot is past its TTL. The worker
+ * does the network work, and the database claim in refreshDiscovery keeps
+ * concurrent workers from refreshing the same user twice.
  */
 export async function refreshStaleDiscovery(): Promise<void> {
   const db = getDb();
@@ -434,8 +434,11 @@ export async function refreshStaleDiscovery(): Promise<void> {
 
       if (!stale || running) continue;
 
-      const settings = await getSettings(user.id);
-      await refreshDiscovery(user.id, settings);
+      await enqueueJob(
+        "discovery.refresh",
+        { userId: user.id },
+        { dedupeKey: `discovery:${user.id}` },
+      );
     } catch (error) {
       console.error("Scheduled discovery refresh failed", user.id, error);
     }
@@ -474,10 +477,7 @@ function withoutHidden(
  * background when they are missing or older than the snapshot TTL. Track a
  * Record therefore never waits on ListenBrainz or MusicBrainz.
  */
-export async function getDiscovery(
-  userId: string,
-  settings: Settings,
-): Promise<DiscoveryResult> {
+export async function getDiscovery(userId: string): Promise<DiscoveryResult> {
   const now = Date.now();
   const [[snapshot], tracked, hidden] = await Promise.all([
     getDb()
@@ -496,7 +496,7 @@ export async function getDiscovery(
     !snapshot?.refreshedAt || now - snapshot.refreshedAt.getTime() > SNAPSHOT_TTL_MS;
 
   if (stale && !refreshRunning) {
-    scheduleRefresh(userId, settings);
+    await scheduleRefresh(userId);
   }
 
   return {

@@ -66,6 +66,50 @@ export const loginAttempts = pgTable("login_attempts", {
   blockedUntil: timestamp("blocked_until", { withTimezone: true }),
 });
 
+/**
+ * Durable background jobs. Workers claim pending rows with
+ * `FOR UPDATE SKIP LOCKED`, so several app replicas can share the queue.
+ */
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    type: text("type").notNull(),
+    payload: jsonb("payload").$type<unknown>().notNull(),
+    // Optional key that prevents duplicate pending/running work.
+    dedupeKey: text("dedupe_key"),
+    status: text("status").notNull().default("pending"),
+    priority: integer("priority").notNull().default(0),
+    runAt: timestamp("run_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(5),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    lockedBy: text("locked_by"),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "jobs_status_check",
+      sql`${table.status} in ('pending', 'running', 'succeeded', 'failed')`,
+    ),
+    index("jobs_claim_idx").on(table.status, table.runAt),
+    uniqueIndex("jobs_dedupe_idx")
+      .on(table.type, table.dedupeKey)
+      .where(
+        sql`${table.dedupeKey} is not null and ${table.status} in ('pending', 'running')`,
+      ),
+  ],
+);
+
 export const albums = pgTable(
   "albums",
   {

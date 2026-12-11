@@ -248,11 +248,11 @@ export async function saveEntry(
 
   // The first entry is what puts an album into the TrackRecord.
   if (!existing) {
-    scheduleLidarrSync(user.id, [albumId]);
+    await scheduleLidarrSync(user.id, [albumId]);
   }
 
   // Ratings and favourite tracks can change on every save.
-  scheduleSubsonicAlbumSync(user.id, [albumId]);
+  await scheduleSubsonicAlbumSync(user.id, [albumId]);
 
   return { status: "saved", message: "Entry saved." };
 }
