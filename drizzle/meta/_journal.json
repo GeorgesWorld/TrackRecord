@@ -78,6 +78,13 @@
       "when": 1797031631950,
       "tag": "0010_serious_stardust",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797033051862,
+      "tag": "0011_fancy_stature",
+      "breakpoints": true
     }
   ]
 }

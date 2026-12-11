@@ -99,7 +99,6 @@ export default function EntryForm({
     const formData = new FormData(event.currentTarget);
     // The controlled selections are the source of truth; the native inputs can
     // be reset by the browser between renders.
-    formData.set("status", status);
     formData.set("collection", collection);
     formData.set("rating", rating);
 

@@ -41,8 +41,6 @@ export type Settings = {
   subsonicPassword: string;
   subsonicSyncMode: SubsonicSyncMode;
   emailNotifications: EmailFrequency;
-  emailNewReleases: boolean;
-  emailRatingPrompts: boolean;
 };
 
 export type PublicSettings = Omit<
@@ -68,8 +66,6 @@ export const defaultSettings: Settings = {
   subsonicPassword: "",
   subsonicSyncMode: "off",
   emailNotifications: "off",
-  emailNewReleases: true,
-  emailRatingPrompts: true,
 };
 
 export function isHomeView(value: unknown): value is HomeView {
@@ -155,8 +151,6 @@ export async function getSettings(userId: string): Promise<Settings> {
     emailNotifications: isEmailFrequency(row.emailNotifications)
       ? row.emailNotifications
       : "off",
-    emailNewReleases: row.emailNewReleases,
-    emailRatingPrompts: row.emailRatingPrompts,
   };
 }
 

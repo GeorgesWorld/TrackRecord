@@ -27,7 +27,7 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 21 — V1.1 polish:** CSV export, Gallery/List/Table home views, artist search results with discography pop-outs, full-length album callouts on artist pages, and general snagging.
 - **Milestone 22 — accounts and operations:** multi-user accounts with admin and user roles, bootstrap-only seeding, admin account creation, invite links, role changes, profile and password management, clear-data and delete-account flows, login throttling, encrypted integration secrets, an admin health page, scheduled and manual backups with documented restore, the versioned GitHub footer link, and a docs refresh.
 - **Milestone 23 — background worker:** a durable Postgres job queue with an in-process worker, retries and backoff, deduplication, stale-lock recovery and retention; Lidarr requests, Subsonic album syncs and discovery refreshes now run as queued jobs instead of `after()` callbacks, with queue health and failed-job retry in Admin.
-- **Milestone 24 — email notifications:** optional daily or weekly digests with new releases from artists rated highly and prompts for listened but unrated albums; SMTP delivery, signed one-click unsubscribe, delivery history, a Settings test-email action and an Admin email health card.
+- **Milestone 24 — email notifications:** optional daily or weekly new-release digests from artists rated highly; SMTP delivery, signed one-click unsubscribe, delivery history, a Settings test-email action and an Admin email health card.
 
 ## Later
 

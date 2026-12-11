@@ -73,16 +73,13 @@ export default async function SettingsPage() {
             Email notifications
           </h2>
           <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted">
-            Get a digest of new releases from artists you rate highly and
-            gentle reminders for albums you listened to but have not rated.
-            Emails are optional and off by default.
+            Get a digest of new releases from artists you rate highly. Emails
+            are optional and off by default.
           </p>
           <div className="mt-4">
             <EmailSettingsForm
               email={user.email}
               frequency={settings.emailNotifications}
-              newReleases={settings.emailNewReleases}
-              ratingPrompts={settings.emailRatingPrompts}
               configured={isEmailConfigured()}
             />
           </div>

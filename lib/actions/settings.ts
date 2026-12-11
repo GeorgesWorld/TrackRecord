@@ -530,12 +530,18 @@ function parseImportRow(row: ImportRow): ParsedImportRow | string {
   if (!rawStatus) {
     status = rating.value ? "listened" : "want";
   } else if (rawStatus === "listened" || rawStatus === "rated") {
+    if (!rating.value) {
+      return "status listened requires a rating; leave status blank for Listen Later.";
+    }
     status = "listened";
   } else if (
     rawStatus === "want" ||
     rawStatus === "listen later" ||
     rawStatus === "listen-later"
   ) {
+    if (rating.value) {
+      return "a rated entry cannot be Listen Later; use status listened or leave it blank.";
+    }
     status = "want";
   } else {
     return 'status must be "listened" or "want".';

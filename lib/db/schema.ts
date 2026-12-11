@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
   check,
-  boolean,
   date,
   index,
   integer,
@@ -112,9 +111,8 @@ export const jobs = pgTable(
 );
 
 /**
- * Tracks which notification items have already been emailed. Dedupe keys are
- * scoped per user and kind: a release mbid, an album id for rating prompts, or
- * an ISO date for digest deliveries.
+ * Tracks which new releases have already been emailed, plus one row per digest
+ * date and delivered message. Dedupe keys are scoped per user and kind.
  */
 export const emailLog = pgTable(
   "email_log",
@@ -206,6 +204,10 @@ export const entries = pgTable(
     check(
       "entries_rating_check",
       sql`${table.rating} is null or ${table.rating} in (0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0)`,
+    ),
+    check(
+      "entries_status_rating_check",
+      sql`(${table.status} = 'want' and ${table.rating} is null) or (${table.status} = 'listened' and ${table.rating} is not null)`,
     ),
     check(
       "entries_favourite_tracks_check",
@@ -308,10 +310,6 @@ export const appSettings = pgTable(
     subsonicPassword: text("subsonic_password"),
     subsonicSyncMode: text("subsonic_sync_mode").notNull().default("off"),
     emailNotifications: text("email_notifications").notNull().default("off"),
-    emailNewReleases: boolean("email_new_releases").notNull().default(true),
-    emailRatingPrompts: boolean("email_rating_prompts")
-      .notNull()
-      .default(true),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

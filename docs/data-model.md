@@ -63,8 +63,8 @@ Delivery history for email notifications. The unique index makes digest runs and
 | --- | --- | --- |
 | `id` | uuid | primary key |
 | `user_id` | uuid | references `users`, deleted with the account |
-| `kind` | text | `digest`, `new-release`, `rating-prompt` or `delivery` |
-| `dedupe_key` | text | UTC date, release-group mbid or album id |
+| `kind` | text | `digest`, `new-release` or `delivery` |
+| `dedupe_key` | text | UTC date or release-group mbid |
 | `sent_at` | timestamptz | when the item was included in a delivered email |
 
 See [notifications.md](notifications.md) for scheduling and preferences.
@@ -101,6 +101,8 @@ One row per user/album pair, enforced by `entries_user_album_unique`.
 | `rated_at` | timestamptz | when the rating last changed; `null` when unrated |
 | `created_at` | timestamptz | when the album was added to the journal |
 | `updated_at` | timestamptz | when the entry was last edited |
+
+`status` and `rating` are consistent by construction and by `entries_status_rating_check`: Listen Later (`want`) entries have no rating, and listened entries always have one. The entry form derives the status from the rating.
 
 ### Rating tiers
 
@@ -143,8 +145,6 @@ Single row per user, created lazily. Stores preferences that are account-level r
 | `subsonic_url`, `subsonic_username`, `subsonic_password` | text | integration credentials |
 | `subsonic_sync_mode` | text | `off`, `ratings`, or `ratings-favourites`; default `off` |
 | `email_notifications` | text | `off`, `daily`, or `weekly`; default `off` |
-| `email_new_releases` | boolean | include new-release alerts in digests; default `true` |
-| `email_rating_prompts` | boolean | include listened-but-unrated prompts; default `true` |
 | `updated_at` | timestamptz | |
 
 Credentials stay server-side and are never sent to the browser. Email preferences apply only when SMTP is configured; see [notifications.md](notifications.md).

@@ -2,6 +2,19 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.4.1] — 2026-12-11
+
+### Changed
+
+- **Email digests now contain new releases only.** Rating prompts were removed because a listened entry always has a rating, so the listened-but-unrated state does not exist in the UI.
+- Email preferences are just **Off**, **Daily** or **Weekly**; the redundant section toggles were removed.
+- The entry model now enforces the status/rating invariant: Listen Later entries have no rating, listened entries always have one. The entry form and CSV import derive or validate status from the rating, and `entries_status_rating_check` enforces it in Postgres. The migration normalises any contradictory rows first.
+
+### Removed
+
+- `email_new_releases` and `email_rating_prompts` columns from `app_settings`.
+- Dead rating-prompt logic, markup and documentation.
+
 ## [1.4.0] — 2026-12-11
 
 ### Added

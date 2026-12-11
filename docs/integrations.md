@@ -14,7 +14,7 @@ TrackRecord is local-first. Integrations are optional, configured in **Settings*
 | CSV import | Built | importing albums and entries from a file |
 | Lidarr | Built | automatic requests when an album is first tracked, plus bulk requests in Settings |
 | Subsonic / Navidrome | Built | checking a local music server and linking to the album |
-| SMTP email | Built | optional new-release and rating-prompt digests |
+| SMTP email | Built | optional new-release digests |
 | Discogs | Later | importing vinyl collection and wish list |
 
 ## MusicBrainz

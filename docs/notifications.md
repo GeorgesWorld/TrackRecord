@@ -1,6 +1,6 @@
 # Email notifications
 
-TrackRecord can send optional digest emails with new releases from artists you rate highly and reminders for albums you listened to but have not rated. Email is off by default, per account.
+TrackRecord can send optional new-release digests: recent albums from artists you rate highly that are not already in your journal. Email is off by default, per account.
 
 Delivery uses SMTP; nothing is sent until the administrator configures a relay.
 
@@ -38,22 +38,15 @@ Admin → Health shows whether email is configured and how many messages were se
 
 ## Preferences
 
-Each account chooses:
-
-- **Off**, **Daily digest** or **Weekly digest (Mondays)**.
-- Whether to include **new releases** from artists they rate highly.
-- Whether to include **rating prompts** for albums they listened to but have not rated.
-
-Preferences are stored on `app_settings` and can be changed at any time. Turning notifications off does not delete the delivery history.
+Each account chooses **Off**, **Daily digest** or **Weekly digest (Mondays)**. Preferences are stored on `app_settings` and can be changed at any time. Turning notifications off does not delete the delivery history.
 
 ## What is sent
 
-A digest includes only sections with content:
+The digest contains up to six new releases by artists at or above the account's release threshold, within the configured release window. Albums already tracked or hidden are excluded. The discovery snapshot is refreshed first when it is stale, so a digest is not built from old data.
 
-- **New releases from artists you love.** Built from the same release alerts as Track a Record: artists at or above the account's release threshold, within the configured release window, excluding albums already tracked or hidden. The snapshot is refreshed first when it is stale, so a digest is not built from old data.
-- **Waiting for your rating.** Up to six listened entries with no rating, most recent listening date first.
+Each release is emailed at most once per account. A digest with no new releases is marked as handled without sending mail, so the scheduler does not retry it all day.
 
-Each new release is emailed at most once per account. A rating prompt is sent at most once per album; after that the album is left alone until the user rates it. Digests with nothing new are marked as handled without sending mail, so the scheduler does not retry them all day.
+There are no rating reminders or other content types: a listened entry is always rated, so there is no unrated-listened state to prompt about.
 
 ## Scheduling and delivery
 
@@ -61,7 +54,7 @@ An in-process scheduler started from `instrumentation.ts` queues a durable `noti
 
 The job worker sends the mail and retries failures with the normal queue backoff. Sending is idempotent per UTC date: if the app restarts, the scheduler can queue again, but the digest handler sees the existing `email_log` marker and does nothing. Multiple app replicas are safe.
 
-Delivery history lives in `email_log`: one row per digest date, new release, prompted album and delivered message. The log is kept until the account is deleted and is not included in CSV export.
+Delivery history lives in `email_log`: one row per digest date, new release and delivered message. The log is kept until the account is deleted and is not included in CSV export.
 
 ## Unsubscribe
 

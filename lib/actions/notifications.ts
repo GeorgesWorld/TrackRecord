@@ -30,8 +30,6 @@ export async function saveNotificationSettings(
 
   const values = {
     emailNotifications: frequency,
-    emailNewReleases: formData.get("emailNewReleases") === "on",
-    emailRatingPrompts: formData.get("emailRatingPrompts") === "on",
     updatedAt: new Date(),
   };
 

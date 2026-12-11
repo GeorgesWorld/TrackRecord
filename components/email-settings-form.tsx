@@ -36,14 +36,10 @@ function Message({ state }: { state: SettingsActionState }) {
 export function EmailSettingsForm({
   email,
   frequency,
-  newReleases,
-  ratingPrompts,
   configured,
 }: {
   email: string;
   frequency: EmailFrequency;
-  newReleases: boolean;
-  ratingPrompts: boolean;
   configured: boolean;
 }) {
   const router = useRouter();
@@ -72,47 +68,27 @@ export function EmailSettingsForm({
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="emailNotifications" className={labelClasses}>
-            Frequency
-          </label>
-          <select
-            id="emailNotifications"
-            name="emailNotifications"
-            value={frequencyValue}
-            onChange={(event) =>
-              setFrequencyValue(event.target.value as EmailFrequency)
-            }
-            className={inputClasses}
-          >
-            <option value="off">Off</option>
-            <option value="daily">Daily digest</option>
-            <option value="weekly">Weekly digest (Mondays)</option>
-          </select>
-        </div>
-
-        <fieldset className="space-y-2">
-          <legend className={labelClasses}>Include</legend>
-          <label className="flex items-start gap-2 text-sm text-muted">
-            <input
-              type="checkbox"
-              name="emailNewReleases"
-              defaultChecked={newReleases}
-              className="mt-0.5 accent-accent"
-            />
-            New releases from artists you love
-          </label>
-          <label className="flex items-start gap-2 text-sm text-muted">
-            <input
-              type="checkbox"
-              name="emailRatingPrompts"
-              defaultChecked={ratingPrompts}
-              className="mt-0.5 accent-accent"
-            />
-            Rating prompts for albums you listened to
-          </label>
-        </fieldset>
+      <div>
+        <label htmlFor="emailNotifications" className={labelClasses}>
+          Frequency
+        </label>
+        <select
+          id="emailNotifications"
+          name="emailNotifications"
+          value={frequencyValue}
+          onChange={(event) =>
+            setFrequencyValue(event.target.value as EmailFrequency)
+          }
+          className={`${inputClasses} sm:max-w-xs`}
+        >
+          <option value="off">Off</option>
+          <option value="daily">Daily digest</option>
+          <option value="weekly">Weekly digest (Mondays)</option>
+        </select>
+        <p className="mt-2 text-[11px] leading-relaxed text-muted">
+          The digest lists new releases from artists at or above your release
+          threshold. It is only sent when there is something new.
+        </p>
       </div>
 
       {!configured ? (

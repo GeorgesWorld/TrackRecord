@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { getDb } from "@/lib/db/client";
-import { albums, emailLog, entries } from "@/lib/db/schema";
+import { emailLog } from "@/lib/db/schema";
 import { getFreshDiscoveryReleases } from "@/lib/discovery";
 import { sendEmail } from "@/lib/email/client";
 import { getAppUrl, isEmailConfigured } from "@/lib/email/config";
@@ -13,7 +13,6 @@ import { getSettings } from "@/lib/settings";
 import { findUserById } from "@/lib/users";
 
 const MAX_RELEASES = 6;
-const MAX_PROMPTS = 6;
 
 function todayKey(): string {
   return new Date().toISOString().slice(0, 10);
@@ -26,11 +25,16 @@ function unsubscribeUrl(userId: string): string {
   )}&token=${encodeURIComponent(token)}`;
 }
 
-async function loggedKeys(userId: string, kind: string): Promise<Set<string>> {
+async function sentReleaseMbids(userId: string): Promise<Set<string>> {
   const rows = await getDb()
     .select({ key: emailLog.dedupeKey })
     .from(emailLog)
-    .where(and(eq(emailLog.userId, userId), eq(emailLog.kind, kind)));
+    .where(
+      and(
+        eq(emailLog.userId, userId),
+        eq(emailLog.kind, "new-release"),
+      ),
+    );
 
   return new Set(rows.map((row) => row.key));
 }
@@ -54,42 +58,9 @@ async function digestAlreadyHandled(
   return Boolean(row);
 }
 
-async function ratingPromptCandidates(userId: string) {
-  const prompted = await loggedKeys(userId, "rating-prompt");
-
-  const rows = await getDb()
-    .select({
-      albumId: albums.id,
-      title: albums.title,
-      artist: albums.artist,
-      year: albums.year,
-      coverUrl: albums.coverUrl,
-    })
-    .from(entries)
-    .innerJoin(albums, eq(entries.albumId, albums.id))
-    .where(
-      and(
-        eq(entries.userId, userId),
-        eq(entries.status, "listened"),
-        isNull(entries.rating),
-      ),
-    )
-    .orderBy(
-      sql`${entries.listenedOn} desc nulls last`,
-      sql`${entries.updatedAt} desc`,
-    )
-    .limit(MAX_PROMPTS * 2);
-
-  return rows
-    .filter((row) => !prompted.has(row.albumId))
-    .slice(0, MAX_PROMPTS);
-}
-
-async function releaseCandidates(userId: string, enabled: boolean) {
-  if (!enabled) return [];
-
+async function releaseCandidates(userId: string) {
   const [sent, releases] = await Promise.all([
-    loggedKeys(userId, "new-release"),
+    sentReleaseMbids(userId),
     getFreshDiscoveryReleases(userId),
   ]);
 
@@ -109,7 +80,7 @@ async function markDigestHandled(
   userId: string,
   dateKey: string,
   releases: { mbid: string }[],
-  prompts: { albumId: string }[],
+  delivered: boolean,
 ): Promise<void> {
   const rows = [
     { userId, kind: "digest", dedupeKey: dateKey },
@@ -118,19 +89,17 @@ async function markDigestHandled(
       kind: "new-release",
       dedupeKey: release.mbid,
     })),
-    ...prompts.map((prompt) => ({
-      userId,
-      kind: "rating-prompt",
-      dedupeKey: prompt.albumId,
-    })),
+    ...(delivered
+      ? [{ userId, kind: "delivery", dedupeKey: dateKey }]
+      : []),
   ];
 
   await getDb().insert(emailLog).values(rows).onConflictDoNothing();
 }
 
 /**
- * Worker handler: sends one user's daily or weekly digest. Re-runs are no-ops
- * for the same UTC date, so the scheduler can enqueue defensively.
+ * Worker handler: sends one user's daily or weekly new-release digest. Re-runs
+ * are no-ops for the same UTC date, so the scheduler can enqueue defensively.
  */
 export async function sendDigestForUser(userId: string): Promise<void> {
   if (!isEmailConfigured()) return;
@@ -144,15 +113,10 @@ export async function sendDigestForUser(userId: string): Promise<void> {
   const dateKey = todayKey();
   if (await digestAlreadyHandled(userId, dateKey)) return;
 
-  const [releases, prompts] = await Promise.all([
-    releaseCandidates(userId, settings.emailNewReleases),
-    settings.emailRatingPrompts
-      ? ratingPromptCandidates(userId)
-      : Promise.resolve([]),
-  ]);
+  const releases = await releaseCandidates(userId);
 
-  if (releases.length === 0 && prompts.length === 0) {
-    await markDigestHandled(userId, dateKey, [], []);
+  if (releases.length === 0) {
+    await markDigestHandled(userId, dateKey, [], false);
     return;
   }
 
@@ -160,7 +124,6 @@ export async function sendDigestForUser(userId: string): Promise<void> {
   const email = renderDigestEmail({
     username: user.displayName ?? user.username,
     releases,
-    prompts,
     appUrl: getAppUrl(),
     unsubscribeUrl: link,
   });
@@ -176,9 +139,5 @@ export async function sendDigestForUser(userId: string): Promise<void> {
     },
   });
 
-  await markDigestHandled(userId, dateKey, releases, prompts);
-  await getDb()
-    .insert(emailLog)
-    .values({ userId, kind: "delivery", dedupeKey: dateKey })
-    .onConflictDoNothing();
+  await markDigestHandled(userId, dateKey, releases, true);
 }

@@ -26,7 +26,6 @@ const ALLOWED_RATINGS = new Set([
 ]);
 
 const entrySchema = z.object({
-  status: z.enum(["want", "listened"]).default("want"),
   rating: z.string().default(""),
   review: z.string().max(4000).default(""),
   listenedOn: z
@@ -104,9 +103,10 @@ export async function saveEntry(
     return { status: "error", message: "That rating is not allowed." };
   }
 
-  // A rating only makes sense for an album that has been listened to, so the
-  // server enforces it even if a stale form sends "want".
-  const entryStatus = rating.value !== null ? "listened" : parsed.data.status;
+  // A rating is what makes an album "listened"; without one it stays on the
+  // Listen Later list. Deriving both from one value keeps the invariant that
+  // listened entries always have a rating.
+  const entryStatus = rating.value !== null ? "listened" : "want";
 
   const db = getDb();
   const user = await requireUser();

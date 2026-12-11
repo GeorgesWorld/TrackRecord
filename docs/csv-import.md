@@ -23,7 +23,7 @@ Settings → Import → **Export CSV** downloads every entry as `trackrecord-exp
 | `artist` | without `mbid` | artist credit |
 | `year` | no | four-digit year |
 | `rating` | no | empty, `0.5`–`5.0`, `6` (Loved), `7` (Desert Island Disk) |
-| `status` | no | `listened` or `want`; blank defaults to `listened` when rated, otherwise `want` |
+| `status` | no | `listened` or `want`; blank defaults to `listened` when rated, otherwise `want`. `listened` requires a rating. |
 | `listened_on` | no | `YYYY-MM-DD` |
 | `collection` | no | `owned` (In Vinyl Collection), `wanted` (Vinyl Wanted), empty |
 | `review` | no | up to 4000 characters; quote it if it contains commas or newlines |
