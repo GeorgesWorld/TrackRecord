@@ -99,15 +99,12 @@ export function ArtistMissingAlbums({
         className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-surface-raised/40"
       >
         <div className="min-w-0">
-          <p className="text-[10px] font-medium tracking-[0.18em] text-accent uppercase">
-            Full-length albums
-          </p>
-          <p className="mt-1 text-sm text-cream">
+          <p className="text-sm text-cream">
             More albums by {artistName} not in your TrackRecord
           </p>
           {state.status === "success" ? (
             <p className="mt-0.5 text-xs text-muted">
-              {missing.length} album{missing.length === 1 ? "" : "s"} missing
+              {missing.length} album{missing.length === 1 ? "" : "s"}
             </p>
           ) : null}
         </div>

@@ -72,17 +72,17 @@ export default async function ArtistPage({ params }: ArtistPageProps) {
           TrackRecord
         </p>
 
-        <ArtistMissingAlbums
-          artistMbid={mbid}
-          artistName={artist}
-          trackedMbids={albums.map((album) => album.mbid)}
-        />
-
         <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {albums.map((album) => (
             <WallCard key={album.albumId} album={album} />
           ))}
         </div>
+
+        <ArtistMissingAlbums
+          artistMbid={mbid}
+          artistName={artist}
+          trackedMbids={albums.map((album) => album.mbid)}
+        />
       </main>
     </div>
   );
