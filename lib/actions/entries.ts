@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import type { EntryActionState } from "@/lib/actions/types";
+import { scheduleAlbumEnrichment } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import {
@@ -252,6 +253,12 @@ export async function saveEntry(
   // The first entry is what puts an album into the TrackRecord.
   if (!existing) {
     await scheduleLidarrSync(user.id, [albumId]);
+  }
+
+  // Fill in the sleeve details and tracklist in the background. Re-saving an
+  // older entry also backfills albums tracked before enrichment existed.
+  if (!existing || !album.creditsFetchedAt) {
+    await scheduleAlbumEnrichment(albumId);
   }
 
   // Ratings and favourite tracks can change on every save.

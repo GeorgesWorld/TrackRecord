@@ -69,6 +69,27 @@ export function CloseIcon({ className }: IconProps) {
   );
 }
 
+export function PinIcon({
+  className,
+  filled = false,
+}: IconProps & { filled?: boolean }) {
+  return (
+    <svg {...base(className)} fill={filled ? "currentColor" : "none"}>
+      <path d="M9 3h6l-.8 5.2 3.3 3.3H6.5l3.3-3.3L9 3Z" />
+      <path d="M12 11.5V21" />
+    </svg>
+  );
+}
+
+export function FlipIcon({ className }: IconProps) {
+  return (
+    <svg {...base(className)}>
+      <path d="M4 8a8 8 0 0 1 14-3M20 16a8 8 0 0 1-14 3" />
+      <path d="M4 3v5h5M20 21v-5h-5" />
+    </svg>
+  );
+}
+
 export function ChevronDownIcon({ className }: IconProps) {
   return (
     <svg {...base(className)}>

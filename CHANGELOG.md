@@ -2,6 +2,24 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.7.0] — 2026-12-12
+
+### Added
+
+- **Record Wall sleeve details:** favourite tracks now show a heart in the tracklist, the rating uses the same badge as My TrackRecord at a larger size, and the sleeve shows release label, catalog number and artwork credits when MusicBrainz has them.
+- Streaming links for YouTube, Spotify, Apple Music and MusicBrainz, plus a normal-looking barcode and label/catalog footer.
+- **Front artwork view:** the open sleeve can flip to a full-size close-up of the cover and back again with the same animation.
+- **Automatic album enrichment:** the tracklist, label, catalog number and artwork credits are fetched once in the background when an album is first tracked, imported from CSV, or a Record Wall sleeve is opened without them. The existing tracklist button remains a retry path.
+- **Picture Frame improvements:** unique covers only, fixed grid options limited to the albums in the current view, a capped Best fit, and a new **Borderless** mode that mirrors the Record Wall with the bottom row clipped by the viewport.
+- **Pinnable bottom controls:** the Record Wall chrome is now a single bottom bar revealed from the bottom hover zone (or the touch handle) and can be pinned visible.
+- Record Wall poster and print exports are noted on the roadmap for later.
+
+### Changed
+
+- Removed the Record Wall's top bar and upper gradient; the back link, title/count, filters, zoom, Picture Frame, fullscreen, help and pin now live in the bottom bar.
+- Wall preferences now also remember whether the bottom controls are pinned.
+- Tracklist hearts match the chosen favourite titles instead of stale stored positions.
+
 ## [1.6.0] — 2026-12-12
 
 ### Added

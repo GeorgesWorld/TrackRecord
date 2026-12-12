@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 
 import type {
@@ -34,6 +33,7 @@ import {
   defaultWallTileSize,
   PICTURE_FRAME_DEFAULT_GRID,
   PICTURE_FRAME_DEFAULT_INTERVAL,
+  resolvePictureFrameGrid,
   wallTileSizes,
   type PictureFrameGrid,
   type PictureFrameInterval,
@@ -115,7 +115,7 @@ export function RecordWall({
   });
   const [tileSize, setTileSize] = useState<WallTileSize>(240);
   const [chromeVisible, setChromeVisible] = useState(false);
-  const [chromePinned, setChromePinned] = useState(false);
+  const [userPinned, setUserPinned] = useState(false);
   const [activePanel, setActivePanel] = useState<ActivePanel>(null);
   const [pictureFrameActive, setPictureFrameActive] = useState(false);
   const [pictureGrid, setPictureGrid] = useState<PictureFrameGrid>(
@@ -139,6 +139,13 @@ export function RecordWall({
     [albums, filter],
   );
   const filterKey = `${filter.view}:${filter.sort}:${filter.direction}`;
+  const resolvedPictureGrid = resolvePictureFrameGrid(
+    pictureGrid,
+    filteredAlbums.length,
+    viewport.width,
+    viewport.height,
+    tileSize,
+  );
 
   const activePreset = viewPresets.find(
     (preset) =>
@@ -148,14 +155,15 @@ export function RecordWall({
   const filterLabel = activePreset?.label ?? viewLabels[filter.view];
 
   const hideTimerRef = useRef<number | null>(null);
-  const chromePinnedRef = useRef(false);
+  const userPinnedRef = useRef(false);
+  const hoveringRef = useRef(false);
   const activePanelRef = useRef(false);
   const detailRef = useRef(false);
   const tutorialRef = useRef(false);
 
   useEffect(() => {
-    chromePinnedRef.current = chromePinned;
-  }, [chromePinned]);
+    userPinnedRef.current = userPinned;
+  }, [userPinned]);
 
   useEffect(() => {
     activePanelRef.current = activePanel !== null;
@@ -182,7 +190,8 @@ export function RecordWall({
     clearHideTimer();
     hideTimerRef.current = window.setTimeout(() => {
       if (
-        !chromePinnedRef.current &&
+        !userPinnedRef.current &&
+        !hoveringRef.current &&
         !activePanelRef.current &&
         !detailRef.current &&
         !tutorialRef.current
@@ -195,7 +204,6 @@ export function RecordWall({
   const hideChrome = useCallback(() => {
     clearHideTimer();
     setChromeVisible(false);
-    setChromePinned(false);
   }, [clearHideTimer]);
 
   /* eslint-disable react-hooks/set-state-in-effect -- device-local preferences are external state read after hydration */
@@ -206,6 +214,7 @@ export function RecordWall({
     );
     setPictureGrid(preferences.pictureFrameGrid);
     setPictureInterval(preferences.pictureFrameInterval);
+    setUserPinned(preferences.chromePinned);
     setIsTouch(
       window.matchMedia("(hover: none)").matches ||
         navigator.maxTouchPoints > 0,
@@ -255,25 +264,33 @@ export function RecordWall({
     window.history.replaceState(null, "", buildWallHref(next));
   }, []);
 
-  const handlePin = useCallback(
-    (pinned: boolean) => {
-      setChromePinned(pinned);
-      chromePinnedRef.current = pinned;
-      if (pinned) {
-        clearHideTimer();
-      } else {
-        revealChrome();
-      }
+  const handleHoverChange = useCallback(
+    (hovering: boolean) => {
+      hoveringRef.current = hovering;
+      if (hovering) clearHideTimer();
+      else revealChrome();
     },
     [clearHideTimer, revealChrome],
   );
+
+  const handleTogglePin = useCallback(() => {
+    const next = !userPinned;
+    setUserPinned(next);
+    userPinnedRef.current = next;
+    saveWallPreferences({ chromePinned: next });
+
+    if (next) {
+      clearHideTimer();
+      setChromeVisible(true);
+    } else {
+      revealChrome();
+    }
+  }, [clearHideTimer, revealChrome, userPinned]);
 
   const handleShowFilters = useCallback(() => {
     const next = activePanel === "filters" ? null : "filters";
     setActivePanel(next);
     setChromeVisible(true);
-    setChromePinned(next !== null);
-    chromePinnedRef.current = next !== null;
     activePanelRef.current = next !== null;
     if (next === null) revealChrome();
     else clearHideTimer();
@@ -283,8 +300,6 @@ export function RecordWall({
     const next = activePanel === "picture" ? null : "picture";
     setActivePanel(next);
     setChromeVisible(true);
-    setChromePinned(next !== null);
-    chromePinnedRef.current = next !== null;
     activePanelRef.current = next !== null;
     if (next === null) revealChrome();
     else clearHideTimer();
@@ -292,9 +307,7 @@ export function RecordWall({
 
   const closePanel = useCallback(() => {
     setActivePanel(null);
-    setChromePinned(false);
     setChromeVisible(true);
-    chromePinnedRef.current = false;
     activePanelRef.current = false;
     revealChrome();
   }, [revealChrome]);
@@ -302,6 +315,9 @@ export function RecordWall({
   const togglePictureFrame = useCallback(() => {
     setPictureFrameActive((active) => !active);
     setActivePanel(null);
+    setUserPinned(false);
+    userPinnedRef.current = false;
+    saveWallPreferences({ chromePinned: false });
     hideChrome();
   }, [hideChrome]);
 
@@ -366,17 +382,16 @@ export function RecordWall({
   }, [hideChrome]);
 
   const handleToggleChrome = useCallback(() => {
-    const next = !chromeVisible;
-    setChromeVisible(next);
-    setChromePinned(next);
-    chromePinnedRef.current = next;
-    if (next) clearHideTimer();
-  }, [chromeVisible, clearHideTimer]);
+    if (chromeVisible || userPinned) {
+      setUserPinned(false);
+      userPinnedRef.current = false;
+      saveWallPreferences({ chromePinned: false });
+      hideChrome();
+      return;
+    }
 
-  function handlePointerMove(event: ReactPointerEvent<HTMLElement>) {
-    if (event.pointerType === "touch") return;
     revealChrome();
-  }
+  }, [chromeVisible, hideChrome, revealChrome, userPinned]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -392,8 +407,6 @@ export function RecordWall({
       if (event.metaKey || event.ctrlKey || event.altKey) return;
 
       if (detailRef.current || tutorialRef.current) return;
-
-      revealChrome();
 
       switch (event.key) {
         case "f":
@@ -418,10 +431,14 @@ export function RecordWall({
             event.preventDefault();
             setPictureFrameActive(false);
             hideChrome();
+          } else if (userPinned) {
+            event.preventDefault();
+            setUserPinned(false);
+            userPinnedRef.current = false;
+            saveWallPreferences({ chromePinned: false });
+            hideChrome();
           } else {
             setChromeVisible(false);
-            setChromePinned(false);
-            chromePinnedRef.current = false;
             clearHideTimer();
           }
           break;
@@ -437,10 +454,10 @@ export function RecordWall({
     closePanel,
     hideChrome,
     pictureFrameActive,
-    revealChrome,
     showTutorial,
     toggleFullscreen,
     togglePictureFrame,
+    userPinned,
   ]);
 
   const emptyLibrary = stats.total === 0;
@@ -452,7 +469,6 @@ export function RecordWall({
       ref={rootRef}
       aria-label="Record Wall"
       className="fixed inset-0 overflow-hidden overscroll-none bg-ink text-cream"
-      onPointerMove={handlePointerMove}
     >
       <div className="absolute inset-0" inert={contentInert}>
         {emptyLibrary ? (
@@ -482,10 +498,11 @@ export function RecordWall({
           <>
             {pictureFrameActive && filteredAlbums.length > 0 ? (
               <RecordWallPictureFrame
-                key={`${filterKey}:${pictureGrid}`}
+                key={`${filterKey}:${resolvedPictureGrid}:${tileSize}`}
                 albums={filteredAlbums}
                 viewport={viewport}
-                grid={pictureGrid}
+                grid={resolvedPictureGrid}
+                wallTileSize={tileSize}
                 interval={pictureInterval}
                 paused={detail !== null || tutorialOpen}
                 reducedMotion={reducedMotion}
@@ -530,7 +547,7 @@ export function RecordWall({
             ) : null}
 
             <RecordWallChrome
-              visible={chromeVisible && !contentInert}
+              visible={(chromeVisible || userPinned) && !contentInert}
               albumCount={filteredAlbums.length}
               filterLabel={filterLabel}
               canFullscreen={canFullscreen}
@@ -539,6 +556,10 @@ export function RecordWall({
               pictureFrameActive={pictureFrameActive}
               filtersOpen={activePanel === "filters"}
               picturePanelOpen={activePanel === "picture"}
+              userPinned={userPinned}
+              onReveal={revealChrome}
+              onHoverChange={handleHoverChange}
+              onTogglePin={handleTogglePin}
               onShowFilters={handleShowFilters}
               onShowPicture={handleShowPicturePanel}
               onToggleFullscreen={() => void toggleFullscreen()}
@@ -554,11 +575,10 @@ export function RecordWall({
                 )
               }
               onToggleChrome={handleToggleChrome}
-              onPin={handlePin}
             />
 
             {activePanel === "filters" ? (
-              <div className="pointer-events-none fixed inset-x-0 bottom-[max(6.5rem,calc(env(safe-area-inset-bottom)+6rem))] z-40 flex justify-center px-4">
+              <div className="pointer-events-none fixed inset-x-0 bottom-[max(10rem,calc(env(safe-area-inset-bottom)+9rem))] z-40 flex justify-center px-4 sm:bottom-[max(6.5rem,calc(env(safe-area-inset-bottom)+6rem))]">
                 <RecordWallFilters
                   state={filter}
                   stats={stats}
@@ -569,10 +589,13 @@ export function RecordWall({
             ) : null}
 
             {activePanel === "picture" ? (
-              <div className="pointer-events-none fixed inset-x-0 bottom-[max(6.5rem,calc(env(safe-area-inset-bottom)+6rem))] z-40 flex justify-center px-4">
+              <div className="pointer-events-none fixed inset-x-0 bottom-[max(10rem,calc(env(safe-area-inset-bottom)+9rem))] z-40 flex justify-center px-4 sm:bottom-[max(6.5rem,calc(env(safe-area-inset-bottom)+6rem))]">
                 <RecordWallPictureSettings
                   active={pictureFrameActive}
-                  grid={pictureGrid}
+                  grid={resolvedPictureGrid}
+                  albumCount={filteredAlbums.length}
+                  viewport={viewport}
+                  wallTileSize={tileSize}
                   interval={pictureInterval}
                   onGridChange={handlePictureGridChange}
                   onIntervalChange={handlePictureIntervalChange}

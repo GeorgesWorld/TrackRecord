@@ -42,17 +42,17 @@ export function RecordWallTutorial({
     },
     {
       title: "Lift a sleeve",
-      body: "Click an album to flip it over. The back holds the tracklist, your rating, notes and favourite tracks.",
+      body: "Click an album to flip it over. The back holds the tracklist, your rating, notes, release details and links. Flip it again to see the front artwork.",
     },
     {
       title: "Picture Frame",
-      body: "Press P for an ambient wall. One cover changes every 20 seconds by default, and the grid can be set from 1×1 upwards.",
+      body: "Press P for an ambient wall. One cover changes every 20 seconds by default, with a suitable grid, Best fit or Borderless.",
     },
     {
       title: "The quiet controls",
       body: isTouch
-        ? "Tap the handle at the bottom edge to show the controls. F is fullscreen and ? brings these tips back."
-        : "Move the pointer to the edges to reveal the controls. F is fullscreen, P is Picture Frame and ? brings these tips back.",
+        ? "Tap the handle at the bottom edge to show the controls. Pin them if you want them to stay. F is fullscreen and ? brings these tips back."
+        : "Move the pointer to the bottom edge to reveal the controls. Pin them if you want them to stay. F is fullscreen, P is Picture Frame and ? brings these tips back.",
     },
   ];
 

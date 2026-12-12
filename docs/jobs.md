@@ -6,6 +6,7 @@ Best-effort integration work runs through a durable Postgres queue instead of `a
 
 | Type | Enqueued by | Work |
 | --- | --- | --- |
+| `album.enrich` | Saving an album's first entry, CSV import, or opening a Record Wall sleeve with missing details | Fetches the representative release's tracklist, label, catalog number and artwork credits once, then caches them on the album. |
 | `lidarr.request-album` | Saving an album's first entry, or CSV import | Requests the album in Lidarr. Admin-only; missing credentials are a no-op. |
 | `subsonic.sync-album` | Saving or importing an entry | Pushes the album rating and favourite-track stars to Subsonic/Navidrome when sync is enabled. Admin-only. |
 | `subsonic.sync-playlist` | Any change to the Listen Later list, enabling the option, or Sync now | Rebuilds the `Listen Later` playlist in album order. Admin-only. |
@@ -25,7 +26,7 @@ Enqueue points await a single fast insert, then return; the worker performs the 
 
 ### Deduplication
 
-A partial unique index on `(type, dedupe_key)` covers `pending` and `running` rows only. Enqueue inserts use `ON CONFLICT DO NOTHING`, so repeated page loads or duplicate entry saves do not create duplicate work. Keys include the account and resource, for example `lidarr:<userId>:<albumId>` and `discovery:<userId>`. A new job can be queued after the previous one finishes or fails for good.
+A partial unique index on `(type, dedupe_key)` covers `pending` and `running` rows only. Enqueue inserts use `ON CONFLICT DO NOTHING`, so repeated page loads or duplicate entry saves do not create duplicate work. Keys include the account and resource, for example `lidarr:<userId>:<albumId>`, `album-enrich:<albumId>` and `discovery:<userId>`. A new job can be queued after the previous one finishes or fails for good.
 
 ## Worker
 

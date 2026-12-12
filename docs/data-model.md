@@ -83,7 +83,11 @@ One row per MusicBrainz release group; pressings collapse into one album.
 | `primary_type` | text | e.g. Album, EP |
 | `genres` | text[] | manual-first; auto-fill is optional |
 | `cover_url` | text | Cover Art Archive URL |
-| `tracklist` | jsonb | `null` until fetched on demand |
+| `label` | text | Release label, fetched by the enrichment job |
+| `catalog_number` | text | Release catalog number, when listed |
+| `artwork_credit` | text | Artwork/design/photography credits, when listed |
+| `credits_fetched_at` | timestamptz | When sleeve details were last enriched |
+| `tracklist` | jsonb | `null` until fetched, then cached |
 | `tracklist_fetched_at` | timestamptz | |
 | `fetched_at` | timestamptz | when metadata was cached |
 

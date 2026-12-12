@@ -2,6 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 
+import { scheduleAlbumEnrichment } from "@/lib/albums";
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import {
@@ -30,6 +31,10 @@ export type WallAlbumDetail = {
   year: number | null;
   primaryType: string | null;
   coverUrl: string | null;
+  label: string | null;
+  catalogNumber: string | null;
+  artworkCredit: string | null;
+  creditsFetchedAt: string | null;
   rating: string | null;
   status: string;
   review: string | null;
@@ -66,6 +71,10 @@ export async function getWallAlbumDetail(
       year: albums.year,
       primaryType: albums.primaryType,
       coverUrl: albums.coverUrl,
+      label: albums.label,
+      catalogNumber: albums.catalogNumber,
+      artworkCredit: albums.artworkCredit,
+      creditsFetchedAt: albums.creditsFetchedAt,
       rating: entries.rating,
       status: entries.status,
       review: entries.review,
@@ -92,6 +101,10 @@ export async function getWallAlbumDetail(
 
   if (!row) return null;
 
+  if (!row.creditsFetchedAt || !row.tracklistFetchedAt) {
+    await scheduleAlbumEnrichment(albumId);
+  }
+
   const tagRows = await db
     .select({ name: tags.name })
     .from(entryTags)
@@ -114,6 +127,10 @@ export async function getWallAlbumDetail(
     year: row.year,
     primaryType: row.primaryType,
     coverUrl: row.coverUrl,
+    label: row.label,
+    catalogNumber: row.catalogNumber,
+    artworkCredit: row.artworkCredit,
+    creditsFetchedAt: row.creditsFetchedAt?.toISOString() ?? null,
     rating: row.rating,
     status: row.status,
     review: row.review,

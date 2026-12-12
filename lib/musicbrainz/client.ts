@@ -2,6 +2,7 @@ import type {
   AlbumSearchResult,
   ArtistSearchResult,
   ReleaseGroupDetails,
+  ReleaseGroupEnrichment,
   Track,
 } from "./types";
 
@@ -30,7 +31,29 @@ type RawReleaseGroup = {
   "secondary-types"?: string[];
   "artist-credit"?: RawArtistCredit[];
   genres?: { name: string; count?: number }[];
-  releases?: { id: string; status?: string; date?: string }[];
+  releases?: RawReleaseLink[];
+};
+
+type RawReleaseLink = {
+  id: string;
+  status?: string;
+  date?: string;
+};
+
+type RawLabelInfo = {
+  "catalog-number"?: string;
+  label?: { name?: string };
+};
+
+type RawRelation = {
+  type?: string;
+  artist?: { name?: string };
+};
+
+type RawRelease = {
+  media?: RawMedium[];
+  "label-info"?: RawLabelInfo[];
+  relations?: RawRelation[];
 };
 
 type RawArtist = {
@@ -346,31 +369,21 @@ export async function getReleaseGroup(
   };
 }
 
-/**
- * Resolves a representative official release for the release group and
- * returns its tracklist. Fetched only on demand and cached by the caller.
- */
-export async function getReleaseGroupTracklist(mbid: string): Promise<Track[]> {
-  const group = await mbGet<RawReleaseGroup>(
-    `/release-group/${mbid}?inc=releases&fmt=json`,
-  );
-
-  const releases = group.releases ?? [];
+function pickRepresentativeRelease(
+  releases: RawReleaseLink[] | undefined,
+): RawReleaseLink | null {
+  if (!releases?.length) return null;
   const official = releases.filter((release) => release.status === "Official");
-  const candidates = (official.length ? official : releases).slice().sort((a, b) =>
-    (a.date ?? "9999").localeCompare(b.date ?? "9999"),
-  );
+  const candidates = (official.length ? official : releases)
+    .slice()
+    .sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
+  return candidates[0] ?? null;
+}
 
-  const release = candidates[0];
-  if (!release) return [];
-
-  const releaseData = await mbGet<{ media?: RawMedium[] }>(
-    `/release/${release.id}?inc=recordings&fmt=json`,
-  );
-
+function tracksFromRelease(release: RawRelease): Track[] {
   // Number tracks sequentially so multi-disc releases do not restart at 1.
   let position = 0;
-  return (releaseData.media ?? []).flatMap((medium) =>
+  return (release.media ?? []).flatMap((medium) =>
     (medium.tracks ?? []).map((track) => {
       position += 1;
       return {
@@ -381,4 +394,84 @@ export async function getReleaseGroupTracklist(mbid: string): Promise<Track[]> {
       };
     }),
   );
+}
+
+/**
+ * Resolves a representative official release for the release group and
+ * returns its tracklist. Fetched only on demand and cached by the caller.
+ */
+export async function getReleaseGroupTracklist(mbid: string): Promise<Track[]> {
+  const group = await mbGet<RawReleaseGroup>(
+    `/release-group/${mbid}?inc=releases&fmt=json`,
+  );
+  const release = pickRepresentativeRelease(group.releases);
+  if (!release) return [];
+
+  const releaseData = await mbGet<RawRelease>(
+    `/release/${release.id}?inc=recordings&fmt=json`,
+  );
+  return tracksFromRelease(releaseData);
+}
+
+const ARTWORK_RELATION_LABELS: Record<string, string> = {
+  artwork: "Artwork by",
+  design: "Design by",
+  illustration: "Illustration by",
+  photography: "Photography by",
+  "graphic design": "Graphic design by",
+};
+
+/**
+ * Fetches the tracklist plus the release-level details the Record Wall sleeve
+ * shows. The worker caches the result once per album.
+ */
+export async function getReleaseGroupEnrichment(
+  mbid: string,
+): Promise<ReleaseGroupEnrichment> {
+  const group = await mbGet<RawReleaseGroup>(
+    `/release-group/${mbid}?inc=releases&fmt=json`,
+  );
+  const release = pickRepresentativeRelease(group.releases);
+  if (!release) {
+    return {
+      tracks: [],
+      label: null,
+      catalogNumber: null,
+      artworkCredit: null,
+    };
+  }
+
+  const releaseData = await mbGet<RawRelease>(
+    `/release/${release.id}?inc=recordings+labels+artist-rels&fmt=json`,
+  );
+
+  const label =
+    releaseData["label-info"]
+      ?.find((info) => info.label?.name?.trim())
+      ?.label?.name?.trim() ?? null;
+  const catalogNumber =
+    releaseData["label-info"]
+      ?.find((info) => info["catalog-number"]?.trim())
+      ?.["catalog-number"]?.trim() ?? null;
+
+  const seen = new Set<string>();
+  const credits: string[] = [];
+  for (const relation of releaseData.relations ?? []) {
+    const type = relation.type?.trim().toLowerCase();
+    const artist = relation.artist?.name?.trim();
+    if (!type || !artist) continue;
+    const prefix = ARTWORK_RELATION_LABELS[type];
+    if (!prefix) continue;
+    const credit = `${prefix} ${artist}`;
+    if (seen.has(credit)) continue;
+    seen.add(credit);
+    credits.push(credit);
+  }
+
+  return {
+    tracks: tracksFromRelease(releaseData),
+    label,
+    catalogNumber,
+    artworkCredit: credits.length > 0 ? credits.join(", ") : null,
+  };
 }

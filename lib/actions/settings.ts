@@ -5,7 +5,10 @@ import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import type { SettingsActionState } from "@/lib/actions/types";
-import { cacheAlbumFromMusicBrainz } from "@/lib/albums";
+import {
+  cacheAlbumFromMusicBrainz,
+  scheduleAlbumEnrichment,
+} from "@/lib/albums";
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import {
@@ -823,6 +826,9 @@ export async function importAlbums(
     revalidatePath("/");
     await scheduleLidarrSync(user.id, newAlbumIds);
     await scheduleSubsonicAlbumSync(user.id, syncedAlbumIds);
+    for (const albumId of syncedAlbumIds) {
+      await scheduleAlbumEnrichment(albumId);
+    }
   }
 
   if (imported === 0) {

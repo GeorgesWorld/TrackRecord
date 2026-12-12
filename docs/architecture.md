@@ -70,9 +70,9 @@ Optional SMTP-backed digests are queued by a scheduler started from `instrumenta
 
 `/wall` is a client-side full-screen surface. The page loads every library album once (without tags) and the browser applies the same view presets and sort order as My TrackRecord, so filter changes never reload or interrupt the grid. The current filter is mirrored in `/wall?...` with `history.replaceState`.
 
-Device-local preferences live under `tr-wall-prefs`: tile size, Picture Frame grid and interval, and whether the first-run tutorial has been seen. Clicking a cover calls `getWallAlbumDetail` for the entry, tags and cached tracklist; the tracklist itself still uses the existing explicit **Fetch tracklist** action. The paper sleeve is deliberately theme-independent, while the chrome and backdrop follow the active theme.
+Device-local preferences live under `tr-wall-prefs`: tile size, Picture Frame grid and interval, pinned bottom controls, and whether the first-run tutorial has been seen. The bottom-only chrome reveals from a bottom hover zone (or the touch handle) and can be pinned. Clicking a cover calls `getWallAlbumDetail` for the entry, tags, sleeve details and cached tracklist; the tracklist itself still uses the existing explicit **Fetch tracklist** action. The paper sleeve is deliberately theme-independent, while the chrome and backdrop follow the active theme. Its front face can flip to a full-size artwork view.
 
-Picture Frame follows the viewport rather than the album count. It keeps a fixed 1×1–5×5 or best-fit grid and turns one randomly chosen cover each interval, pausing while a sleeve is open or the tab is hidden.
+Picture Frame follows the viewport and the albums in the current filter. Fixed grids are only offered when they fit the album count, and Best fit caps its layout. **Borderless** mirrors the Record Wall: full-width square tiles with the bottom row clipped by the viewport. A shuffled deck deals unique covers to the cells, and each interval advances one tile without introducing a duplicate.
 
 ## Theming
 

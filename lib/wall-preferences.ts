@@ -15,6 +15,7 @@ export type WallPreferences = {
   tileSize?: WallTileSize;
   pictureFrameGrid: PictureFrameGrid;
   pictureFrameInterval: PictureFrameInterval;
+  chromePinned: boolean;
   tutorialSeen: boolean;
 };
 
@@ -22,6 +23,7 @@ type StoredPreferences = {
   tileSize?: unknown;
   pictureFrameGrid?: unknown;
   pictureFrameInterval?: unknown;
+  chromePinned?: unknown;
   tutorialSeen?: unknown;
 };
 
@@ -51,6 +53,7 @@ export function getWallPreferences(): WallPreferences {
     pictureFrameInterval: isPictureFrameInterval(stored.pictureFrameInterval)
       ? stored.pictureFrameInterval
       : PICTURE_FRAME_DEFAULT_INTERVAL,
+    chromePinned: stored.chromePinned === true,
     tutorialSeen: stored.tutorialSeen === true,
   };
 }

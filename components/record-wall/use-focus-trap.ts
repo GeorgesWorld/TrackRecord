@@ -16,6 +16,7 @@ function getFocusable(container: HTMLElement): HTMLElement[] {
     container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
   ).filter((element) => {
     if (element.hasAttribute("hidden")) return false;
+    if (element.closest("[inert]")) return false;
     return (
       element.offsetWidth > 0 ||
       element.offsetHeight > 0 ||

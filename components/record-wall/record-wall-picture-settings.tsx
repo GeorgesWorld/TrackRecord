@@ -1,10 +1,13 @@
 "use client";
 
 import {
+  isPictureFrameGridSuitable,
+  pictureFrameDimensions,
   pictureFrameGridOptions,
   pictureFrameIntervalOptions,
   type PictureFrameGrid,
   type PictureFrameInterval,
+  type WallTileSize,
 } from "@/lib/wall-options";
 
 import { CloseIcon, FrameIcon } from "./wall-icons";
@@ -12,6 +15,9 @@ import { CloseIcon, FrameIcon } from "./wall-icons";
 type RecordWallPictureSettingsProps = {
   active: boolean;
   grid: PictureFrameGrid;
+  albumCount: number;
+  viewport: { width: number; height: number };
+  wallTileSize: WallTileSize;
   interval: PictureFrameInterval;
   onGridChange: (grid: PictureFrameGrid) => void;
   onIntervalChange: (interval: PictureFrameInterval) => void;
@@ -28,12 +34,25 @@ function activeClasses(value: boolean) {
 export function RecordWallPictureSettings({
   active,
   grid,
+  albumCount,
+  viewport,
+  wallTileSize,
   interval,
   onGridChange,
   onIntervalChange,
   onToggle,
   onClose,
 }: RecordWallPictureSettingsProps) {
+  const dimensions = pictureFrameDimensions(
+    grid,
+    viewport.width,
+    viewport.height,
+    albumCount,
+    wallTileSize,
+  );
+  const allAlbumsVisible =
+    albumCount > 0 && dimensions.columns * dimensions.rows >= albumCount;
+
   return (
     <div
       role="group"
@@ -78,20 +97,36 @@ export function RecordWallPictureSettings({
             Grid
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {pictureFrameGridOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => onGridChange(option.value)}
-                aria-pressed={grid === option.value}
-                className={`rounded-full border px-3 py-1 text-xs transition-colors ${activeClasses(
-                  grid === option.value,
-                )}`}
-              >
-                {option.label}
-              </button>
-            ))}
+            {pictureFrameGridOptions
+              .filter((option) =>
+                isPictureFrameGridSuitable(
+                  option.value,
+                  albumCount,
+                  viewport.width,
+                  viewport.height,
+                  wallTileSize,
+                ),
+              )
+              .map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => onGridChange(option.value)}
+                  aria-pressed={grid === option.value}
+                  className={`rounded-full border px-3 py-1 text-xs transition-colors ${activeClasses(
+                    grid === option.value,
+                  )}`}
+                >
+                  {option.label}
+                </button>
+              ))}
           </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted/60">
+            Grid options are limited to the albums in this view.
+            {allAlbumsVisible
+              ? " All albums are on screen; choose a smaller grid to turn covers."
+              : ""}
+          </p>
         </div>
 
         <div>

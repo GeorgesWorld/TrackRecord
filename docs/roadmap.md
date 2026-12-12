@@ -38,6 +38,7 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Production deployment hardening:** reverse proxy, TLS, registry-pushed images and an external deployment runbook.
 - **Open registration:** self-service sign-up with email verification. Until then, admins create accounts or issue invite links.
 - **Dependency advisory cleanup:** production dependencies audit clean; the remaining moderate advisories are in `drizzle-kit`'s dev-only `@esbuild-kit` chain and need an upstream release rather than a forced downgrade.
+- **Record Wall posters and prints:** create print-ready artwork from individual sleeves or the whole wall.
 - **Desktop/mobile shells:** standalone streamer UI, live wallpaper exports and printable artwork.
 - **Public Profiles and Social features:** profiles, follows, comments.
 - **OpenID Integration** - For use with authelia or authentik.

@@ -13,6 +13,7 @@ const SUCCEEDED_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const FAILED_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type JobPayloads = {
+  "album.enrich": { albumId: string };
   "lidarr.request-album": { userId: string; albumId: string };
   "subsonic.sync-album": { userId: string; albumId: string };
   "subsonic.sync-playlist": { userId: string };

@@ -155,7 +155,14 @@ export const albums = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     coverUrl: text("cover_url"),
-    // null until the user explicitly fetches the tracklist.
+    // Release-level details used by the Record Wall sleeve.
+    label: text("label"),
+    catalogNumber: text("catalog_number"),
+    artworkCredit: text("artwork_credit"),
+    creditsFetchedAt: timestamp("credits_fetched_at", {
+      withTimezone: true,
+    }),
+    // null until the tracklist is fetched, then cached here.
     tracklist: jsonb("tracklist"),
     tracklistFetchedAt: timestamp("tracklist_fetched_at", {
       withTimezone: true,

@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v1.6.0**.
+Current release: **v1.7.0**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -21,13 +21,14 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - **Durable background jobs:** Lidarr requests, Subsonic syncs and discovery refreshes run through a Postgres-backed worker with retries, deduplication and failed-job retry in Admin.
 - **Email notifications:** optional daily or weekly new-release digests from artists you rate highly, with one-click unsubscribe.
 - **Listen Later playlist:** optional Subsonic/Navidrome playlist kept in album order and rebuilt whenever the Listen Later list changes.
-- **Record Wall:** a full-screen, edge-to-edge artwork grid with quiet controls that appear on movement, fullscreen, tile zoom, mouse/touch panning, the same filters and sorting as My TrackRecord, and a first-run tutorial. Click a cover to flip it into a paper back-cover sleeve with the tracklist and your rating, notes and favourite tracks. **Picture Frame** keeps a fixed 1×1–5×5 or best-fit grid on screen and turns over one cover every 10–60 seconds.
+- **Record Wall:** a full-screen, edge-to-edge artwork grid with quiet bottom controls, fullscreen, tile zoom, mouse/touch panning, the same filters and sorting as My TrackRecord, a first-run tutorial and a pinnable control bar. Click a cover to flip it into a paper back-cover sleeve with the tracklist, favourite-track hearts, your rating, notes, release label and credits, streaming links and a barcode; flip again for a close-up of the front artwork. **Picture Frame** keeps a suitable fixed, best-fit or borderless grid on screen and turns over one unique cover every 10–60 seconds.
 - **Multi-user accounts** with admin and user roles. The first admin is created from the environment on first sign-in; additional accounts come from **Admin → Accounts** or from single-use invite links that expire after seven days.
 - **Account management** for every user: display name, email, password change, clear journal data, or delete the account after typing `DELETE`.
 - **Admin page** with database health, account administration, pending invitations, and scheduled `pg_dump` backups that can be downloaded or restored from the command line.
 
 ## Planned Features
 
+- Record Wall poster and print exports.
 - Discogs collection import, scrobble history backfill, and statistics.
 - Public profiles and social features.
 - Live wallpaper and printable exports, plus standalone streamer shells.

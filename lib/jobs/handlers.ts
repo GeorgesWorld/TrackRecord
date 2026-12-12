@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { enrichAlbumMetadata } from "@/lib/albums";
 import { refreshDiscoveryForUser } from "@/lib/discovery";
 import { sendDigestForUser } from "@/lib/email/digest";
 import { requestAlbumInLidarrForUser } from "@/lib/integrations/lidarr-sync";
@@ -16,6 +17,10 @@ const albumPayload = z.object({
   albumId: z.string().uuid(),
 });
 
+const albumOnlyPayload = z.object({
+  albumId: z.string().uuid(),
+});
+
 const discoveryPayload = z.object({
   userId: z.string().uuid(),
 });
@@ -26,6 +31,12 @@ const discoveryPayload = z.object({
  */
 export async function handleJob(job: ClaimedJob): Promise<void> {
   switch (job.type) {
+    case "album.enrich": {
+      const { albumId } = albumOnlyPayload.parse(job.payload);
+      await enrichAlbumMetadata(albumId);
+      return;
+    }
+
     case "lidarr.request-album": {
       const { userId, albumId } = albumPayload.parse(job.payload);
       await requestAlbumInLidarrForUser(userId, albumId);

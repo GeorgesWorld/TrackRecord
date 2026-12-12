@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { RatingBadge } from "@/components/rating-badge";
 import { fetchTracklist } from "@/lib/actions/album";
 import {
   getWallAlbumDetail,
@@ -15,16 +16,11 @@ import { coverUrlAtSize } from "@/lib/covers";
 import { formatDateOnly, formatShortDate } from "@/lib/dates";
 import type { LibraryAlbum } from "@/lib/library";
 import type { Track } from "@/lib/musicbrainz/types";
-import {
-  displayStars,
-  formatStars,
-  isDesertIsland,
-  isLoved,
-} from "@/lib/rating";
+import { isDesertIsland, isLoved } from "@/lib/rating";
 
 import { useFocusTrap } from "./use-focus-trap";
 import { WallCover } from "./wall-cover";
-import { CloseIcon } from "./wall-icons";
+import { CloseIcon, FlipIcon } from "./wall-icons";
 
 type RecordWallDetailProps = {
   album: LibraryAlbum;
@@ -44,7 +40,7 @@ function formatLength(ms: number | null): string | null {
 
 function PaperChip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full border border-black/15 px-2 py-0.5 text-[10px] tracking-[0.04em] text-black/65">
+    <span className="rounded-full border border-black/15 px-2 py-0.5 text-[11px] tracking-[0.04em] text-black/65">
       {children}
     </span>
   );
@@ -66,11 +62,13 @@ export function RecordWallDetail({
   onClose,
 }: RecordWallDetailProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const backCloseRef = useRef<HTMLButtonElement | null>(null);
+  const frontCloseRef = useRef<HTMLButtonElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const [stage, setStage] = useState<"initial" | "open" | "closing">(
     "initial",
   );
+  const [showingFront, setShowingFront] = useState(false);
   const [detail, setDetail] = useState<WallAlbumDetail | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [tracklist, setTracklist] = useState<Track[]>([]);
@@ -95,15 +93,20 @@ export function RecordWallDetail({
   }, [viewport.height, viewport.width]);
 
   const barcode = useMemo(() => {
-    const source = `${album.albumId}:${album.mbid}`;
-    return Array.from({ length: 34 }, (_, index) => {
-      const value = hashString(`${source}:${index}`);
+    const seed = hashString(album.albumId);
+    const bars = Array.from({ length: 56 }, (_, index) => {
+      const value = hashString(`${album.albumId}:${index}`);
       return {
         width: 1 + (value % 3),
-        height: 55 + (value % 45),
+        guard: index < 3 || (index >= 26 && index < 30) || index >= 53,
       };
     });
-  }, [album.albumId, album.mbid]);
+    const digits = `${seed % 10} ${String(seed % 100000).padStart(5, "0")} ${String(
+      Math.floor(seed / 1000) % 100000,
+    ).padStart(5, "0")} ${seed % 10}`;
+
+    return { bars, digits };
+  }, [album.albumId]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setStage("open"));
@@ -142,6 +145,12 @@ export function RecordWallDetail({
     };
   }, []);
 
+  useEffect(() => {
+    if (stage !== "open") return;
+    const target = showingFront ? frontCloseRef.current : backCloseRef.current;
+    target?.focus({ preventScroll: true });
+  }, [showingFront, stage]);
+
   function requestClose() {
     if (stage === "closing") return;
     setStage("closing");
@@ -151,7 +160,7 @@ export function RecordWallDetail({
     );
   }
 
-  useFocusTrap(true, dialogRef, requestClose, closeButtonRef);
+  useFocusTrap(true, dialogRef, requestClose, backCloseRef);
 
   async function handleFetchTracklist() {
     if (fetchingTracklist) return;
@@ -186,6 +195,28 @@ export function RecordWallDetail({
   const genres = detail?.genres ?? album.genres;
   const tags = detail?.tags ?? [];
   const favouriteTracks = detail?.favouriteTracks ?? [];
+  const label = detail?.label ?? null;
+  const catalogNumber = detail?.catalogNumber ?? null;
+  const artworkCredit = detail?.artworkCredit ?? null;
+  const creditsFetchedAt = detail?.creditsFetchedAt ?? null;
+  const tracklistFetchedAt = detail?.tracklistFetchedAt ?? null;
+
+  const favouriteTitles = new Set(
+    favouriteTracks.map((track) => track.title.trim().toLowerCase()),
+  );
+
+  function isFavourite(track: Track): boolean {
+    // The stored position can be stale if the tracklist arrived later, so the
+    // title the user chose is the reliable match.
+    return favouriteTitles.has(track.title.trim().toLowerCase());
+  }
+
+  const searchText = encodeURIComponent(`${artist} ${title}`);
+  const coverArtArchiveUrl = `https://coverartarchive.org/release-group/${album.mbid}`;
+  const musicBrainzUrl = `https://musicbrainz.org/release-group/${album.mbid}`;
+  const trackRecordCatalog = `TR-${album.albumId
+    .slice(0, 8)
+    .toUpperCase()}`;
 
   const duration = reducedMotion ? 0 : 620;
   const cardStyle =
@@ -202,6 +233,8 @@ export function RecordWallDetail({
     ? "none"
     : `left ${duration}ms cubic-bezier(0.2, 0.8, 0.2, 1), top ${duration}ms cubic-bezier(0.2, 0.8, 0.2, 1), width ${duration}ms cubic-bezier(0.2, 0.8, 0.2, 1), height ${duration}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
 
+  const rotation = stage === "open" ? (showingFront ? 360 : 180) : 0;
+
   return createPortal(
     <div className="fixed inset-0 z-40">
       <div
@@ -217,7 +250,7 @@ export function RecordWallDetail({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="wall-detail-title"
+        aria-label={`${title} sleeve`}
         className="fixed z-50"
         style={{ ...cardStyle, transition }}
       >
@@ -226,7 +259,7 @@ export function RecordWallDetail({
             className="relative size-full"
             style={{
               transformStyle: "preserve-3d",
-              transform: `rotateY(${stage === "open" ? 180 : 0}deg)`,
+              transform: `rotateY(${rotation}deg)`,
               transition: reducedMotion
                 ? "none"
                 : `transform ${duration}ms cubic-bezier(0.2, 0.8, 0.2, 1)`,
@@ -241,9 +274,36 @@ export function RecordWallDetail({
                 eager
                 className="size-full"
               />
+              {showingFront ? (
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/30"
+                  />
+                  <button
+                    ref={frontCloseRef}
+                    type="button"
+                    onClick={requestClose}
+                    aria-label="Close album sleeve"
+                    className="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-black/40 text-white/85 backdrop-blur-md transition-colors hover:bg-black/60 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
+                  >
+                    <CloseIcon className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowingFront(false)}
+                    className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/45 px-3.5 py-2 text-xs font-medium text-white/85 backdrop-blur-md transition-colors hover:bg-black/65 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
+                  >
+                    <FlipIcon className="size-4" />
+                    Back to sleeve
+                  </button>
+                </>
+              ) : null}
             </div>
 
             <div
+              inert={showingFront}
+              aria-hidden={showingFront}
               className="record-sleeve-paper absolute inset-0 flex flex-col overflow-hidden rounded-xl shadow-2xl [backface-visibility:hidden]"
               style={{ transform: "rotateY(180deg)" }}
             >
@@ -252,27 +312,36 @@ export function RecordWallDetail({
                   <p className="text-[9px] font-semibold tracking-[0.28em] text-black/45 uppercase">
                     TrackRecord · Back Cover
                   </p>
-                  <h2
-                    id="wall-detail-title"
-                    className="mt-1 font-display text-xl leading-tight sm:text-2xl"
-                  >
+                  <h2 className="mt-1 font-display text-2xl leading-tight sm:text-3xl">
                     {title}
                   </h2>
-                  <p className="mt-0.5 truncate text-xs text-black/60 sm:text-sm">
+                  <p className="mt-1 truncate text-sm text-black/60 sm:text-base">
                     {artist}
                     {year ? ` · ${year}` : ""}
                     {primaryType ? ` · ${primaryType}` : ""}
                   </p>
                 </div>
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  onClick={requestClose}
-                  aria-label="Close album sleeve"
-                  className="grid size-9 shrink-0 place-items-center rounded-full border border-black/15 text-black/60 transition-colors hover:border-black/30 hover:bg-black/5 hover:text-black focus-visible:ring-2 focus-visible:ring-black/30 focus-visible:outline-none"
-                >
-                  <CloseIcon className="size-4" />
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowingFront(true)}
+                    aria-label="View front artwork"
+                    title="View front artwork"
+                    className="flex items-center gap-1.5 rounded-full border border-black/15 px-2.5 py-1.5 text-[10px] font-medium text-black/60 transition-colors hover:border-black/30 hover:bg-black/5 hover:text-black focus-visible:ring-2 focus-visible:ring-black/30 focus-visible:outline-none"
+                  >
+                    <FlipIcon className="size-3.5" />
+                    <span className="hidden sm:inline">Artwork</span>
+                  </button>
+                  <button
+                    ref={backCloseRef}
+                    type="button"
+                    onClick={requestClose}
+                    aria-label="Close album sleeve"
+                    className="grid size-9 place-items-center rounded-full border border-black/15 text-black/60 transition-colors hover:border-black/30 hover:bg-black/5 hover:text-black focus-visible:ring-2 focus-visible:ring-black/30 focus-visible:outline-none"
+                  >
+                    <CloseIcon className="size-4" />
+                  </button>
+                </div>
               </header>
 
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-7 sm:py-5">
@@ -308,7 +377,7 @@ export function RecordWallDetail({
                             return (
                               <li
                                 key={`${track.position}-${track.title}-${index}`}
-                                className="flex items-baseline gap-3 py-1.5 text-sm"
+                                className="flex items-baseline gap-3 py-1.5 text-[15px]"
                               >
                                 <span className="w-6 shrink-0 text-right text-[11px] text-black/40 tabular-nums">
                                   {track.position}
@@ -316,6 +385,15 @@ export function RecordWallDetail({
                                 <span className="min-w-0 flex-1 truncate text-black/80">
                                   {track.title}
                                 </span>
+                                {isFavourite(track) ? (
+                                  <span
+                                    className="shrink-0 text-[#b02a5b]"
+                                    aria-label="Favourite track"
+                                    title="Favourite track"
+                                  >
+                                    ♥
+                                  </span>
+                                ) : null}
                                 {length ? (
                                   <span className="shrink-0 text-[11px] text-black/40 tabular-nums">
                                     {length}
@@ -328,8 +406,9 @@ export function RecordWallDetail({
                       ) : (
                         <div className="mt-3">
                           <p className="text-sm leading-relaxed text-black/60">
-                            Tracklists are fetched on demand and cached for next
-                            time.
+                            {tracklistFetchedAt
+                              ? "MusicBrainz has no tracklist for this release."
+                              : "Tracklists are fetched automatically when an album is tracked. This one is still pending."}
                           </p>
                           <button
                             type="button"
@@ -339,7 +418,9 @@ export function RecordWallDetail({
                           >
                             {fetchingTracklist
                               ? "Fetching…"
-                              : "Fetch tracklist"}
+                              : tracklistFetchedAt
+                                ? "Try again"
+                                : "Fetch tracklist"}
                           </button>
                           {tracklistError ? (
                             <p className="mt-2 text-xs text-[#9a2f2f]">
@@ -353,40 +434,40 @@ export function RecordWallDetail({
                     <section className="min-w-0 space-y-4">
                       <div>
                         <SectionLabel>TrackRecord</SectionLabel>
-                        <div className="mt-2 space-y-1.5 text-sm text-black/70">
+                        <div className="mt-2 space-y-1.5 text-sm text-black/70 sm:text-base">
                           {status === "want" ? (
                             <p className="text-[11px] font-semibold tracking-[0.16em] text-black/50 uppercase">
                               Listen Later
                             </p>
                           ) : rating ? (
-                            <p className="flex flex-wrap items-center gap-2">
-                              <span className="text-base tracking-tight text-black/80">
-                                {formatStars(displayStars(rating))}
-                              </span>
+                            <div className="space-y-1">
+                              <RatingBadge
+                                rating={rating}
+                                size="xl"
+                                tone="paper"
+                              />
                               {isDesertIsland(rating) ? (
-                                <span className="text-xs text-[#866100]">
-                                  🏝 Desert Island Disk
-                                </span>
+                                <p className="text-sm text-[#8a6400]">
+                                  Desert Island Disk
+                                </p>
                               ) : isLoved(rating) ? (
-                                <span className="text-xs text-[#b02a5b]">
-                                  ♥ Loved
-                                </span>
+                                <p className="text-sm text-[#b02a5b]">Loved</p>
                               ) : null}
-                            </p>
+                            </div>
                           ) : null}
 
                           {listenedOn ? (
-                            <p className="text-xs text-black/55">
+                            <p className="text-sm text-black/55">
                               Listened {formatDateOnly(listenedOn)}
                             </p>
                           ) : null}
                           {ratedAt ? (
-                            <p className="text-xs text-black/55">
+                            <p className="text-sm text-black/55">
                               Rated {formatShortDate(ratedAt)}
                             </p>
                           ) : null}
                           {collectionLabel(collectionStatus) ? (
-                            <p className="text-xs text-black/55">
+                            <p className="text-sm text-black/55">
                               {collectionLabel(collectionStatus)}
                             </p>
                           ) : null}
@@ -396,7 +477,7 @@ export function RecordWallDetail({
                       {review ? (
                         <div>
                           <SectionLabel>Notes</SectionLabel>
-                          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-black/70">
+                          <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed text-black/70">
                             {review}
                           </p>
                         </div>
@@ -405,10 +486,16 @@ export function RecordWallDetail({
                       {favouriteTracks.length > 0 ? (
                         <div>
                           <SectionLabel>Favourite tracks</SectionLabel>
-                          <ul className="mt-2 space-y-1 text-sm text-black/70">
+                          <ul className="mt-2 space-y-1 text-base text-black/70">
                             {favouriteTracks.map((track, index) => (
-                              <li key={`${track.title}-${index}`}>
-                                {track.title}
+                              <li
+                                key={`${track.title}-${index}`}
+                                className="flex items-baseline gap-2"
+                              >
+                                <span className="text-[#b02a5b]">♥</span>
+                                <span className="min-w-0 truncate">
+                                  {track.title}
+                                </span>
                               </li>
                             ))}
                           </ul>
@@ -433,21 +520,78 @@ export function RecordWallDetail({
                         </div>
                       ) : null}
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-xs">
+                      <div>
+                        <SectionLabel>Release</SectionLabel>
+                        <p className="mt-2 text-sm text-black/60">
+                          {label || catalogNumber ? (
+                            <>
+                              {label ?? "Label not listed"}
+                              {catalogNumber ? ` · ${catalogNumber}` : ""}
+                            </>
+                          ) : creditsFetchedAt ? (
+                            "Label not listed"
+                          ) : (
+                            "Fetching label details…"
+                          )}
+                        </p>
+                        <p className="mt-1 text-sm text-black/60">
+                          {artworkCredit ?? "Cover art via Cover Art Archive"}{" "}
+                          <a
+                            href={coverArtArchiveUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-black/45 underline-offset-4 transition-colors hover:text-black hover:underline"
+                          >
+                            ↗
+                          </a>
+                        </p>
+                      </div>
+
+                      <div>
+                        <SectionLabel>Listen</SectionLabel>
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+                          <a
+                            href={`https://www.youtube.com/results?search_query=${searchText}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-black/60 underline-offset-4 transition-colors hover:text-black hover:underline"
+                          >
+                            YouTube ↗
+                          </a>
+                          <a
+                            href={`https://open.spotify.com/search/${searchText}/albums`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-black/60 underline-offset-4 transition-colors hover:text-black hover:underline"
+                          >
+                            Spotify ↗
+                          </a>
+                          <a
+                            href={`https://music.apple.com/search?term=${searchText}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-black/60 underline-offset-4 transition-colors hover:text-black hover:underline"
+                          >
+                            Apple Music ↗
+                          </a>
+                          <a
+                            href={musicBrainzUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-black/60 underline-offset-4 transition-colors hover:text-black hover:underline"
+                          >
+                            MusicBrainz ↗
+                          </a>
+                        </div>
+                      </div>
+
+                      <div className="pt-1 text-sm">
                         <Link
                           href={`/album/${album.albumId}`}
                           className="font-medium text-black/70 underline-offset-4 transition-colors hover:text-black hover:underline"
                         >
                           Open album page
                         </Link>
-                        <a
-                          href={`https://musicbrainz.org/release-group/${album.mbid}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-black/50 underline-offset-4 transition-colors hover:text-black hover:underline"
-                        >
-                          MusicBrainz ↗
-                        </a>
                       </div>
                     </section>
                   </div>
@@ -455,23 +599,31 @@ export function RecordWallDetail({
               </div>
 
               <footer className="flex shrink-0 items-end justify-between gap-4 border-t border-black/15 px-5 py-3 sm:px-7">
-                <div className="flex items-end gap-2" aria-hidden="true">
-                  <div className="flex h-8 items-end gap-[1px]">
-                    {barcode.map((bar, index) => (
+                <div className="min-w-0" aria-hidden="true">
+                  <div className="flex h-10 items-end gap-[1px]">
+                    {barcode.bars.map((bar, index) => (
                       <span
                         key={index}
-                        className="bg-black/70"
+                        className="bg-black/80"
                         style={{
                           width: `${bar.width}px`,
-                          height: `${bar.height}%`,
+                          height: bar.guard ? "100%" : "78%",
                         }}
                       />
                     ))}
                   </div>
+                  <p className="mt-1 font-mono text-[8px] tracking-[0.16em] text-black/45">
+                    {barcode.digits}
+                  </p>
                 </div>
-                <p className="text-[8px] tracking-[0.22em] text-black/40 uppercase">
-                  TR-{album.albumId.slice(0, 8).toUpperCase()}
-                </p>
+                <div className="min-w-0 text-right">
+                  <p className="truncate text-[9px] font-medium tracking-[0.18em] text-black/45 uppercase">
+                    {label ?? "TrackRecord"}
+                  </p>
+                  <p className="truncate text-[9px] tracking-[0.14em] text-black/50">
+                    {catalogNumber ?? trackRecordCatalog}
+                  </p>
+                </div>
               </footer>
             </div>
           </div>

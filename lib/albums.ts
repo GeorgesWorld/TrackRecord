@@ -2,7 +2,13 @@ import { eq } from "drizzle-orm";
 
 import { getDb } from "@/lib/db/client";
 import { albums } from "@/lib/db/schema";
-import { coverArtUrl, getReleaseGroup } from "@/lib/musicbrainz/client";
+import { enqueueJob } from "@/lib/jobs/queue";
+import {
+  coverArtUrl,
+  getReleaseGroup,
+  getReleaseGroupEnrichment,
+} from "@/lib/musicbrainz/client";
+import type { Track } from "@/lib/musicbrainz/types";
 
 /**
  * Returns the cached album row for a MusicBrainz release group, fetching and
@@ -37,4 +43,49 @@ export async function cacheAlbumFromMusicBrainz(mbid: string) {
     .returning();
 
   return album;
+}
+
+/**
+ * Fetches the tracklist and release-level sleeve details once per album.
+ * Failures throw so the durable job can retry with its normal backoff.
+ */
+export async function enrichAlbumMetadata(albumId: string): Promise<void> {
+  const db = getDb();
+  const album = await db.query.albums.findFirst({
+    where: eq(albums.id, albumId),
+  });
+  if (!album) return;
+  if (album.creditsFetchedAt && album.tracklistFetchedAt) return;
+
+  const enrichment = await getReleaseGroupEnrichment(album.mbid);
+  const now = new Date();
+  const update: {
+    label: string | null;
+    catalogNumber: string | null;
+    artworkCredit: string | null;
+    creditsFetchedAt: Date;
+    tracklist?: Track[];
+    tracklistFetchedAt?: Date;
+  } = {
+    label: enrichment.label,
+    catalogNumber: enrichment.catalogNumber,
+    artworkCredit: enrichment.artworkCredit,
+    creditsFetchedAt: now,
+  };
+
+  if (!album.tracklistFetchedAt) {
+    update.tracklist = enrichment.tracks;
+    update.tracklistFetchedAt = now;
+  }
+
+  await db.update(albums).set(update).where(eq(albums.id, albumId));
+}
+
+/** Queues a background enrichment pass; duplicate pending work is ignored. */
+export async function scheduleAlbumEnrichment(albumId: string): Promise<void> {
+  await enqueueJob(
+    "album.enrich",
+    { albumId },
+    { dedupeKey: `album-enrich:${albumId}` },
+  );
 }

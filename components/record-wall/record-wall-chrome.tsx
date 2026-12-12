@@ -3,10 +3,11 @@
 import Link from "next/link";
 
 import {
+  ExitFullscreenIcon,
   FrameIcon,
   FullscreenIcon,
   HelpIcon,
-  ExitFullscreenIcon,
+  PinIcon,
   SlidersIcon,
 } from "./wall-icons";
 
@@ -20,6 +21,10 @@ type RecordWallChromeProps = {
   pictureFrameActive: boolean;
   filtersOpen: boolean;
   picturePanelOpen: boolean;
+  userPinned: boolean;
+  onReveal: () => void;
+  onHoverChange: (hovering: boolean) => void;
+  onTogglePin: () => void;
   onShowFilters: () => void;
   onShowPicture: () => void;
   onToggleFullscreen: () => void;
@@ -27,11 +32,10 @@ type RecordWallChromeProps = {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onToggleChrome: () => void;
-  onPin: (pinned: boolean) => void;
 };
 
 const iconButtonClasses =
-  "grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-surface-raised hover:text-cream focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none";
+  "grid size-8 place-items-center rounded-full text-muted transition-colors hover:bg-surface-raised hover:text-cream focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:size-9";
 
 export function RecordWallChrome({
   visible,
@@ -43,6 +47,10 @@ export function RecordWallChrome({
   pictureFrameActive,
   filtersOpen,
   picturePanelOpen,
+  userPinned,
+  onReveal,
+  onHoverChange,
+  onTogglePin,
   onShowFilters,
   onShowPicture,
   onToggleFullscreen,
@@ -50,79 +58,65 @@ export function RecordWallChrome({
   onZoomIn,
   onZoomOut,
   onToggleChrome,
-  onPin,
 }: RecordWallChromeProps) {
   return (
     <>
+      {!visible ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-x-0 bottom-0 z-10 h-10"
+          onPointerEnter={onReveal}
+        />
+      ) : null}
+
       <div
-        className={`pointer-events-none fixed inset-0 z-30 transition-opacity duration-300 ${
+        className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 transition-opacity duration-300 ${
           visible ? "opacity-100" : "opacity-0"
         }`}
         inert={!visible}
       >
-        <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-ink/95 via-ink/70 to-transparent px-4 pb-14 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-          <div
-            className="pointer-events-auto flex items-start justify-between gap-4"
-            onPointerEnter={() => onPin(true)}
-            onPointerLeave={() => onPin(false)}
-          >
-            <Link
-              href="/"
-              className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-line/80 bg-surface/70 px-3 py-1.5 text-xs text-muted backdrop-blur-md transition-colors hover:border-accent/50 hover:text-cream focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-            >
-              <span aria-hidden="true">←</span>
-              <span className="hidden sm:inline">My TrackRecord</span>
-              <span className="sm:hidden">Back</span>
-            </Link>
-
-            <div className="pointer-events-none min-w-0 text-center">
-              <p className="text-[9px] font-medium tracking-[0.24em] text-muted/70 uppercase">
-                Record Wall
-              </p>
-              <p className="text-xs text-cream">
-                {albumCount} album{albumCount === 1 ? "" : "s"}
-              </p>
-            </div>
-
-            <div className="pointer-events-auto flex items-center gap-1">
-              {canFullscreen ? (
-                <button
-                  type="button"
-                  onClick={onToggleFullscreen}
-                  aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-                  aria-pressed={fullscreen}
-                  title={fullscreen ? "Exit fullscreen (F)" : "Fullscreen (F)"}
-                  className={`${iconButtonClasses} border border-line/80 bg-surface/70 backdrop-blur-md`}
-                >
-                  {fullscreen ? (
-                    <ExitFullscreenIcon className="size-4" />
-                  ) : (
-                    <FullscreenIcon className="size-4" />
-                  )}
-                </button>
-              ) : null}
-            </div>
-          </div>
-        </div>
-
         <div
-          className={`absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-ink/95 via-ink/70 to-transparent px-4 pt-14 sm:px-6 ${
+          className={`flex justify-center bg-gradient-to-t from-ink/95 via-ink/70 to-transparent px-4 pt-16 sm:px-6 ${
             showHandle
               ? "pb-[max(2.75rem,calc(env(safe-area-inset-bottom)+2rem))]"
               : "pb-[max(1rem,env(safe-area-inset-bottom))]"
           }`}
         >
           <div
-            className="pointer-events-auto flex items-center gap-1 rounded-full border border-line/80 bg-surface/85 p-1.5 shadow-2xl shadow-black/30 backdrop-blur-xl"
-            onPointerEnter={() => onPin(true)}
-            onPointerLeave={() => onPin(false)}
+            className="pointer-events-auto flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-0.5 rounded-2xl border border-line/80 bg-surface/85 p-1.5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:rounded-full"
+            onPointerEnter={() => onHoverChange(true)}
+            onPointerLeave={() => onHoverChange(false)}
           >
+            <Link
+              href="/"
+              aria-label="Back to My TrackRecord"
+              className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-surface-raised hover:text-cream focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <span aria-hidden="true">←</span>
+              <span className="hidden sm:inline">My TrackRecord</span>
+            </Link>
+
+            <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-line/80" />
+
+            <div className="hidden flex-col px-1 leading-tight xl:flex">
+              <span className="text-[9px] font-medium tracking-[0.2em] text-muted/60 uppercase">
+                Record Wall
+              </span>
+              <span className="text-[10px] text-cream">
+                {albumCount} album{albumCount === 1 ? "" : "s"}
+              </span>
+            </div>
+            <span
+              aria-hidden="true"
+              className="mx-0.5 hidden h-5 w-px bg-line/80 xl:block"
+            />
+
             <button
               type="button"
               onClick={onShowFilters}
               aria-expanded={filtersOpen}
               aria-label="Filters and sorting"
-              className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+              className={`flex items-center gap-2 rounded-full px-2.5 py-1.5 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
                 filtersOpen
                   ? "bg-accent/15 text-cream"
                   : "text-muted hover:bg-surface-raised hover:text-cream"
@@ -175,7 +169,7 @@ export function RecordWallChrome({
               aria-pressed={pictureFrameActive}
               aria-label="Picture Frame"
               title="Picture Frame (P)"
-              className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+              className={`flex items-center gap-2 rounded-full px-2.5 py-1.5 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
                 pictureFrameActive || picturePanelOpen
                   ? "bg-accent/15 text-cream"
                   : "text-muted hover:bg-surface-raised hover:text-cream"
@@ -187,6 +181,23 @@ export function RecordWallChrome({
 
             <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-line/80" />
 
+            {canFullscreen ? (
+              <button
+                type="button"
+                onClick={onToggleFullscreen}
+                aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                aria-pressed={fullscreen}
+                title={fullscreen ? "Exit fullscreen (F)" : "Fullscreen (F)"}
+                className={iconButtonClasses}
+              >
+                {fullscreen ? (
+                  <ExitFullscreenIcon className="size-4" />
+                ) : (
+                  <FullscreenIcon className="size-4" />
+                )}
+              </button>
+            ) : null}
+
             <button
               type="button"
               onClick={onShowTutorial}
@@ -195,6 +206,19 @@ export function RecordWallChrome({
               className={iconButtonClasses}
             >
               <HelpIcon className="size-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onTogglePin}
+              aria-pressed={userPinned}
+              aria-label={userPinned ? "Unpin controls" : "Pin controls"}
+              title={userPinned ? "Unpin controls" : "Pin controls visible"}
+              className={`${iconButtonClasses} ${
+                userPinned ? "bg-accent/15 text-cream" : ""
+              }`}
+            >
+              <PinIcon className="size-4" filled={userPinned} />
             </button>
           </div>
         </div>

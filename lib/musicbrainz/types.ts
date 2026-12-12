@@ -42,3 +42,10 @@ export type Track = {
   length: number | null;
   recordingMbid: string | null;
 };
+
+export type ReleaseGroupEnrichment = {
+  tracks: Track[];
+  label: string | null;
+  catalogNumber: string | null;
+  artworkCredit: string | null;
+};
