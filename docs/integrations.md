@@ -108,6 +108,16 @@ Settings → Subsonic / Navidrome has a **Rating Sync** subsection with a mode a
 - Saving an entry, including through CSV import, queues a background sync for that album when sync is enabled. The **Sync now** button saves the chosen mode and pushes the whole library, reporting albums synced, ratings, stars, unmatched tracks and failures.
 - Clearing the server URL, username and password and pressing **Test and save** disables the integration and turns sync off.
 
+### Listen Later playlist
+
+Settings → Subsonic / Navidrome has a **Listen Later playlist** checkbox. When enabled, TrackRecord keeps a playlist named `Listen Later` on the server:
+
+- Every album currently marked Listen Later is included, ordered by when it was added to the list. Tracks inside each album follow the server's disc and track numbers, so the album tracklist stays intact.
+- Albums that are not present on the music server are skipped. A later rebuild picks them up if they appear.
+- Adding, rating or deleting a Listen Later album, importing entries, enabling the option, or pressing **Sync now** rebuilds the playlist in the background. The playlist is only rewritten when its contents or order actually changed.
+- Matching is case-insensitive on the playlist name. The playlist is left in place if the option is later disabled.
+- Uses `getPlaylists`, `getPlaylist`, `getAlbum`, `createPlaylist` and `updatePlaylist`; removals run from the end so indices stay valid.
+
 ## CSV import
 
 Settings → Import accepts a UTF-8 CSV file and upserts entries by MusicBrainz release-group ID, or by artist and title when no ID is supplied. It is the supported first migration path from a spreadsheet or another journal. The full column list and examples live in [csv-import.md](csv-import.md). The empty template is served from `/templates/trackrecord-import.csv`.

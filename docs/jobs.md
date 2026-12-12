@@ -8,6 +8,7 @@ Best-effort integration work runs through a durable Postgres queue instead of `a
 | --- | --- | --- |
 | `lidarr.request-album` | Saving an album's first entry, or CSV import | Requests the album in Lidarr. Admin-only; missing credentials are a no-op. |
 | `subsonic.sync-album` | Saving or importing an entry | Pushes the album rating and favourite-track stars to Subsonic/Navidrome when sync is enabled. Admin-only. |
+| `subsonic.sync-playlist` | Any change to the Listen Later list, enabling the option, or Sync now | Rebuilds the `Listen Later` playlist in album order. Admin-only. |
 | `discovery.refresh` | Track a Record when the snapshot is stale, settings changes, and the scheduled discovery tick | Rebuilds the user's ListenBrainz recommendations and New Release snapshot. |
 | `notifications.digest` | The email scheduler on opted-in accounts | Sends the daily or weekly new-release digest and records delivery in `email_log`. |
 

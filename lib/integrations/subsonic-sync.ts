@@ -1,10 +1,13 @@
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { getDb } from "@/lib/db/client";
 import { albums, entries } from "@/lib/db/schema";
-import { syncAlbumToSubsonic } from "@/lib/integrations/subsonic";
+import {
+  syncAlbumToSubsonic,
+  syncListenLaterPlaylist,
+} from "@/lib/integrations/subsonic";
 import { enqueueJob } from "@/lib/jobs/queue";
 import { getSettings, type Settings } from "@/lib/settings";
 import { isAdminUser } from "@/lib/users";
@@ -211,5 +214,57 @@ export async function scheduleSubsonicAlbumSync(
     );
   } catch (error) {
     console.error("Could not queue Subsonic sync", error);
+  }
+}
+
+const playlistConfigured = (settings: Settings): boolean =>
+  settings.subsonicListenLaterPlaylist &&
+  Boolean(
+    settings.subsonicUrl &&
+      settings.subsonicUsername &&
+      settings.subsonicPassword,
+  );
+
+/** Queues a rebuild of the Listen Later playlist after a want-list change. */
+export async function scheduleSubsonicPlaylistSync(
+  userId: string,
+): Promise<void> {
+  if (!(await isAdminUser(userId))) return;
+
+  const settings = await getSettings(userId);
+  if (!playlistConfigured(settings)) return;
+
+  try {
+    await enqueueJob(
+      "subsonic.sync-playlist",
+      { userId },
+      { dedupeKey: `subsonic-playlist:${userId}` },
+    );
+  } catch (error) {
+    console.error("Could not queue Subsonic playlist sync", error);
+  }
+}
+
+/** Worker handler: rebuilds the playlist from the current Listen Later list. */
+export async function syncSubsonicPlaylistForUser(
+  userId: string,
+): Promise<void> {
+  if (!(await isAdminUser(userId))) return;
+
+  const settings = await getSettings(userId);
+  if (!playlistConfigured(settings)) return;
+
+  const rows = await getDb()
+    .select({ title: albums.title, artist: albums.artist })
+    .from(entries)
+    .innerJoin(albums, eq(entries.albumId, albums.id))
+    .where(
+      and(eq(entries.userId, userId), eq(entries.status, "want")),
+    )
+    .orderBy(asc(entries.createdAt));
+
+  const result = await syncListenLaterPlaylist(settings, rows);
+  if (result.status === "error") {
+    throw new Error(result.message);
   }
 }

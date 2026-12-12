@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 
 import type { SubsonicLibrarySummary } from "@/lib/integrations/subsonic-sync";
-import { syncSubsonicLibrary as runLibrarySync } from "@/lib/integrations/subsonic-sync";
+import {
+  scheduleSubsonicPlaylistSync,
+  syncSubsonicLibrary as runLibrarySync,
+} from "@/lib/integrations/subsonic-sync";
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { appSettings } from "@/lib/db/schema";
@@ -117,6 +120,7 @@ export async function syncSubsonicLibrary(
 
   try {
     const summary = await runLibrarySync(user.id);
+    await scheduleSubsonicPlaylistSync(user.id);
     const failed = summary.albumsFailed + summary.tracksFailed;
 
     return {

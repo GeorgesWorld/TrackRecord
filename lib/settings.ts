@@ -40,6 +40,7 @@ export type Settings = {
   subsonicUsername: string;
   subsonicPassword: string;
   subsonicSyncMode: SubsonicSyncMode;
+  subsonicListenLaterPlaylist: boolean;
   emailNotifications: EmailFrequency;
 };
 
@@ -65,6 +66,7 @@ export const defaultSettings: Settings = {
   subsonicUsername: "",
   subsonicPassword: "",
   subsonicSyncMode: "off",
+  subsonicListenLaterPlaylist: false,
   emailNotifications: "off",
 };
 
@@ -148,6 +150,7 @@ export async function getSettings(userId: string): Promise<Settings> {
     subsonicSyncMode: isSubsonicSyncMode(row.subsonicSyncMode)
       ? row.subsonicSyncMode
       : "off",
+    subsonicListenLaterPlaylist: row.subsonicListenLaterPlaylist,
     emailNotifications: isEmailFrequency(row.emailNotifications)
       ? row.emailNotifications
       : "off",

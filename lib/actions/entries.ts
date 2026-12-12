@@ -15,7 +15,10 @@ import {
   tags,
 } from "@/lib/db/schema";
 import { scheduleLidarrSync } from "@/lib/integrations/lidarr-sync";
-import { scheduleSubsonicAlbumSync } from "@/lib/integrations/subsonic-sync";
+import {
+  scheduleSubsonicAlbumSync,
+  scheduleSubsonicPlaylistSync,
+} from "@/lib/integrations/subsonic-sync";
 import type { Track } from "@/lib/musicbrainz/types";
 
 const UUID_PATTERN =
@@ -254,6 +257,12 @@ export async function saveEntry(
   // Ratings and favourite tracks can change on every save.
   await scheduleSubsonicAlbumSync(user.id, [albumId]);
 
+  // Only changes that add, remove or reorder Listen Later albums affect the
+  // playlist.
+  if (entryStatus === "want" || existing?.status === "want") {
+    await scheduleSubsonicPlaylistSync(user.id);
+  }
+
   return { status: "saved", message: "Entry saved." };
 }
 
@@ -263,9 +272,14 @@ export async function deleteEntry(albumId: string): Promise<void> {
   const db = getDb();
   const user = await requireUser();
 
-  await db
+  const [deleted] = await db
     .delete(entries)
-    .where(and(eq(entries.userId, user.id), eq(entries.albumId, albumId)));
+    .where(and(eq(entries.userId, user.id), eq(entries.albumId, albumId)))
+    .returning({ status: entries.status });
+
+  if (deleted?.status === "want") {
+    await scheduleSubsonicPlaylistSync(user.id);
+  }
 
   revalidatePath(`/album/${albumId}`);
   revalidatePath("/");

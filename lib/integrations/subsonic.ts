@@ -17,6 +17,13 @@ type SubsonicSong = {
   id?: string;
   title?: string;
   name?: string;
+  track?: number;
+  discNumber?: number;
+};
+
+type SubsonicPlaylist = {
+  id?: string;
+  name?: string;
 };
 
 type SubsonicResponse = {
@@ -25,6 +32,12 @@ type SubsonicResponse = {
   error?: { code?: number; message?: string };
   searchResult3?: { album?: SubsonicAlbum | SubsonicAlbum[] };
   album?: { song?: SubsonicSong | SubsonicSong[] };
+  playlists?: { playlist?: SubsonicPlaylist | SubsonicPlaylist[] };
+  playlist?: {
+    id?: string;
+    name?: string;
+    entry?: SubsonicSong | SubsonicSong[];
+  };
 };
 
 type SubsonicPayload = {
@@ -56,6 +69,16 @@ export type SubsonicAlbumSyncResult =
       tracksFailed: number;
     }
   | { status: "not-found" }
+  | { status: "not-configured" }
+  | { status: "error"; message: string };
+
+export type SubsonicPlaylistSyncResult =
+  | {
+      status: "synced";
+      tracksAdded: number;
+      albumsAdded: number;
+      albumsNotFound: number;
+    }
   | { status: "not-configured" }
   | { status: "error"; message: string };
 
@@ -112,11 +135,17 @@ async function callSubsonic(
   username: string,
   password: string,
   endpoint: string,
-  extra: Record<string, string> = {},
+  extra: Record<string, string | readonly string[]> = {},
 ): Promise<SubsonicCall> {
   const base = url.replace(/\/+$/, "");
   const params = authParams(username, password);
-  for (const [key, value] of Object.entries(extra)) params.set(key, value);
+  for (const [key, value] of Object.entries(extra)) {
+    if (typeof value === "string") {
+      params.set(key, value);
+    } else {
+      for (const item of value) params.append(key, item);
+    }
+  }
 
   let response: Response;
   try {
@@ -280,6 +309,299 @@ function albumSongs(
   const raw = album?.song;
   if (!raw) return [];
   return Array.isArray(raw) ? raw : [raw];
+}
+
+const LISTEN_LATER_PLAYLIST = "Listen Later";
+const PLAYLIST_CHUNK = 100;
+const albumSongsCache = new Map<
+  string,
+  { expiresAt: number; value: { albumId: string; songIds: string[] } }
+>();
+
+function albumSongsCacheKey(
+  settings: Settings,
+  title: string,
+  artist: string,
+): string {
+  return [
+    settings.subsonicUrl,
+    settings.subsonicUsername,
+    normalize(artist),
+    normalize(title),
+  ].join("|");
+}
+
+async function resolveAlbumSongIds(
+  settings: Settings,
+  title: string,
+  artist: string,
+): Promise<
+  | { status: "found"; albumId: string; songIds: string[] }
+  | { status: "not-found" }
+  | { status: "error"; message: string }
+> {
+  const key = albumSongsCacheKey(settings, title, artist);
+  const cached = albumSongsCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { status: "found", ...cached.value };
+  }
+
+  const search = await searchSubsonicAlbum(
+    settings.subsonicUrl,
+    settings.subsonicUsername,
+    settings.subsonicPassword,
+    title,
+    artist,
+  );
+  if (search.status === "error") return search;
+  if (search.status === "not-found" || !search.album.id) {
+    return { status: "not-found" };
+  }
+
+  const albumId = search.album.id;
+  const result = await callSubsonic(
+    settings.subsonicUrl,
+    settings.subsonicUsername,
+    settings.subsonicPassword,
+    "getAlbum",
+    { id: albumId },
+  );
+  if (!result.ok) return { status: "error", message: result.message };
+
+  const songs = albumSongs(result.body.album)
+    .slice()
+    .sort(
+      (left, right) =>
+        (left.discNumber ?? 0) - (right.discNumber ?? 0) ||
+        (left.track ?? 0) - (right.track ?? 0),
+    );
+
+  const songIds = songs
+    .map((song) => song.id)
+    .filter((id): id is string => Boolean(id));
+
+  if (songIds.length > 0) {
+    albumSongsCache.set(key, {
+      expiresAt: Date.now() + cacheTtlMs,
+      value: { albumId, songIds },
+    });
+  }
+
+  return { status: "found", albumId, songIds };
+}
+
+async function findListenLaterPlaylist(
+  settings: Settings,
+): Promise<
+  | { status: "found"; id: string }
+  | { status: "not-found" }
+  | { status: "error"; message: string }
+> {
+  const result = await callSubsonic(
+    settings.subsonicUrl,
+    settings.subsonicUsername,
+    settings.subsonicPassword,
+    "getPlaylists",
+  );
+  if (!result.ok) return { status: "error", message: result.message };
+
+  const raw = result.body.playlists?.playlist;
+  const playlists = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const match = playlists.find(
+    (playlist) =>
+      typeof playlist.name === "string" &&
+      normalize(playlist.name) === normalize(LISTEN_LATER_PLAYLIST),
+  );
+
+  return match?.id
+    ? { status: "found", id: match.id }
+    : { status: "not-found" };
+}
+
+async function playlistSongIds(
+  settings: Settings,
+  playlistId: string,
+): Promise<{ ok: true; ids: string[] } | { ok: false; message: string }> {
+  const result = await callSubsonic(
+    settings.subsonicUrl,
+    settings.subsonicUsername,
+    settings.subsonicPassword,
+    "getPlaylist",
+    { id: playlistId },
+  );
+  if (!result.ok) return { ok: false, message: result.message };
+
+  const raw = result.body.playlist?.entry;
+  const entries = Array.isArray(raw) ? raw : raw ? [raw] : [];
+
+  return {
+    ok: true,
+    ids: entries
+      .map((entry) => entry.id)
+      .filter((id): id is string => Boolean(id)),
+  };
+}
+
+/**
+ * Rebuilds the "Listen Later" playlist so it contains every supplied album, in
+ * order. Tracks inside an album follow the server's disc and track numbers.
+ */
+export async function syncListenLaterPlaylist(
+  settings: Settings,
+  albums: { title: string; artist: string }[],
+): Promise<SubsonicPlaylistSyncResult> {
+  if (
+    !settings.subsonicUrl ||
+    !settings.subsonicUsername ||
+    !settings.subsonicPassword
+  ) {
+    return { status: "not-configured" };
+  }
+
+  const desired: string[] = [];
+  const seen = new Set<string>();
+  let albumsAdded = 0;
+  let albumsNotFound = 0;
+
+  for (const album of albums) {
+    const resolved = await resolveAlbumSongIds(
+      settings,
+      album.title,
+      album.artist,
+    );
+
+    if (resolved.status === "error") return resolved;
+    if (resolved.status === "not-found") {
+      albumsNotFound += 1;
+      continue;
+    }
+
+    albumsAdded += 1;
+    for (const songId of resolved.songIds) {
+      if (seen.has(songId)) continue;
+      seen.add(songId);
+      desired.push(songId);
+    }
+  }
+
+  const existing = await findListenLaterPlaylist(settings);
+  if (existing.status === "error") return existing;
+
+  if (existing.status === "not-found") {
+    if (desired.length === 0) {
+      return {
+        status: "synced",
+        tracksAdded: 0,
+        albumsAdded,
+        albumsNotFound,
+      };
+    }
+
+    const create = await callSubsonic(
+      settings.subsonicUrl,
+      settings.subsonicUsername,
+      settings.subsonicPassword,
+      "createPlaylist",
+      {
+        name: LISTEN_LATER_PLAYLIST,
+        songId: desired.slice(0, PLAYLIST_CHUNK),
+        public: "false",
+      },
+    );
+    if (!create.ok) {
+      return { status: "error", message: create.message };
+    }
+
+    if (desired.length > PLAYLIST_CHUNK) {
+      let playlistId = create.body.playlist?.id;
+      if (!playlistId) {
+        const found = await findListenLaterPlaylist(settings);
+        if (found.status !== "found") {
+          return {
+            status: "error",
+            message: "Could not find the new Listen Later playlist.",
+          };
+        }
+        playlistId = found.id;
+      }
+
+      for (
+        let index = PLAYLIST_CHUNK;
+        index < desired.length;
+        index += PLAYLIST_CHUNK
+      ) {
+        const add = await callSubsonic(
+          settings.subsonicUrl,
+          settings.subsonicUsername,
+          settings.subsonicPassword,
+          "updatePlaylist",
+          {
+            playlistId,
+            songIdToAdd: desired.slice(index, index + PLAYLIST_CHUNK),
+          },
+        );
+        if (!add.ok) return { status: "error", message: add.message };
+      }
+    }
+
+    return {
+      status: "synced",
+      tracksAdded: desired.length,
+      albumsAdded,
+      albumsNotFound,
+    };
+  }
+
+  const current = await playlistSongIds(settings, existing.id);
+  if (!current.ok) return { status: "error", message: current.message };
+
+  const same =
+    current.ids.length === desired.length &&
+    current.ids.every((id, index) => id === desired[index]);
+
+  if (!same) {
+    const removals = current.ids
+      .map((_, index) => String(current.ids.length - 1 - index));
+
+    for (let index = 0; index < removals.length; index += PLAYLIST_CHUNK) {
+      const remove = await callSubsonic(
+        settings.subsonicUrl,
+        settings.subsonicUsername,
+        settings.subsonicPassword,
+        "updatePlaylist",
+        {
+          playlistId: existing.id,
+          songIndexToRemove: removals.slice(index, index + PLAYLIST_CHUNK),
+        },
+      );
+      if (!remove.ok) {
+        return { status: "error", message: remove.message };
+      }
+    }
+
+    for (let index = 0; index < desired.length; index += PLAYLIST_CHUNK) {
+      const add = await callSubsonic(
+        settings.subsonicUrl,
+        settings.subsonicUsername,
+        settings.subsonicPassword,
+        "updatePlaylist",
+        {
+          playlistId: existing.id,
+          songIdToAdd: desired.slice(index, index + PLAYLIST_CHUNK),
+        },
+      );
+      if (!add.ok) {
+        return { status: "error", message: add.message };
+      }
+    }
+  }
+
+  return {
+    status: "synced",
+    tracksAdded: same ? 0 : desired.length,
+    albumsAdded,
+    albumsNotFound,
+  };
 }
 
 /**

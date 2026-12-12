@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  boolean,
   date,
   index,
   integer,
@@ -309,6 +310,9 @@ export const appSettings = pgTable(
     subsonicUsername: text("subsonic_username"),
     subsonicPassword: text("subsonic_password"),
     subsonicSyncMode: text("subsonic_sync_mode").notNull().default("off"),
+    subsonicListenLaterPlaylist: boolean("subsonic_listen_later_playlist")
+      .notNull()
+      .default(false),
     emailNotifications: text("email_notifications").notNull().default("off"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

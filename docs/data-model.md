@@ -144,6 +144,7 @@ Single row per user, created lazily. Stores preferences that are account-level r
 | `lidarr_url`, `lidarr_api_key` | text | integration credentials |
 | `subsonic_url`, `subsonic_username`, `subsonic_password` | text | integration credentials |
 | `subsonic_sync_mode` | text | `off`, `ratings`, or `ratings-favourites`; default `off` |
+| `subsonic_listen_later_playlist` | boolean | keep a `Listen Later` playlist on the music server; default `false` |
 | `email_notifications` | text | `off`, `daily`, or `weekly`; default `off` |
 | `updated_at` | timestamptz | |
 

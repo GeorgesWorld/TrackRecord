@@ -711,6 +711,26 @@ export function SettingsForm({
                   </p>
                 ) : null}
               </div>
+
+              <div className="mt-4 border-t border-line/70 pt-4">
+                <h4 className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+                  Listen Later playlist
+                </h4>
+                <label className="mt-3 flex items-start gap-2 text-sm text-muted">
+                  <input
+                    type="checkbox"
+                    name="subsonicListenLaterPlaylist"
+                    defaultChecked={settings.subsonicListenLaterPlaylist}
+                    className="mt-0.5 accent-accent"
+                  />
+                  Keep a “Listen Later” playlist in sync
+                </label>
+                <p className="mt-2 max-w-xl text-[11px] leading-relaxed text-muted/80">
+                  Every album marked Listen Later is added with its tracks in
+                  album order. Removing, rating or deleting an album rebuilds
+                  the playlist. Test and save applies the change.
+                </p>
+              </div>
             </div>
           ) : null}
         </div>

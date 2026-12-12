@@ -17,6 +17,7 @@ import {
 } from "@/lib/db/schema";
 import { resetDiscovery } from "@/lib/discovery";
 import { encryptSecret } from "@/lib/crypto/credentials";
+import { scheduleSubsonicPlaylistSync } from "@/lib/integrations/subsonic-sync";
 import {
   LidarrError,
   testLidarrConnection,
@@ -362,6 +363,8 @@ export async function testSubsonicSettings(
   const rawPassword = readField(formData, "subsonicPassword");
   const password = rawPassword || current.subsonicPassword;
   const subsonicSyncMode = readField(formData, "subsonicSyncMode") || "off";
+  const subsonicListenLaterPlaylist =
+    formData.get("subsonicListenLaterPlaylist") === "on";
 
   // Clearing all fields disables the integration and its sync mode.
   if (!rawUrl && !username && !rawPassword) {
@@ -374,6 +377,7 @@ export async function testSubsonicSettings(
         subsonicUsername: "",
         subsonicPassword: "",
         subsonicSyncMode: "off",
+        subsonicListenLaterPlaylist: false,
         updatedAt,
       })
       .onConflictDoUpdate({
@@ -383,6 +387,7 @@ export async function testSubsonicSettings(
           subsonicUsername: "",
           subsonicPassword: "",
           subsonicSyncMode: "off",
+          subsonicListenLaterPlaylist: false,
           updatedAt,
         },
       });
@@ -423,6 +428,7 @@ export async function testSubsonicSettings(
       subsonicUsername: username,
       subsonicPassword: encryptSecret(password),
       subsonicSyncMode,
+      subsonicListenLaterPlaylist,
       updatedAt,
     })
     .onConflictDoUpdate({
@@ -432,9 +438,14 @@ export async function testSubsonicSettings(
         subsonicUsername: username,
         subsonicPassword: encryptSecret(password),
         subsonicSyncMode,
+        subsonicListenLaterPlaylist,
         updatedAt,
       },
     });
+
+  if (subsonicListenLaterPlaylist) {
+    await scheduleSubsonicPlaylistSync(user.id);
+  }
 
   revalidatePath("/settings");
 

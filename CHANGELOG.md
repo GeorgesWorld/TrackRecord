@@ -2,6 +2,16 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.5.0] — 2026-12-12
+
+### Added
+
+- **Listen Later playlist for Subsonic/Navidrome.** An admin option keeps a playlist named `Listen Later` in sync with every album marked Listen Later.
+- Albums are ordered by when they were added; tracks inside each album follow the server's disc and track numbers so tracklists stay intact.
+- Adding, rating or deleting a Listen Later album, importing entries, enabling the option, or pressing **Sync now** queues a deduplicated `subsonic.sync-playlist` job.
+- Albums missing from the music server are skipped until a later rebuild finds them; the playlist is only rewritten when contents or order change.
+- Disabling the option stops updates and leaves the existing playlist in place.
+
 ## [1.4.2] — 2026-12-12
 
 ### Changed

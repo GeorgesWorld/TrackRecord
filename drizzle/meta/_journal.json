@@ -85,6 +85,13 @@
       "when": 1797033051862,
       "tag": "0011_fancy_stature",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797034857323,
+      "tag": "0012_smooth_iron_man",
+      "breakpoints": true
     }
   ]
 }

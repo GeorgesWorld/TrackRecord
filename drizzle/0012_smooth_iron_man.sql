@@ -1,0 +1,1 @@
+ALTER TABLE "app_settings" ADD COLUMN "subsonic_listen_later_playlist" boolean DEFAULT false NOT NULL;

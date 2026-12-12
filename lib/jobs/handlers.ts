@@ -5,7 +5,10 @@ import { z } from "zod";
 import { refreshDiscoveryForUser } from "@/lib/discovery";
 import { sendDigestForUser } from "@/lib/email/digest";
 import { requestAlbumInLidarrForUser } from "@/lib/integrations/lidarr-sync";
-import { syncSubsonicAlbumForUser } from "@/lib/integrations/subsonic-sync";
+import {
+  syncSubsonicAlbumForUser,
+  syncSubsonicPlaylistForUser,
+} from "@/lib/integrations/subsonic-sync";
 import type { ClaimedJob } from "@/lib/jobs/queue";
 
 const albumPayload = z.object({
@@ -32,6 +35,12 @@ export async function handleJob(job: ClaimedJob): Promise<void> {
     case "subsonic.sync-album": {
       const { userId, albumId } = albumPayload.parse(job.payload);
       await syncSubsonicAlbumForUser(userId, albumId);
+      return;
+    }
+
+    case "subsonic.sync-playlist": {
+      const { userId } = discoveryPayload.parse(job.payload);
+      await syncSubsonicPlaylistForUser(userId);
       return;
     }
 
