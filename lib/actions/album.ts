@@ -11,6 +11,7 @@ import {
   getReleaseGroup,
   getReleaseGroupTracklist,
 } from "@/lib/musicbrainz/client";
+import type { Track } from "@/lib/musicbrainz/types";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,6 +24,7 @@ export type AlbumActionResult = {
   message: string;
   genres?: string[];
   trackCount?: number;
+  tracks?: Track[];
 };
 
 const albumMetadataFields = [
@@ -231,6 +233,7 @@ export async function fetchTracklist(
       status: "saved",
       message: `Fetched ${tracks.length} track${tracks.length === 1 ? "" : "s"}.`,
       trackCount: tracks.length,
+      tracks,
     };
   } catch (error) {
     console.error("Failed to fetch tracklist", error);

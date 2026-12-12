@@ -95,15 +95,13 @@ export function SiteMenu({ isAdmin = false }: { isAdmin?: boolean }) {
                 </li>
               ))}
               <li>
-                <span
-                  aria-disabled="true"
-                  className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-muted/60"
+                <Link
+                  href="/wall"
+                  onClick={() => setOpen(false)}
+                  className={itemClasses}
                 >
                   Record Wall
-                  <span className="rounded-full border border-line px-2 py-0.5 text-[10px] tracking-[0.12em] uppercase">
-                    Soon
-                  </span>
-                </span>
+                </Link>
               </li>
               {primaryLinks.slice(1).map((link) => (
                 <li key={link.href}>

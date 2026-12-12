@@ -53,6 +53,7 @@ export type LibraryAlbum = {
   listenedOn: string | null;
   ratedAt: string | null;
   createdAt: string;
+  updatedAt: string;
   collectionStatus: string | null;
   genres: string[];
   tags: string[];
@@ -96,6 +97,7 @@ export async function getLibrary(options: {
   direction?: LibrarySortDirection;
   q?: string;
   artistMbid?: string;
+  includeTags?: boolean;
 }): Promise<Library> {
   const db = getDb();
   const user = await requireUser();
@@ -213,6 +215,7 @@ export async function getLibrary(options: {
       listenedOn: entries.listenedOn,
       ratedAt: entries.ratedAt,
       createdAt: entries.createdAt,
+      updatedAt: entries.updatedAt,
       collectionStatus: collectionItems.status,
       genres: albums.genres,
     })
@@ -228,27 +231,31 @@ export async function getLibrary(options: {
     .where(and(...conditions))
     .orderBy(...orderBy);
 
-  const entryIds = rows.map((row) => row.entryId);
-  const tagRows =
-    entryIds.length > 0
-      ? await db
-          .select({ entryId: entryTags.entryId, name: tags.name })
-          .from(entryTags)
-          .innerJoin(tags, eq(entryTags.tagId, tags.id))
-          .where(inArray(entryTags.entryId, entryIds))
-      : [];
-
   const tagsByEntry = new Map<string, string[]>();
-  for (const row of tagRows) {
-    const list = tagsByEntry.get(row.entryId) ?? [];
-    list.push(row.name);
-    tagsByEntry.set(row.entryId, list);
+
+  if (options.includeTags !== false) {
+    const entryIds = rows.map((row) => row.entryId);
+    const tagRows =
+      entryIds.length > 0
+        ? await db
+            .select({ entryId: entryTags.entryId, name: tags.name })
+            .from(entryTags)
+            .innerJoin(tags, eq(entryTags.tagId, tags.id))
+            .where(inArray(entryTags.entryId, entryIds))
+        : [];
+
+    for (const row of tagRows) {
+      const list = tagsByEntry.get(row.entryId) ?? [];
+      list.push(row.name);
+      tagsByEntry.set(row.entryId, list);
+    }
   }
 
   const libraryAlbums: LibraryAlbum[] = rows.map((row) => ({
     ...row,
     ratedAt: row.ratedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
     tags: tagsByEntry.get(row.entryId) ?? [],
   }));
 

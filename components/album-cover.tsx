@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { coverInitials, coverShade } from "@/lib/cover-fallback";
+
 type AlbumCoverProps = {
   src?: string | null;
   alt: string;
@@ -9,28 +11,11 @@ type AlbumCoverProps = {
   className?: string;
 };
 
-function hash(value: string): number {
-  let hash = 0;
-  for (let index = 0; index < value.length; index++) {
-    hash = (hash * 31 + value.charCodeAt(index)) | 0;
-  }
-  return Math.abs(hash);
-}
-
-function initials(value: string): string {
-  return value
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
 export function AlbumCover({ src, alt, title, className = "" }: AlbumCoverProps) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
-    const shade = 20 + (hash(title) % 18);
+    const shade = coverShade(title);
     return (
       <div
         role="img"
@@ -41,7 +26,7 @@ export function AlbumCover({ src, alt, title, className = "" }: AlbumCoverProps)
         }}
       >
         <span className="font-display text-lg tracking-wide text-white/35">
-          {initials(title)}
+          {coverInitials(title)}
         </span>
       </div>
     );

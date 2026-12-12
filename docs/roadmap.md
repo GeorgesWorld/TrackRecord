@@ -29,6 +29,7 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 23 — background worker:** a durable Postgres job queue with an in-process worker, retries and backoff, deduplication, stale-lock recovery and retention; Lidarr requests, Subsonic album syncs and discovery refreshes now run as queued jobs instead of `after()` callbacks, with queue health and failed-job retry in Admin.
 - **Milestone 24 — email notifications:** optional daily or weekly new-release digests from artists rated highly; SMTP delivery, signed one-click unsubscribe, delivery history, a Settings test-email action and an Admin email health card.
 - **Milestone 25 — Listen Later playlist:** optional Subsonic/Navidrome playlist kept in album order, rebuilt in the background whenever the Listen Later list changes.
+- **Milestone 26 — Record Wall:** edge-to-edge artwork grid with hidden overlay controls, zoom and pan, fullscreen, a Picture Frame ambient mode, an album back-cover sleeve and the same filters and sorts as My TrackRecord.
 
 ## Later
 
@@ -37,7 +38,6 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Production deployment hardening:** reverse proxy, TLS, registry-pushed images and an external deployment runbook.
 - **Open registration:** self-service sign-up with email verification. Until then, admins create accounts or issue invite links.
 - **Dependency advisory cleanup:** production dependencies audit clean; the remaining moderate advisories are in `drizzle-kit`'s dev-only `@esbuild-kit` chain and need an upstream release rather than a forced downgrade.
-- **Record Wall:** full-screen artwork grid with hover navigation and ambient rotation. The menu item is visible but disabled until the route exists.
 - **Desktop/mobile shells:** standalone streamer UI, live wallpaper exports and printable artwork.
 - **Public Profiles and Social features:** profiles, follows, comments.
 - **OpenID Integration** - For use with authelia or authentik.

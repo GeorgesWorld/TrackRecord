@@ -2,6 +2,24 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.6.0] — 2026-12-12
+
+### Added
+
+- **Record Wall:** a full-screen, edge-to-edge artwork grid with a quiet overlay UI that appears on pointer movement or a keyboard shortcut, plus a first-run tutorial and a faint bottom-edge handle on touch devices.
+- Fullscreen, tile-size zoom, mouse/touch panning and keyboard navigation. Arrow keys or WASD pan, `+`/`-` zoom, `0` resets, `F` toggles fullscreen, `P` toggles Picture Frame and `?` reopens the tips.
+- The wall uses the same view presets, sort options and direction controls as My TrackRecord, without search. Filters are applied in the browser and reflected in `/wall?...` URLs.
+- Clicking a cover lifts and flips it into a paper back-cover sleeve, with the tracklist on the left and the rating, listened and rated dates, vinyl status, notes, favourite tracks, genres and tags on the right. Closing reverses the animation.
+- **Picture Frame:** a fixed ambient grid from 1×1 to 5×5 or **Best fit** for the viewport. One random cover turns over every 10, 20, 30 or 60 seconds (default 20); 1×1 shows a single cover with a blurred backdrop. Picture Frame pauses while the sleeve is open or the tab is hidden.
+- Tracklists remain on-demand: the sleeve offers **Fetch tracklist** and updates in place when MusicBrainz returns.
+- Wall preferences (tile size, Picture Frame grid and interval, tutorial seen) are device-local in `localStorage`.
+
+### Changed
+
+- The **Record Wall** menu item is now enabled.
+- Wall covers request the 500px Cover Art Archive variant, and the sleeve and 1×1 Picture Frame request 1200px, with automatic fallback to smaller variants.
+- The library query now exposes `updatedAt` and can skip tag loading for the wall payload.
+
 ## [1.5.0] — 2026-12-12
 
 ### Added

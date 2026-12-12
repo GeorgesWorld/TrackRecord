@@ -16,7 +16,8 @@ Canonical user-facing language. Use these terms in UI copy, page titles, documen
 | Heart tier | **Loved** | Pink accent |
 | Desert island tier | **Desert Island Disk** | Gold accent |
 | Vinyl collection | **Vinyl Collection** | |
-| Feature grid | **Record Wall** | Future full-screen artwork view |
+| Feature grid | **Record Wall** | Full-screen artwork view |
+| Ambient wall | **Picture Frame** | Fixed grid; one cover changes each interval |
 | Album screens | **Album** | |
 
 ## Retired terms

@@ -20,6 +20,7 @@ TrackRecord is a multi-user, self-hosted music journal. It is a Next.js App Rout
 | Route | Purpose |
 | --- | --- |
 | `/` | My TrackRecord — the home library |
+| `/wall` | Record Wall — full-screen artwork grid and Picture Frame |
 | `/login` | Sign in with a username or email (public) |
 | `/invite/[token]` | Accept a single-use invitation (public) |
 | `/admin` | Admin health, accounts, invitations and backups |
@@ -65,6 +66,14 @@ Cover art is built from the Cover Art Archive release-group URL and rendered thr
 
 Optional SMTP-backed digests are queued by a scheduler started from `instrumentation.ts` and delivered by the job worker. Preferences live on `app_settings`; `email_log` makes sends idempotent. Messages include signed one-click unsubscribe links, and SMTP credentials stay in the environment. See [notifications.md](notifications.md).
 
+## Record Wall
+
+`/wall` is a client-side full-screen surface. The page loads every library album once (without tags) and the browser applies the same view presets and sort order as My TrackRecord, so filter changes never reload or interrupt the grid. The current filter is mirrored in `/wall?...` with `history.replaceState`.
+
+Device-local preferences live under `tr-wall-prefs`: tile size, Picture Frame grid and interval, and whether the first-run tutorial has been seen. Clicking a cover calls `getWallAlbumDetail` for the entry, tags and cached tracklist; the tracklist itself still uses the existing explicit **Fetch tracklist** action. The paper sleeve is deliberately theme-independent, while the chrome and backdrop follow the active theme.
+
+Picture Frame follows the viewport rather than the album count. It keeps a fixed 1×1–5×5 or best-fit grid and turns one randomly chosen cover each interval, pausing while a sleeve is open or the tab is hidden.
+
 ## Theming
 
 The palette is monochrome on `#242424` and `#f6f5ef`, with two semantic accents for ratings: pink for Loved and gold for Desert Island Disks. Theme selection is device-local (`localStorage`, key `tr-mode`) and applied by an inline script before first paint to avoid a flash. Light, Dark, and Auto are supported; Auto resolves through `prefers-color-scheme` and follows system changes live.
@@ -74,7 +83,8 @@ The palette is monochrome on `#242424` and `#f6f5ef`, with two semantic accents 
 ```text
 app/                 routes, layouts, route handlers, Server Actions usage
 components/          shared UI, mostly server components
-lib/actions/         Server Actions (auth, accounts, users, admin backups, entries, album metadata, settings, import, integrations)
+components/record-wall/  full-screen Record Wall client surface
+lib/actions/         Server Actions (auth, accounts, users, admin backups, entries, album metadata, Record Wall detail, settings, import, integrations)
 lib/auth/            password hashing, session config, route helpers, login throttle
 lib/backups.ts       scheduled pg_dump backups, retention and safe file lookup
 lib/crypto/          AES-256-GCM encryption for stored credentials
