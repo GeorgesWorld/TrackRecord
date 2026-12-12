@@ -55,6 +55,7 @@ function coverCell(
 export function renderDigestEmail(input: DigestEmailInput): RenderedEmail {
   const subject = digestSubject(input);
   const appUrl = input.appUrl;
+  const logoUrl = `${appUrl}/brand/logo-tag-dark.png`;
 
   const releaseRows = input.releases
     .map((release) => {
@@ -85,9 +86,15 @@ export function renderDigestEmail(input: DigestEmailInput): RenderedEmail {
 <body style="margin:0;padding:0;background:#f6f5ef;color:#242424;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5ef;padding:24px 12px">
   <tr><td align="center">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e6e3d8;border-radius:12px;padding:28px">
-      <tr><td>
-        <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#b23a6b">TrackRecord</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e6e3d8;border-radius:12px;overflow:hidden">
+      <tr>
+        <td style="background:#242424;padding:18px 26px">
+          <img src="${escapeHtml(
+            logoUrl,
+          )}" width="230" height="58" alt="TrackRecord" style="display:block;width:230px;max-width:100%;height:auto;border:0" />
+        </td>
+      </tr>
+      <tr><td style="padding:26px 28px 28px">
         <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25">Hi ${escapeHtml(
           input.username,
         )},</h1>
@@ -142,6 +149,7 @@ export function renderTestEmail(input: {
   unsubscribeUrl: string;
 }): RenderedEmail {
   const subject = "TrackRecord test email";
+  const logoUrl = `${input.appUrl}/brand/logo-tag-dark.png`;
   const text = [
     `Hi ${input.username},`,
     "",
@@ -159,9 +167,15 @@ export function renderTestEmail(input: {
 <body style="margin:0;padding:24px 12px;background:#f6f5ef;color:#242424;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e6e3d8;border-radius:12px;padding:28px">
-        <tr><td>
-          <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#b23a6b">TrackRecord</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e6e3d8;border-radius:12px;overflow:hidden">
+        <tr>
+          <td style="background:#242424;padding:18px 26px">
+            <img src="${escapeHtml(
+              logoUrl,
+            )}" width="230" height="58" alt="TrackRecord" style="display:block;width:230px;max-width:100%;height:auto;border:0" />
+          </td>
+        </tr>
+        <tr><td style="padding:26px 28px 28px">
           <h1 style="margin:0 0 12px;font-size:22px">Test email</h1>
           <p style="margin:0;color:#4a4a45;font-size:14px;line-height:1.6">Hi ${escapeHtml(
             input.username,

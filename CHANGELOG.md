@@ -2,6 +2,12 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [1.4.2] — 2026-12-12
+
+### Changed
+
+- Email digests and test emails now show the TrackRecord logo-with-tag on a dark header band instead of the `TRACKRECORD` text. The image is served from `APP_URL`, so that setting must be publicly reachable for the logo to load in mail clients.
+
 ## [1.4.1] — 2026-12-11
 
 ### Changed

@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v1.4.1**.
+Current release: **v1.4.2**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 

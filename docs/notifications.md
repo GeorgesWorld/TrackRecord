@@ -10,7 +10,7 @@ Set these in `.env` (Docker Compose passes them through to the app):
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `APP_URL` | `http://localhost:3000` | Public base URL used in email links. Set this to your real address. |
+| `APP_URL` | `http://localhost:3000` | Public base URL used in email links and the header logo. Set this to your real address. |
 | `SMTP_HOST` | — | SMTP relay hostname. Email is disabled without it. |
 | `SMTP_PORT` | `587` | SMTP port. |
 | `SMTP_SECURE` | port 465 | `true` for implicit TLS, usually port 465. StartTLS on 587 uses `false`. |
