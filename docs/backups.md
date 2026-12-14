@@ -1,11 +1,13 @@
 # Backups and restore
 
-TrackRecord runs a `pg_dump` daily inside the app container and stores custom-format dumps in the `backups_data` Docker volume, mounted at `/app/backups`.
+TrackRecord runs a `pg_dump` daily inside the app container and stores custom-format dumps in the `backups_data` Docker volume, mounted at `/app/backups`. The image includes PostgreSQL 17 client tools; `pg_dump` 17 can dump the PostgreSQL 16 server used by the example Compose files.
 
 - Daily copies: last 7.
 - Weekly copies (Sundays): last 4.
 - Manual copies: last 30.
 - Admins can create and download backups from **Admin → Backups**.
+
+Before upgrading the app image, take a manual backup. Migrations run automatically on startup and may change the schema.
 
 ## Restore
 

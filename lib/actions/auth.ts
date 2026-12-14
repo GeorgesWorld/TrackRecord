@@ -12,11 +12,7 @@ import {
 import { safeNextPath } from "@/lib/auth/next-path";
 import { isPasswordHash, verifyPassword } from "@/lib/auth/password";
 import { getSession } from "@/lib/auth/session";
-import {
-  AuthConfigError,
-  ensureBootstrapAdmin,
-  findUserByLogin,
-} from "@/lib/users";
+import { findUserByLogin } from "@/lib/users";
 
 const MAX_PASSWORD_LENGTH = 1024;
 const INVALID_MESSAGE = "Incorrect username or password. Try again.";
@@ -45,24 +41,6 @@ export async function login(
     return {
       status: "error",
       message: "Too many sign-in attempts. Try again in 15 minutes.",
-    };
-  }
-
-  try {
-    await ensureBootstrapAdmin();
-  } catch (error) {
-    if (error instanceof AuthConfigError) {
-      console.error("Authentication is not configured", error.message);
-      return {
-        status: "error",
-        message:
-          "Sign-in is not configured. Generate a password hash with `npm run auth:hash` and set APP_PASSWORD_HASH.",
-      };
-    }
-    console.error("Could not prepare the configured user", error);
-    return {
-      status: "error",
-      message: "Could not sign in right now. Check the server logs.",
     };
   }
 

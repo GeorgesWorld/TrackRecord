@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { FirstRunForm } from "@/components/first-run-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { getSession } from "@/lib/auth/session";
+import { hasUsers } from "@/lib/users";
 
 import LoginForm from "./login-form";
 
@@ -23,6 +25,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   const params = await searchParams;
   const next = safeNextPath(params.next);
+  const setupRequired = !(await hasUsers());
 
   return (
     <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col bg-ink px-6 sm:px-10">
@@ -39,14 +42,27 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           />
 
           <div className="mt-10 rounded-2xl border border-line bg-surface/70 p-6 shadow-2xl shadow-black/10 sm:p-7">
-            <h1 className="font-display text-2xl tracking-tight">
-              Welcome back
-            </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Enter your username and password to open your journal.
-            </p>
-
-            <LoginForm next={next === "/" ? undefined : next} />
+            {setupRequired ? (
+              <>
+                <h1 className="font-display text-2xl tracking-tight">
+                  Welcome to TrackRecord
+                </h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                  Create the administrator account for this installation.
+                </p>
+                <FirstRunForm />
+              </>
+            ) : (
+              <>
+                <h1 className="font-display text-2xl tracking-tight">
+                  Welcome back
+                </h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                  Enter your username and password to open your journal.
+                </p>
+                <LoginForm next={next === "/" ? undefined : next} />
+              </>
+            )}
           </div>
 
           <p className="mt-7 text-center text-xs text-muted">

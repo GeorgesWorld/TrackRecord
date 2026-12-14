@@ -5,53 +5,11 @@ import { eq, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { users, type User } from "@/lib/db/schema";
 
-export class AuthConfigError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "AuthConfigError";
-  }
-}
-
-export function getConfiguredUsername(): string {
-  return process.env.APP_USERNAME?.trim().toLowerCase() || "admin";
-}
-
-function getConfiguredEmail(): string | null {
-  return process.env.APP_EMAIL?.trim().toLowerCase() || null;
-}
-
-export function getConfiguredPasswordHash(): string | null {
-  return process.env.APP_PASSWORD_HASH?.trim() || null;
-}
-
-/**
- * Creates the first admin only when the user table is empty. After bootstrap,
- * the database is the source of truth and environment values are ignored, so
- * account edits are not overwritten on the next sign-in.
- */
-export async function ensureBootstrapAdmin(): Promise<void> {
-  const db = getDb();
-  const [row] = await db
+export async function hasUsers(): Promise<boolean> {
+  const [row] = await getDb()
     .select({ count: sql<number>`count(*)::int` })
     .from(users);
-
-  if ((row?.count ?? 0) > 0) return;
-
-  const passwordHash = getConfiguredPasswordHash();
-  if (!passwordHash) {
-    throw new AuthConfigError(
-      "APP_PASSWORD_HASH is not set. Generate one with `npm run auth:hash` and add it to .env.",
-    );
-  }
-
-  const username = getConfiguredUsername();
-  await db.insert(users).values({
-    username,
-    email: getConfiguredEmail() ?? "admin@localhost",
-    displayName: username,
-    role: "admin",
-    passwordHash,
-  });
+  return (row?.count ?? 0) > 0;
 }
 
 export async function findUserByLogin(login: string): Promise<User | null> {

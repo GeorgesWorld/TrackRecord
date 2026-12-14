@@ -5,53 +5,37 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-trackrecord}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trackrecord}
-      POSTGRES_DB: ${POSTGRES_DB:-trackrecord}
+      POSTGRES_USER: trackrecord
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: trackrecord
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
-        ]
+      test: ["CMD-SHELL", "pg_isready -U trackrecord -d trackrecord"]
       interval: 5s
       timeout: 5s
       retries: 10
-
-  # Runs migrations from the builder stage, which still has drizzle-kit.
-  migrate:
-    build:
-      context: .
-      target: builder
-    command: npm run db:migrate
-    environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-trackrecord}:${POSTGRES_PASSWORD:-trackrecord}@db:5432/${POSTGRES_DB:-trackrecord}
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: "no"
 
   app:
     build:
       context: .
       target: runner
+    init: true
     restart: unless-stopped
     ports:
       - "3000:3000"
     volumes:
       - backups_data:/app/backups
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-trackrecord}:${POSTGRES_PASSWORD:-trackrecord}@db:5432/${POSTGRES_DB:-trackrecord}
+      DATABASE_URL: postgres://trackrecord:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/trackrecord
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-}
-      APP_USERNAME: ${APP_USERNAME:-admin}
-      APP_EMAIL: ${APP_EMAIL:-}
-      APP_PASSWORD_HASH: ${APP_PASSWORD_HASH:?set APP_PASSWORD_HASH in .env}
       APP_URL: ${APP_URL:-http://localhost:3000}
+      AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
+      MIGRATE_RETRIES: ${MIGRATE_RETRIES:-12}
+      MIGRATE_RETRY_MS: ${MIGRATE_RETRY_MS:-5000}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-}
@@ -66,8 +50,6 @@ services:
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-3}
       WORKER_POLL_MS: ${WORKER_POLL_MS:-3000}
     depends_on:
-      migrate:
-        condition: service_completed_successfully
       db:
         condition: service_healthy
     healthcheck:
@@ -81,6 +63,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
+      start_period: 45s
 
 volumes:
   db_data:

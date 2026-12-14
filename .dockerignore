@@ -2,8 +2,11 @@ node_modules
 .next
 .git
 .gitignore
+.github
 README.md
 .env
 .env.*
 !.env.example
 *.log
+backups
+dist

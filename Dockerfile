@@ -11,23 +11,47 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
+RUN npm run build:tools
 
 FROM node:22-alpine AS runner
+ARG VERSION=dev
+ARG REVISION=unknown
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
-    HOSTNAME=0.0.0.0
+    HOSTNAME=0.0.0.0 \
+    AUTO_MIGRATE=true
 
-RUN apk add --no-cache postgresql-client
+LABEL org.opencontainers.image.title="TrackRecord" \
+      org.opencontainers.image.description="Self-hosted music journal" \
+      org.opencontainers.image.source="https://github.com/GeorgesWorld/TrackRecord" \
+      org.opencontainers.image.url="https://github.com/GeorgesWorld/TrackRecord" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}"
 
-RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
-RUN mkdir -p /app/backups && chown nextjs:nodejs /app/backups
+# pg_dump/pg_restore are used for scheduled backups. Version 17 can dump the
+# Postgres 16 server used by the compose example.
+RUN apk add --no-cache postgresql17-client
+
+RUN addgroup -S nodejs && adduser -S nextjs -G nodejs \
+    && mkdir -p /app/backups && chown nextjs:nodejs /app/backups
 
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
+COPY --from=builder --chown=nextjs:nodejs /app/dist/migrate.mjs ./migrate.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/dist/set-password.mjs ./scripts/set-password.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/docker-entrypoint.sh ./scripts/docker-entrypoint.sh
+RUN chmod +x /app/scripts/docker-entrypoint.sh
 
 USER nextjs
 EXPOSE 3000
+STOPSIGNAL SIGTERM
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
+    CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+
+ENTRYPOINT ["/app/scripts/docker-entrypoint.sh"]
 CMD ["node", "server.js"]

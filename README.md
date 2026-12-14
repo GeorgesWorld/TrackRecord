@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v1.7.0**.
+Current release: **v2.0.0**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -37,21 +37,29 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 
 Requires Docker with Compose v2.
 
+Pull the published image:
+
 ```bash
 cp .env.example .env
-# set SESSION_SECRET (32+ chars), APP_USERNAME and APP_EMAIL, then generate a password hash:
-docker run --rm -v "$PWD":/app -w /app node:22-alpine node scripts/auth-hash.mjs "your password"
-# paste the output into APP_PASSWORD_HASH in .env
+# set POSTGRES_PASSWORD and SESSION_SECRET (32+ characters)
+docker compose -f docker-compose.ghcr.yml up -d
+```
+
+Pin a release with `TRACKRECORD_VERSION=v2.0.0` in `.env`. To build the image locally instead:
+
+```bash
 docker compose up -d --build
 ```
 
-The app runs at <http://localhost:3000>. The database lives in the `db_data` volume and migrations are applied by the `migrate` service before the app starts. Postgres is published on `127.0.0.1` only; set a strong `POSTGRES_PASSWORD` in `.env` if you change that binding.
+The app runs at <http://localhost:3000>. On first start, open it and create the administrator account in the browser. There are no auth environment variables to generate.
 
-The environment credentials are used once, on the first sign-in, and only while the database has no users. After that the admin account lives in the database and `.env` changes are ignored. Create further accounts, invites and roles from **Admin** in the hamburger menu; users can change their own display name, email and password in Settings.
+The database lives in the `db_data` volume. `POSTGRES_PASSWORD` is required; Compose derives `DATABASE_URL` internally, so it does not need to appear in `.env`. Postgres is published on `127.0.0.1` only.
+
+Migrations run automatically before the server starts. If a migration fails, the container exits with a clear log instead of serving a half-migrated database.
 
 Daily backups are written to the `backups_data` volume and can be created or downloaded from **Admin → Backups**. Restore is a documented CLI operation in [docs/backups.md](docs/backups.md).
 
-Check it is alive at <http://localhost:3000/api/health>.
+Check it is alive at <http://localhost:3000/api/health>. Full deployment notes are in [docs/deployment.md](docs/deployment.md).
 
 ## Local Development
 
@@ -60,36 +68,43 @@ Requires Node 22+ and Postgres 16 (the compose `db` service is fine).
 ```bash
 npm install
 cp .env.example .env
-# set APP_USERNAME, APP_EMAIL and SESSION_SECRET, then generate a password hash:
-npm run auth:hash -- "your password"
-# paste the output into APP_PASSWORD_HASH in .env
+# set SESSION_SECRET and POSTGRES_PASSWORD
+# uncomment DATABASE_URL and point it at localhost:
+# DATABASE_URL=postgres://trackrecord:trackrecord@localhost:5432/trackrecord
 npm run db:migrate
 npm run dev
 ```
+
+Open <http://localhost:3000> and create the first admin account in the browser.
 
 | Script | Purpose |
 | --- | --- |
 | `npm run dev` | Next.js dev server |
 | `npm run build` | production build |
+| `npm run build:tools` | bundle the standalone migration runner and password reset CLI |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check |
 | `npm run db:generate` | generate a migration from schema changes |
 | `npm run db:migrate` | apply pending migrations |
 | `npm run db:studio` | Drizzle Studio |
-| `npm run auth:hash` | generate an `APP_PASSWORD_HASH` value |
+| `npm run admin:password` | reset a user's password from the container or host |
 | `npm run credentials:encrypt` | encrypt existing plaintext integration credentials after upgrading |
 
 ## Authentication
 
 TrackRecord is multi-user. Passwords are hashed with `scrypt` from `node:crypto` and stored as `scrypt:salt:hash`; the browser holds an encrypted, HTTP-only session cookie managed by `iron-session`. `proxy.ts` (Next 16's renamed middleware) protects the app pages and API routes, and the Server Actions check the session again before writing.
 
-The first admin is bootstrapped from `APP_USERNAME`, `APP_EMAIL` and `APP_PASSWORD_HASH` only while the database has no users. After that, accounts are managed in-app. Admins can create passwords directly or issue single-use invite links; invitees pick their own username and password at `/invite/<token>`. Roles are `admin` and `user`, and the last admin cannot be demoted or deleted. Everyone's albums, entries, tags, settings and collection are scoped by `user_id`, so accounts never see each other's journals.
+The first admin is created in the browser from `/login` while the database has no users. The form creates the account transactionally, makes it an admin, and signs it in. After that, admins can create passwords directly or issue single-use invite links; invitees choose their own username and password at `/invite/<token>`. Roles are `admin` and `user`, and the last admin cannot be demoted or deleted. Everyone's albums, entries, tags, settings and collection are scoped by `user_id`, so accounts never see each other's journals.
 
 Sign-in accepts a username or email. Five failed attempts from one client address block that address for fifteen minutes.
 
-The colon separator in the password hash keeps it safe in `.env` files and Docker Compose, where `$` means variable interpolation. Sessions last 30 days and are ended with the **Log out** control in the hamburger menu.
+If the admin password is lost, reset it from the app container:
 
-Cookies are `Secure` in production, which works on `localhost`. If you serve the app over plain HTTP on a LAN address, set `SESSION_COOKIE_SECURE=false` in `.env`.
+```bash
+docker compose exec app node scripts/set-password.mjs admin
+```
+
+Sessions last 30 days and are ended with the **Log out** control in the hamburger menu. Cookies are `Secure` in production, which works on `localhost`. If you serve the app over plain HTTP on a LAN address, set `SESSION_COOKIE_SECURE=false` in `.env`.
 
 Integration tokens, API keys and passwords are encrypted with AES-256-GCM using a key derived from `SESSION_SECRET`. They are never sent back to the browser: Settings shows whether a secret is saved and offers an explicit clear action. Changing `SESSION_SECRET` makes existing secrets unreadable, so re-enter them after rotating it.
 
@@ -107,6 +122,7 @@ TrackRecord uses a monochrome palette built on `#242424` (ink) and `#f6f5ef` (cr
 - [docs/backups.md](docs/backups.md) — scheduled backups and restore
 - [docs/jobs.md](docs/jobs.md) — background job queue and worker
 - [docs/notifications.md](docs/notifications.md) — email digests, SMTP setup and unsubscribe
+- [docs/deployment.md](docs/deployment.md) — GHCR image, Compose, migrations and upgrades
 - [docs/roadmap.md](docs/roadmap.md) — done, next and later work
 - [CHANGELOG.md](CHANGELOG.md) — release history
 
@@ -121,7 +137,7 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 3 (entries):** album pages, track/edit/delete entries, half-star ratings plus Loved and Desert Island tiers, review, listened date, up to three favourite tracks, tags, and the vinyl collection tracker.
 - **Milestone 4 (library):** the home grid with filters for listened / Listen Later / Loved / Desert Island Disk / In Vinyl Collection / Vinyl Wanted, tag filtering, sorting and a Desert Island counter.
 - **Milestone 5 (metadata tools):** genre chip editor with MusicBrainz and in-journal auto-fill, on-demand tracklist fetching, refresh-from-MusicBrainz, and favourite-track suggestions.
-- **Milestone 6 (auth):** single-user password sign-in with scrypt hashing and encrypted session cookies, a `proxy.ts` guard for pages and APIs, and the `npm run auth:hash` helper.
+- **Milestone 6 (auth):** single-user password sign-in with scrypt hashing and encrypted session cookies, and a `proxy.ts` guard for pages and APIs.
 - **Milestone 7 (identity):** monochrome palette, Light/Dark/Auto theme, wordmark, favicon, Baloo 2 headings and Quicksand UI text.
 - **Milestone 8 (navigation and language):** hamburger navigation, My TrackRecord presets, Desert Island callout, terminology cleanup and pink/gold rating accents.
 - **Milestone 9 (journal workflow):** in-library search, artist pages, rating timestamps, custom date picker, streaming links and album section order.
@@ -137,8 +153,9 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 19 (scheduled discovery):** an in-process timer keeps stored suggestions warm between visits.
 - **Milestone 20 (Subsonic sync):** optional album-rating sync and favourite-track starring to a Subsonic/Navidrome server, with automatic sync on entry changes and a manual **Sync now** action.
 - **Milestone 21 (V1.1 polish):** CSV export, Gallery/List/Table home views, artist search results with discography pop-outs, full-length album callouts on artist pages and general snagging.
-- **Milestone 22 (accounts and operations):** multi-user accounts with admin and user roles, bootstrap-only seeding, admin account creation and invite links, role changes, profile and password management, clear-data and delete-account flows, login throttling, encrypted integration secrets, an admin health page, scheduled and manual backups with documented restore, and the versioned GitHub footer link.
+- **Milestone 22 (accounts and operations):** multi-user accounts with admin and user roles, admin account creation and invite links, role changes, profile and password management, clear-data and delete-account flows, login throttling, encrypted integration secrets, an admin health page, scheduled and manual backups with documented restore, and the versioned GitHub footer link.
 - **Milestone 23 (background worker):** a durable Postgres job queue and worker with retries, backoff, deduplication, stale-lock recovery and retention; Lidarr, Subsonic and discovery work no longer runs in `after()` callbacks, and Admin shows queue health plus failed-job retry.
 - **Milestone 24 (email notifications):** optional daily or weekly new-release digests from artists you rate highly; SMTP configuration, signed one-click unsubscribe, delivery history and a Settings test-email action.
 - **Milestone 25 (Listen Later playlist):** optional Subsonic/Navidrome playlist kept in album order, rebuilt in the background whenever the Listen Later list changes.
 - **Milestone 26 (Record Wall):** edge-to-edge artwork grid with hidden controls, zoom/pan, fullscreen, Picture Frame ambient mode, album back-cover detail and the My TrackRecord filters and sorts.
+- **Milestone 27 (packaging and first run):** GHCR image pipeline and registry Compose file, one-image startup migrations, browser first-admin setup, simplified database configuration, password recovery CLI and deployment docs.

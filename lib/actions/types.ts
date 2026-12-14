@@ -24,6 +24,11 @@ export type AccountActionState = {
   message?: string;
 };
 
+export type SetupActionState = {
+  status: "idle" | "error";
+  message?: string;
+};
+
 export type BackupActionState = {
   status: "idle" | "saved" | "error";
   message?: string;

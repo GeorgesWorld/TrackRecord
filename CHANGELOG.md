@@ -2,6 +2,46 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [2.0.0] — 2026-12-14
+
+The packaging and first-run release.
+
+### Breaking
+
+- **The first administrator is created in the browser.** `APP_USERNAME`, `APP_EMAIL`, and `APP_PASSWORD_HASH` were removed; `/login` shows a setup form while the users table is empty.
+- **Database configuration is simplified.** Docker Compose builds `DATABASE_URL` from the required `POSTGRES_PASSWORD`; the database user and name are fixed to `trackrecord` in the supplied files. `POSTGRES_PASSWORD` no longer defaults to an insecure value.
+- **Migrations run automatically at container startup.** The separate `migrate` service and `drizzle-kit migrate` production path were removed.
+- Existing databases are unaffected: migrations apply and the setup form is skipped because users already exist.
+
+### Added
+
+- Browser first-admin setup with a transactional advisory lock, validation, automatic sign-in and a clear error if setup races.
+- `npm run admin:password` recovery CLI for resetting a user's password from the container.
+- Bundled runtime migration runner with a Postgres advisory lock, connection retries and `AUTO_MIGRATE=false` opt-out.
+- GHCR publishing workflow for `ghcr.io/georgesworld/trackrecord`: multi-arch images, semver/edge/sha tags, SBOM and provenance.
+- `docker-compose.ghcr.yml` registry deployment file and [docs/deployment.md](docs/deployment.md).
+- Dependabot for npm, Docker and GitHub Actions; CI typecheck, lint, build, migration bundle and production audit.
+- OCI labels, image healthcheck, `init` process handling and a pinned PostgreSQL 17 client for backups.
+
+### Changed
+
+- `npm run db:migrate` now uses the bundled runtime migrator; `drizzle-kit` remains only for generating migrations in development.
+- Docker builds produce one runnable image containing migrations and the password-reset CLI.
+- The Dockerfile no longer installs an unversioned PostgreSQL client.
+- README, architecture, data model, deployment and backup documentation reflect the new install flow.
+
+### Removed
+
+- `scripts/auth-hash.mjs` and the `auth:hash` script.
+- Environment-based admin bootstrap and its error paths.
+- `migrate` service and drizzle-kit from the production image.
+
+### Notes
+
+- `npm audit --omit=dev` reports no production vulnerabilities. Four moderate advisories remain dev-only through `drizzle-kit`'s legacy `@esbuild-kit`/esbuild chain; production images do not include it, and CI gates on production dependencies.
+- On an external database, create the `trackrecord` user/database or provide a full `DATABASE_URL`.
+- Take a backup before upgrading; automatic migrations may change the schema.
+
 ## [1.7.0] — 2026-12-12
 
 ### Added

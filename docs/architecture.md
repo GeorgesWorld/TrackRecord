@@ -10,7 +10,7 @@ TrackRecord is a multi-user, self-hosted music journal. It is a Next.js App Rout
 | Language | TypeScript, strict |
 | Styling | Tailwind CSS v4 with CSS custom properties |
 | Database | Postgres 16 |
-| ORM | Drizzle ORM + drizzle-kit migrations |
+| ORM | Drizzle ORM, a runtime migration runner, and drizzle-kit for generating SQL |
 | Auth | `scrypt` password hashing, `iron-session` encrypted cookie |
 | Metadata | MusicBrainz web service, Cover Art Archive |
 | Runtime | Node 22 (Docker image, `output: "standalone"`) |
@@ -54,7 +54,7 @@ Cover art is built from the Cover Art Archive release-group URL and rendered thr
 
 - Passwords are hashed with `scrypt` (N=16384, r=8, p=1) and stored as `scrypt:salt:hash`. The colon separator avoids `$` interpolation in `.env` and Docker Compose.
 - The browser holds an HTTP-only, SameSite=Lax cookie with a 30-day TTL. Cookies are `Secure` in production unless `SESSION_COOKIE_SECURE=false` is set for plain-HTTP LAN access.
-- The first admin is bootstrapped from `APP_USERNAME`, `APP_EMAIL`, and `APP_PASSWORD_HASH` only while the user table is empty. After that, accounts are created in the admin UI or through single-use invite links, and environment changes are ignored.
+- The first admin is created in the browser from `/login` while the user table is empty. The form creates an admin account transactionally and signs it in; after that, accounts are created in the admin UI or through single-use invite links.
 - Roles are `admin` and `user`. `requireAdmin()` guards admin pages and Server Actions, and the last admin cannot be demoted or deleted.
 - Lidarr and Subsonic/Navidrome are admin-only. Their Settings blocks, bulk/sync actions and the album-page music-server link are hidden for regular users, and the Server Actions plus automatic sync hooks reject non-admin callers.
 - Failed sign-ins are counted per client address in `login_attempts`; five failures block the address for fifteen minutes.
@@ -73,6 +73,10 @@ Optional SMTP-backed digests are queued by a scheduler started from `instrumenta
 Device-local preferences live under `tr-wall-prefs`: tile size, Picture Frame grid and interval, pinned bottom controls, and whether the first-run tutorial has been seen. The bottom-only chrome reveals from a bottom hover zone (or the touch handle) and can be pinned. Clicking a cover calls `getWallAlbumDetail` for the entry, tags, sleeve details and cached tracklist; the tracklist itself still uses the existing explicit **Fetch tracklist** action. The paper sleeve is deliberately theme-independent, while the chrome and backdrop follow the active theme. Its front face can flip to a full-size artwork view.
 
 Picture Frame follows the viewport and the albums in the current filter. Fixed grids are only offered when they fit the album count, and Best fit caps its layout. **Borderless** mirrors the Record Wall: full-width square tiles with the bottom row clipped by the viewport. A shuffled deck deals unique covers to the cells, and each interval advances one tile without introducing a duplicate.
+
+## Deployment
+
+The production image is a single Node standalone container. A bundled migration runner applies pending SQL from `drizzle/` before `server.js`, using a Postgres advisory lock and connection retries. `AUTO_MIGRATE=false` skips this for operators running migrations separately. The image includes `pg_dump` for backups and exposes a health check. See [deployment.md](deployment.md).
 
 ## Theming
 
@@ -96,10 +100,10 @@ lib/musicbrainz/     MusicBrainz client and types
 lib/discovery.ts     ListenBrainz recommendations and New Releases, with the stored snapshot
 lib/discovery-scheduler.ts  timer that queues discovery refreshes
 lib/settings.ts      account settings defaults and validation
-docs/                architecture, data model, terminology, integrations, CSV import, backups, jobs, notifications, roadmap
+docs/                architecture, data model, terminology, integrations, CSV import, backups, jobs, notifications, deployment, roadmap
 instrumentation.ts   starts the job worker and discovery/backup/email schedulers when the server boots
 proxy.ts             Next 16 request guard (formerly middleware)
-scripts/             maintenance scripts (password hashing, credential encryption)
+scripts/             migration runner, password reset, credential encryption
 ```
 
 ## Conventions

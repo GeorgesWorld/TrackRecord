@@ -27,7 +27,12 @@ export async function getCurrentUser(): Promise<User | null> {
  */
 export async function requireUser(): Promise<User> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) {
+    // A session can outlive its user after a restore or a fresh database.
+    const session = await getSession();
+    session.destroy();
+    redirect("/login");
+  }
   return user;
 }
 

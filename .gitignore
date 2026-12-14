@@ -19,3 +19,6 @@ npm-debug.log*
 
 # local database dumps
 backups/
+
+# bundled migration runner
+dist/

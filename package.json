@@ -1,6 +1,6 @@
 {
   "name": "trackrecord",
-  "version": "1.7.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,10 +9,11 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "node scripts/migrate.mjs",
     "db:studio": "drizzle-kit studio",
-    "auth:hash": "node scripts/auth-hash.mjs",
-    "credentials:encrypt": "node scripts/encrypt-credentials.mjs"
+    "credentials:encrypt": "node scripts/encrypt-credentials.mjs",
+    "admin:password": "node scripts/set-password.mjs",
+    "build:tools": "esbuild scripts/migrate.mjs scripts/set-password.mjs --bundle --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
@@ -34,6 +35,7 @@
     "@types/react-dom": "^19",
     "dotenv": "^16.4.5",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "^4.3.5",

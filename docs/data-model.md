@@ -181,9 +181,11 @@ Rows are filtered at read time, so restoring a hidden suggestion brings it back 
 
 ## Account bootstrap
 
-`ensureBootstrapAdmin()` reads `APP_USERNAME`, `APP_EMAIL`, and `APP_PASSWORD_HASH` only when the `users` table is empty. It creates the first admin with the configured credentials and then stops doing anything: environment changes never overwrite an account that already exists.
+The first admin is created from the browser. When the `users` table is empty, `/login` shows a **Create admin account** form; a public server action takes a transaction-level advisory lock, rechecks that the table is still empty, creates the row with role `admin`, and signs the user in. Once any user exists, the form is replaced by normal sign-in.
 
-After bootstrap, accounts are managed in **Admin**. Admins can create users with a password, issue single-use invite links that expire after seven days, promote or demote roles, and delete accounts. Everyone can change their own display name, email and password in Settings. The last admin cannot be demoted or deleted.
+Existing installations need no action: the setup screen never appears once users exist. If the admin password is lost, run `npm run admin:password -- <username>` from the app container (or `docker compose exec app node scripts/set-password.mjs <username>`) and enter a new password.
+
+After setup, accounts are managed in **Admin**. Admins can create users with a password, issue single-use invite links that expire after seven days, promote or demote roles, and delete accounts. Everyone can change their own display name, email and password in Settings. The last admin cannot be demoted or deleted.
 
 Deleting a user cascades through their entries, tags, collection items, settings, discovery snapshots and dismissed suggestions. Clearing journal data removes entries, tags, collection items and discovery state but keeps the account and its integration settings.
 
