@@ -212,8 +212,12 @@ export function RecordWallDetail({
   }
 
   const searchText = encodeURIComponent(`${artist} ${title}`);
-  const coverArtArchiveUrl = `https://coverartarchive.org/release-group/${album.mbid}`;
-  const musicBrainzUrl = `https://musicbrainz.org/release-group/${album.mbid}`;
+  const coverArtArchiveUrl = album.mbid
+    ? `https://coverartarchive.org/release-group/${album.mbid}`
+    : null;
+  const musicBrainzUrl = album.mbid
+    ? `https://musicbrainz.org/release-group/${album.mbid}`
+    : null;
   const trackRecordCatalog = `TR-${album.albumId
     .slice(0, 8)
     .toUpperCase()}`;
@@ -536,14 +540,16 @@ export function RecordWallDetail({
                         </p>
                         <p className="mt-1 text-sm text-black/60">
                           {artworkCredit ?? "Cover art via Cover Art Archive"}{" "}
-                          <a
-                            href={coverArtArchiveUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-black/45 underline-offset-4 transition-colors hover:text-black hover:underline"
-                          >
-                            ↗
-                          </a>
+                          {coverArtArchiveUrl ? (
+                            <a
+                              href={coverArtArchiveUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-black/45 underline-offset-4 transition-colors hover:text-black hover:underline"
+                            >
+                              ↗
+                            </a>
+                          ) : null}
                         </p>
                       </div>
 
@@ -574,14 +580,16 @@ export function RecordWallDetail({
                           >
                             Apple Music ↗
                           </a>
-                          <a
-                            href={musicBrainzUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-black/60 underline-offset-4 transition-colors hover:text-black hover:underline"
-                          >
-                            MusicBrainz ↗
-                          </a>
+                          {musicBrainzUrl ? (
+                            <a
+                              href={musicBrainzUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-black/60 underline-offset-4 transition-colors hover:text-black hover:underline"
+                            >
+                              MusicBrainz ↗
+                            </a>
+                          ) : null}
                         </div>
                       </div>
 

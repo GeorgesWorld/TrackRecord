@@ -79,7 +79,9 @@ export default async function ArtistPage({ params }: ArtistPageProps) {
         <ArtistMissingAlbums
           artistMbid={mbid}
           artistName={artist}
-          trackedMbids={albums.map((album) => album.mbid)}
+          trackedMbids={albums
+            .map((album) => album.mbid)
+            .filter((mbid): mbid is string => Boolean(mbid))}
         />
       </main>
     </div>

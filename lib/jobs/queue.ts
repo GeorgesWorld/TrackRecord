@@ -17,6 +17,7 @@ export type JobPayloads = {
   "lidarr.request-album": { userId: string; albumId: string };
   "subsonic.sync-album": { userId: string; albumId: string };
   "subsonic.sync-playlist": { userId: string };
+  "integrations.check-status": { userId: string };
   "discovery.refresh": { userId: string };
   "notifications.digest": { userId: string };
 };

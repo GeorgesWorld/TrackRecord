@@ -20,6 +20,13 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  if (
+    pathname === "/forgot-password" ||
+    pathname.startsWith("/reset-password/")
+  ) {
+    return response;
+  }
+
   if (pathname === "/login" || pathname.startsWith("/invite/")) {
     if (isSignedIn) {
       return NextResponse.redirect(new URL("/", request.url));

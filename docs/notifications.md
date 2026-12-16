@@ -48,6 +48,10 @@ Each release is emailed at most once per account. A digest with no new releases 
 
 There are no rating reminders or other content types: a listened entry is always rated, so there is no unrated-listened state to prompt about.
 
+## Password reset emails
+
+**Forgot password?** on the sign-in page sends a single-use reset link to the account email. The link is valid for 60 minutes, is stored only as a SHA-256 hash in `password_reset_tokens`, and updates the password in a transaction. The response is always generic so the form does not reveal whether an email is registered, and repeat requests for the same account are held off for 60 seconds. Password reset is unavailable when SMTP is not configured.
+
 ## Scheduling and delivery
 
 An in-process scheduler started from `instrumentation.ts` queues a durable `notifications.digest` job for each opted-in account at or after the configured UTC hour. Weekly accounts are only queued on `EMAIL_WEEKLY_DAY`.

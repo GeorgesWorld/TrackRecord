@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
+import { ForgotPasswordForm } from "@/components/forgot-password-form";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { getSession } from "@/lib/auth/session";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Forgot password",
+};
+
+export default async function ForgotPasswordPage() {
+  const session = await getSession();
+  if (session.userId) redirect("/");
+
+  return (
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col bg-ink px-6 sm:px-10">
+      <div className="absolute top-6 right-6 sm:top-7 sm:right-10">
+        <ThemeToggle />
+      </div>
+
+      <main className="flex flex-1 items-center justify-center py-20">
+        <div className="w-full max-w-sm">
+          <div
+            role="img"
+            aria-label="TrackRecord — Your music journal"
+            className="login-logo mx-auto aspect-[1997/507] w-full max-w-[350px]"
+          />
+
+          <div className="mt-10 rounded-2xl border border-line bg-surface/70 p-6 shadow-2xl shadow-black/10 sm:p-7">
+            <h1 className="font-display text-2xl tracking-tight">
+              Forgot password
+            </h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              Enter the email address on your account and we will send a reset
+              link.
+            </p>
+            <ForgotPasswordForm />
+          </div>
+
+          <p className="mt-7 text-center text-xs text-muted">
+            TrackRecord · self-hosted, multi-user, no trackers.
+          </p>
+        </div>
+      </main>
+    </div>
+  );
+}

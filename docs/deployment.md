@@ -56,13 +56,7 @@ The database name and user are `trackrecord` in the supplied Compose files. For 
 - The first visit creates the administrator account in the browser.
 - Existing databases skip setup automatically.
 - Further accounts are created from **Admin**, or with single-use invitation links.
-- If the admin password is lost:
-
-  ```bash
-  docker compose exec app node scripts/set-password.mjs admin
-  ```
-
-  The command prompts for a new password. Set `NEW_PASSWORD` to run it non-interactively.
+- Lost passwords are reset through **Forgot password?** on the sign-in page. The link is single-use, expires after 60 minutes, and requires SMTP to be configured. Signed-in users can change their password in Settings.
 
 ## Migrations
 

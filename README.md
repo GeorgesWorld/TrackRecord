@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v2.0.0**.
+Current release: **v2.1.0**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -13,16 +13,17 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - **Artist pages** for your tracked albums, with a collapsible callout listing full-length albums by that artist that are not yet in your TrackRecord.
 - Ratings from half a star to five stars, plus **Loved** and **Desert Island Disk** tiers with pink and gold accents.
 - Reviews, listened dates with a custom calendar, up to three favourite tracks, and tags.
-- Album pages with cover art, tracklist, genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a Subsonic/Navidrome check that links to the album when your music server has it, and automatic Lidarr requests when an album is first tracked.
+- Album pages with cover art, tracklist, genres with autocomplete from your existing genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a Subsonic/Navidrome check that links to the album when your music server has it, and automatic Lidarr requests when an album is first tracked.
+- **Custom entries** for albums not on MusicBrainz, created from scratch or with uploadable artwork. Any album's art can be replaced with an upload or chosen from Cover Art Archive alternatives.
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
-- **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**. Lidarr and Subsonic/Navidrome are admin-only: regular users do not see their settings or the album-page music-server link.
-- **CSV import and export** for albums and entries, with a documented format, downloadable template and a full-library export.
+- **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. Lidarr and Subsonic show small library-completeness summaries with a refresh action. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**. Lidarr and Subsonic/Navidrome are admin-only: regular users do not see their settings or the album-page music-server link.
+- **CSV import and export** for albums and entries, including pipe-separated genres, with a documented format, downloadable template and a full-library export.
 - ListenBrainz recommendations and New Releases from artists you rate highly, shown on the Track a Record page and refreshed in the background and on a schedule so the page stays fast.
 - **Durable background jobs:** Lidarr requests, Subsonic syncs and discovery refreshes run through a Postgres-backed worker with retries, deduplication and failed-job retry in Admin.
 - **Email notifications:** optional daily or weekly new-release digests from artists you rate highly, with one-click unsubscribe.
 - **Listen Later playlist:** optional Subsonic/Navidrome playlist kept in album order and rebuilt whenever the Listen Later list changes.
 - **Record Wall:** a full-screen, edge-to-edge artwork grid with quiet bottom controls, fullscreen, tile zoom, mouse/touch panning, the same filters and sorting as My TrackRecord, a first-run tutorial and a pinnable control bar. Click a cover to flip it into a paper back-cover sleeve with the tracklist, favourite-track hearts, your rating, notes, release label and credits, streaming links and a barcode; flip again for a close-up of the front artwork. **Picture Frame** keeps a suitable fixed, best-fit or borderless grid on screen and turns over one unique cover every 10–60 seconds.
-- **Multi-user accounts** with admin and user roles. The first admin is created from the environment on first sign-in; additional accounts come from **Admin → Accounts** or from single-use invite links that expire after seven days.
+- **Multi-user accounts** with admin and user roles. The first admin is created in the browser on first run; additional accounts come from **Admin → Accounts** or from single-use invite links that expire after seven days. Forgot password sends a single-use reset link by email.
 - **Account management** for every user: display name, email, password change, clear journal data, or delete the account after typing `DELETE`.
 - **Admin page** with database health, account administration, pending invitations, and scheduled `pg_dump` backups that can be downloaded or restored from the command line.
 
@@ -81,13 +82,12 @@ Open <http://localhost:3000> and create the first admin account in the browser.
 | --- | --- |
 | `npm run dev` | Next.js dev server |
 | `npm run build` | production build |
-| `npm run build:tools` | bundle the standalone migration runner and password reset CLI |
+| `npm run build:migrate` | bundle the standalone migration runner |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check |
 | `npm run db:generate` | generate a migration from schema changes |
 | `npm run db:migrate` | apply pending migrations |
 | `npm run db:studio` | Drizzle Studio |
-| `npm run admin:password` | reset a user's password from the container or host |
 | `npm run credentials:encrypt` | encrypt existing plaintext integration credentials after upgrading |
 
 ## Authentication
@@ -98,11 +98,7 @@ The first admin is created in the browser from `/login` while the database has n
 
 Sign-in accepts a username or email. Five failed attempts from one client address block that address for fifteen minutes.
 
-If the admin password is lost, reset it from the app container:
-
-```bash
-docker compose exec app node scripts/set-password.mjs admin
-```
+Forgot your password? Use **Forgot password?** on the sign-in page to receive a single-use reset link by email (valid for 60 minutes). Password reset requires SMTP to be configured; signed-in users can also change their password in Settings.
 
 Sessions last 30 days and are ended with the **Log out** control in the hamburger menu. Cookies are `Secure` in production, which works on `localhost`. If you serve the app over plain HTTP on a LAN address, set `SESSION_COOKIE_SECURE=false` in `.env`.
 
@@ -158,4 +154,5 @@ The site header uses the tag-free TrackRecord wordmark, tinted to the active the
 - **Milestone 24 (email notifications):** optional daily or weekly new-release digests from artists you rate highly; SMTP configuration, signed one-click unsubscribe, delivery history and a Settings test-email action.
 - **Milestone 25 (Listen Later playlist):** optional Subsonic/Navidrome playlist kept in album order, rebuilt in the background whenever the Listen Later list changes.
 - **Milestone 26 (Record Wall):** edge-to-edge artwork grid with hidden controls, zoom/pan, fullscreen, Picture Frame ambient mode, album back-cover detail and the My TrackRecord filters and sorts.
-- **Milestone 27 (packaging and first run):** GHCR image pipeline and registry Compose file, one-image startup migrations, browser first-admin setup, simplified database configuration, password recovery CLI and deployment docs.
+- **Milestone 27 (packaging and first run):** GHCR image pipeline and registry Compose file, one-image startup migrations, browser first-admin setup, simplified database configuration and deployment docs.
+- **Milestone 28 (custom albums and polish):** password reset emails, custom entries without MusicBrainz, uploaded album art and Cover Art Archive alternatives, CSV genres, genre autocomplete, integration completeness summaries, embedded genre editor and list/table favourite indicators.

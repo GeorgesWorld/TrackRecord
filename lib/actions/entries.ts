@@ -257,7 +257,7 @@ export async function saveEntry(
 
   // Fill in the sleeve details and tracklist in the background. Re-saving an
   // older entry also backfills albums tracked before enrichment existed.
-  if (!existing || !album.creditsFetchedAt) {
+  if (album.mbid && (!existing || !album.creditsFetchedAt)) {
     await scheduleAlbumEnrichment(albumId);
   }
 

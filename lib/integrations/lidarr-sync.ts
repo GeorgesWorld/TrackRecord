@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { albums } from "@/lib/db/schema";
 import { requestAlbumInLidarr } from "@/lib/integrations/lidarr";
+import { recordIntegrationStatus } from "@/lib/integrations/status";
 import { enqueueJob } from "@/lib/jobs/queue";
 import { getSettings } from "@/lib/settings";
 import { isAdminUser } from "@/lib/users";
@@ -49,12 +50,26 @@ export async function requestAlbumInLidarrForUser(
   const album = await getDb().query.albums.findFirst({
     where: eq(albums.id, albumId),
   });
-  if (!album?.artistMbid) return;
+  if (!album?.artistMbid || !album.mbid) return;
 
-  await requestAlbumInLidarr(settings, {
-    mbid: album.mbid,
-    title: album.title,
-    artist: album.artist,
-    artistMbid: album.artistMbid,
-  });
+  try {
+    await requestAlbumInLidarr(settings, {
+      mbid: album.mbid,
+      title: album.title,
+      artist: album.artist,
+      artistMbid: album.artistMbid,
+    });
+    await recordIntegrationStatus(userId, albumId, "lidarr", "ok");
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Lidarr request failed.";
+    await recordIntegrationStatus(
+      userId,
+      albumId,
+      "lidarr",
+      "error",
+      message,
+    ).catch(() => undefined);
+    throw error;
+  }
 }

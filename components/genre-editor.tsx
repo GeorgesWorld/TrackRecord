@@ -8,15 +8,36 @@ import type { AlbumActionResult } from "@/lib/actions/album";
 type GenreEditorProps = {
   albumId: string;
   initialGenres: string[];
+  suggestions?: string[];
+  allowAutofill?: boolean;
 };
 
 const MAX_GENRES = 8;
 
-export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
+export function GenreEditor({
+  albumId,
+  initialGenres,
+  suggestions = [],
+  allowAutofill = true,
+}: GenreEditorProps) {
   const [genres, setGenres] = useState(initialGenres);
   const [draft, setDraft] = useState("");
+  const [open, setOpen] = useState(false);
   const [state, setState] = useState<AlbumActionResult | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const selected = new Set(genres.map((genre) => genre.toLowerCase()));
+  const query = draft.trim().toLowerCase();
+  const matches =
+    query.length > 0
+      ? suggestions
+          .filter(
+            (genre) =>
+              !selected.has(genre.toLowerCase()) &&
+              genre.toLowerCase().includes(query),
+          )
+          .slice(0, 6)
+      : [];
 
   function persist(next: string[]) {
     setGenres(next);
@@ -27,10 +48,10 @@ export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
     });
   }
 
-  function handleAdd() {
+  function addGenres(raw: string) {
     if (pending || genres.length >= MAX_GENRES) return;
 
-    const additions = draft
+    const additions = raw
       .split(",")
       .map((part) => part.trim())
       .filter(Boolean);
@@ -39,6 +60,11 @@ export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
 
     persist([...genres, ...additions]);
     setDraft("");
+    setOpen(false);
+  }
+
+  function handleAdd() {
+    addGenres(draft);
   }
 
   function handleRemove(genre: string) {
@@ -54,22 +80,24 @@ export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-surface/50 p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold tracking-[0.22em] uppercase">
+    <div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-medium tracking-[0.16em] text-muted uppercase">
           Genres
-        </h2>
-        <button
-          type="button"
-          onClick={handleAutofill}
-          disabled={pending}
-          className="rounded-md border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
-        >
-          Auto-fill from MusicBrainz
-        </button>
+        </span>
+        {allowAutofill ? (
+          <button
+            type="button"
+            onClick={handleAutofill}
+            disabled={pending}
+            className="rounded-md border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+          >
+            Auto-fill from MusicBrainz
+          </button>
+        ) : null}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {genres.length === 0 ? (
           <p className="text-xs text-muted">
             No genres yet — add your own below.
@@ -95,21 +123,50 @@ export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              handleAdd();
-            }
-          }}
-          maxLength={120}
-          placeholder="Add a genre…"
-          aria-label="Add a genre"
-          className="min-w-40 flex-1 rounded-lg border border-line bg-ink/60 px-3 py-2 text-sm text-cream placeholder:text-muted/50 focus:border-accent/60 focus:ring-2 focus:ring-accent/20 focus:outline-none"
-        />
+      <div className="mt-3 flex flex-wrap gap-2">
+        <div className="relative min-w-40 flex-1">
+          <input
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setOpen(false)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                handleAdd();
+              } else if (event.key === "Escape") {
+                setOpen(false);
+              }
+            }}
+            maxLength={120}
+            placeholder="Add a genre…"
+            aria-label="Add a genre"
+            autoComplete="off"
+            className="w-full rounded-lg border border-line bg-ink/60 px-3 py-2 text-sm text-cream placeholder:text-muted/50 focus:border-accent/60 focus:ring-2 focus:ring-accent/20 focus:outline-none"
+          />
+          {open && matches.length > 0 ? (
+            <ul
+              role="listbox"
+              className="absolute top-full right-0 left-0 z-20 mt-1 max-h-56 overflow-auto rounded-lg border border-line bg-surface py-1 shadow-xl shadow-black/20"
+            >
+              {matches.map((genre) => (
+                <li key={genre}>
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => addGenres(genre)}
+                    className="block w-full px-3 py-1.5 text-left text-sm text-cream transition-colors hover:bg-surface-raised hover:text-accent"
+                  >
+                    {genre}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
         <button
           type="button"
           onClick={handleAdd}
@@ -132,6 +189,6 @@ export function GenreEditor({ albumId, initialGenres }: GenreEditorProps) {
           {state.message}
         </p>
       ) : null}
-    </section>
+    </div>
   );
 }

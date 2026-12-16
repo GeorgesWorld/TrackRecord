@@ -115,6 +115,12 @@ export async function autofillGenres(
   const user = await requireUser();
   const album = await loadAlbum(albumId);
   if (!album) return { status: "error", message: "Album not found." };
+  if (!album.mbid) {
+    return {
+      status: "error",
+      message: "This custom album is not linked to MusicBrainz.",
+    };
+  }
 
   try {
     const [details, libraryRows] = await Promise.all([
@@ -211,6 +217,12 @@ export async function fetchTracklist(
   await requireUser();
   const album = await loadAlbum(albumId);
   if (!album) return { status: "error", message: "Album not found." };
+  if (!album.mbid) {
+    return {
+      status: "error",
+      message: "This custom album is not linked to MusicBrainz.",
+    };
+  }
 
   try {
     const tracks = await getReleaseGroupTracklist(album.mbid);
@@ -263,6 +275,12 @@ export async function previewAlbumMetadata(
   await requireUser();
   const album = await loadAlbum(albumId);
   if (!album) return { status: "error", message: "Album not found." };
+  if (!album.mbid) {
+    return {
+      status: "error",
+      message: "This custom album is not linked to MusicBrainz.",
+    };
+  }
 
   try {
     const details = await getReleaseGroup(album.mbid);
@@ -307,6 +325,12 @@ export async function applyAlbumMetadata(
   await requireUser();
   const album = await loadAlbum(albumId);
   if (!album) return { status: "error", message: "Album not found." };
+  if (!album.mbid) {
+    return {
+      status: "error",
+      message: "This custom album is not linked to MusicBrainz.",
+    };
+  }
 
   const requested = new Set(
     (Array.isArray(fields) ? fields : []).filter(

@@ -9,6 +9,8 @@ TrackRecord runs a `pg_dump` daily inside the app container and stores custom-fo
 
 Before upgrading the app image, take a manual backup. Migrations run automatically on startup and may change the schema.
 
+Uploaded album artwork is stored in Postgres (`album_art`), so database dumps include it and no separate artwork volume is needed.
+
 ## Restore
 
 Restore is deliberately a CLI operation; there is no one-click destructive restore button.

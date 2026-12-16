@@ -99,6 +99,13 @@
       "when": 1797118373349,
       "tag": "0013_chief_magik",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797457229836,
+      "tag": "0014_bright_darkstar",
+      "breakpoints": true
     }
   ]
 }

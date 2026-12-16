@@ -43,6 +43,16 @@ export default async function SearchPage() {
           Lookup is rate-limited to one request per second and results are
           cached for a few minutes.
         </p>
+        <p className="mt-2 text-xs text-muted">
+          Not on MusicBrainz?{" "}
+          <Link
+            href="/album/new"
+            className="text-accent underline-offset-4 hover:underline"
+          >
+            Add a custom entry
+          </Link>
+          .
+        </p>
 
         <SearchClient />
 

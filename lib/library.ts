@@ -41,7 +41,7 @@ export type LibrarySort = (typeof librarySorts)[number];
 export type LibraryAlbum = {
   entryId: string;
   albumId: string;
-  mbid: string;
+  mbid: string | null;
   title: string;
   artist: string;
   artistMbid: string | null;

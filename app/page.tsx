@@ -214,12 +214,20 @@ export default async function Home({ searchParams }: HomeProps) {
                 </p>
               </div>
 
-              <Link
-                href="/search"
-                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90"
-              >
-                Track a Record
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/album/new"
+                  className="rounded-md border border-line px-4 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent"
+                >
+                  Custom entry
+                </Link>
+                <Link
+                  href="/search"
+                  className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90"
+                >
+                  Track a Record
+                </Link>
+              </div>
             </div>
 
             <WallFilters

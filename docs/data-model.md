@@ -17,6 +17,19 @@ All tables live in `lib/db/schema.ts`; migrations live in `drizzle/`. Run `npm r
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz | |
 
+### `password_reset_tokens`
+
+Single-use password reset links. The raw token is only placed in the email; the database stores its SHA-256 hash. Tokens expire after one hour and are deleted when used or superseded.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | primary key |
+| `user_id` | uuid | references `users`, deleted with the account |
+| `token_hash` | text | unique SHA-256 of the emailed token |
+| `created_at` | timestamptz | also used for a 60-second request cooldown |
+| `expires_at` | timestamptz | one hour after creation |
+| `used_at` | timestamptz | null until successfully reset |
+
 ### `invites`
 
 Single-use invitations created by an admin. The token is random and expires after seven days; a signed-out visitor opens `/invite/<token>` to choose a username and password.
@@ -76,7 +89,7 @@ One row per MusicBrainz release group; pressings collapse into one album.
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | uuid | primary key |
-| `mbid` | text | unique MusicBrainz release-group id |
+| `mbid` | text | unique MusicBrainz release-group id; `null` for custom entries |
 | `title`, `artist` | text | display metadata |
 | `artist_mbid` | text | used by the artist page and future integrations |
 | `year` | integer | first release year |
@@ -90,6 +103,23 @@ One row per MusicBrainz release group; pressings collapse into one album.
 | `tracklist` | jsonb | `null` until fetched, then cached |
 | `tracklist_fetched_at` | timestamptz | |
 | `fetched_at` | timestamptz | when metadata was cached |
+
+### `album_art`
+
+Uploaded artwork, one row per album. Keeping the bytes in Postgres means backups include custom artwork.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `album_id` | uuid | primary key, references `albums` with cascade delete |
+| `content_type` | text | `image/png`, `image/jpeg` or `image/webp` |
+| `data` | bytea | validated image bytes, up to 5 MB |
+| `updated_at` | timestamptz | |
+
+When uploaded art is active, `albums.cover_url` points at `/api/album-art/<album_id>?v=<timestamp>`. Choosing a Cover Art Archive alternative or restoring MusicBrainz art deletes the uploaded row.
+
+### `album_integration_status`
+
+Cached completeness check per user, album and integration (`lidarr` or `subsonic`). `status` is `ok`, `missing` or `error`; `detail` holds a short failure reason. The primary key is `(user_id, album_id, integration)`.
 
 ### `entries`
 
@@ -183,7 +213,7 @@ Rows are filtered at read time, so restoring a hidden suggestion brings it back 
 
 The first admin is created from the browser. When the `users` table is empty, `/login` shows a **Create admin account** form; a public server action takes a transaction-level advisory lock, rechecks that the table is still empty, creates the row with role `admin`, and signs the user in. Once any user exists, the form is replaced by normal sign-in.
 
-Existing installations need no action: the setup screen never appears once users exist. If the admin password is lost, run `npm run admin:password -- <username>` from the app container (or `docker compose exec app node scripts/set-password.mjs <username>`) and enter a new password.
+Existing installations need no action: the setup screen never appears once users exist. Password resets are requested from **Forgot password?** on the sign-in page and delivered by email using a single-use token in `password_reset_tokens` that expires after one hour.
 
 After setup, accounts are managed in **Admin**. Admins can create users with a password, issue single-use invite links that expire after seven days, promote or demote roles, and delete accounts. Everyone can change their own display name, email and password in Settings. The last admin cannot be demoted or deleted.
 

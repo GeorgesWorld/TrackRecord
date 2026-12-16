@@ -3,7 +3,7 @@ import Link from "next/link";
 import { collectionLabel } from "@/lib/collection";
 import { formatDateOnly } from "@/lib/dates";
 import type { LibraryAlbum } from "@/lib/library";
-import { displayStars, formatStars } from "@/lib/rating";
+import { displayStars, formatStars, isDesertIsland, isLoved } from "@/lib/rating";
 
 export function WallTable({ albums }: { albums: LibraryAlbum[] }) {
   return (
@@ -46,6 +46,10 @@ export function WallTable({ albums }: { albums: LibraryAlbum[] }) {
             const genres = album.genres.slice(0, 2).join(", ");
             const listened = formatDateOnly(album.listenedOn);
             const collection = collectionLabel(album.collectionStatus);
+            const loved =
+              album.status !== "want" ? isLoved(album.rating) : false;
+            const island =
+              album.status !== "want" ? isDesertIsland(album.rating) : false;
 
             return (
               <tr
@@ -80,6 +84,16 @@ export function WallTable({ albums }: { albums: LibraryAlbum[] }) {
                   ) : (
                     <span className="text-accent">{rating}</span>
                   )}
+                  {loved ? (
+                    <span className="ml-1 text-love" aria-hidden>
+                      ♥
+                    </span>
+                  ) : null}
+                  {island ? (
+                    <span className="ml-1 text-island" aria-hidden>
+                      🏝
+                    </span>
+                  ) : null}
                 </td>
                 <td className="max-w-[14rem] px-4 py-3 text-muted">
                   <span className="block overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,black_78%,transparent)]">

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  customType,
   boolean,
   date,
   index,
@@ -14,6 +15,12 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -31,6 +38,25 @@ export const users = pgTable("users", {
 }, (table) => [
   check("users_role_check", sql`${table.role} in ('admin', 'user')`),
 ]);
+
+export const passwordResetTokens = pgTable(
+  "password_reset_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("password_reset_tokens_user_idx").on(table.userId),
+  ],
+);
 
 /**
  * Admin-created invitations. The token is single-use and expires; a signed-out
@@ -142,8 +168,9 @@ export const albums = pgTable(
   "albums",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    // MusicBrainz release-group id: pressings collapse into one album.
-    mbid: text("mbid").notNull().unique(),
+    // MusicBrainz release-group id: pressings collapse into one album. Null for
+    // custom entries created without MusicBrainz.
+    mbid: text("mbid").unique(),
     title: text("title").notNull(),
     artist: text("artist").notNull(),
     artistMbid: text("artist_mbid"),
@@ -172,6 +199,51 @@ export const albums = pgTable(
       .defaultNow(),
   },
   (table) => [index("albums_artist_idx").on(table.artist)],
+);
+
+/** Uploaded album artwork, stored in Postgres so backups include it. */
+export const albumArt = pgTable("album_art", {
+  albumId: uuid("album_id")
+    .primaryKey()
+    .references(() => albums.id, { onDelete: "cascade" }),
+  contentType: text("content_type").notNull(),
+  data: bytea("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/**
+ * Last known completeness status per user, album and integration. Refreshed by
+ * background checks and individual sync operations.
+ */
+export const albumIntegrationStatus = pgTable(
+  "album_integration_status",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => albums.id, { onDelete: "cascade" }),
+    integration: text("integration").notNull(),
+    status: text("status").notNull(),
+    detail: text("detail"),
+    checkedAt: timestamp("checked_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.albumId, table.integration] }),
+    check(
+      "album_integration_status_integration_check",
+      sql`${table.integration} in ('lidarr', 'subsonic')`,
+    ),
+    check(
+      "album_integration_status_status_check",
+      sql`${table.status} in ('ok', 'missing', 'error')`,
+    ),
+  ],
 );
 
 export const entries = pgTable(

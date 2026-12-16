@@ -54,7 +54,7 @@ export async function enrichAlbumMetadata(albumId: string): Promise<void> {
   const album = await db.query.albums.findFirst({
     where: eq(albums.id, albumId),
   });
-  if (!album) return;
+  if (!album || !album.mbid) return;
   if (album.creditsFetchedAt && album.tracklistFetchedAt) return;
 
   const enrichment = await getReleaseGroupEnrichment(album.mbid);
@@ -79,6 +79,23 @@ export async function enrichAlbumMetadata(albumId: string): Promise<void> {
   }
 
   await db.update(albums).set(update).where(eq(albums.id, albumId));
+}
+
+/** Distinct genres already used by any album, for autocomplete inputs. */
+export async function getExistingGenres(): Promise<string[]> {
+  const rows = await getDb().select({ genres: albums.genres }).from(albums);
+  const byKey = new Map<string, string>();
+
+  for (const row of rows) {
+    for (const raw of row.genres ?? []) {
+      const name = raw.trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      if (!byKey.has(key)) byKey.set(key, name);
+    }
+  }
+
+  return [...byKey.values()].sort((left, right) => left.localeCompare(right));
 }
 
 /** Queues a background enrichment pass; duplicate pending work is ignored. */

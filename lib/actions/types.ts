@@ -29,6 +29,31 @@ export type SetupActionState = {
   message?: string;
 };
 
+export type PasswordResetActionState = {
+  status: "idle" | "sent" | "error";
+  message?: string;
+};
+
+export type AlbumArtActionState = {
+  status: "idle" | "saved" | "error";
+  message?: string;
+};
+
+export type AlternativeCover = {
+  full: string;
+  thumb: string;
+};
+
+export type AlternativeCoversResult =
+  | { status: "ready"; covers: AlternativeCover[] }
+  | { status: "empty"; message: string }
+  | { status: "error"; message: string };
+
+export type CustomAlbumActionState = {
+  status: "idle" | "error";
+  message?: string;
+};
+
 export type BackupActionState = {
   status: "idle" | "saved" | "error";
   message?: string;

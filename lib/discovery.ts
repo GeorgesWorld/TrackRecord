@@ -99,7 +99,11 @@ async function getTrackedMbids(userId: string): Promise<Set<string>> {
     .innerJoin(albums, eq(entries.albumId, albums.id))
     .where(eq(entries.userId, userId));
 
-  return new Set(rows.map((row) => row.mbid));
+  return new Set(
+    rows
+      .map((row) => row.mbid)
+      .filter((mbid): mbid is string => Boolean(mbid)),
+  );
 }
 
 /** Release groups the user has hidden from both suggestion lists. */

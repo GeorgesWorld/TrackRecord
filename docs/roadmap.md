@@ -30,11 +30,12 @@ This roadmap merges the original MVP plan with the journal redesign. Completed w
 - **Milestone 24 — email notifications:** optional daily or weekly new-release digests from artists rated highly; SMTP delivery, signed one-click unsubscribe, delivery history, a Settings test-email action and an Admin email health card.
 - **Milestone 25 — Listen Later playlist:** optional Subsonic/Navidrome playlist kept in album order, rebuilt in the background whenever the Listen Later list changes.
 - **Milestone 26 — Record Wall:** edge-to-edge artwork grid with hidden overlay controls, zoom and pan, fullscreen, a Picture Frame ambient mode, an album back-cover sleeve and the same filters and sorts as My TrackRecord.
-
-- **Milestone 27 (packaging and first run):** a GHCR image workflow, registry Compose file, automatic startup migrations with a single image, browser-based first-admin setup, simplified database environment, password recovery CLI and deployment documentation.
+- **Milestone 27 — packaging and first run:** a GHCR image workflow, registry Compose file, automatic startup migrations with a single image, browser-based first-admin setup, simplified database environment and deployment documentation.
+- **Milestone 28 — custom albums, artwork and polish:** browser password-reset emails, custom entries without MusicBrainz, uploaded album art and Cover Art Archive alternatives, CSV genres and genre autocomplete, Lidarr/Subsonic completeness summaries, the embedded genre editor and list/table favourite indicators.
 
 ## Later
 
+- **Album art loading and caching:** add a local image proxy/cache for Cover Art Archive artwork, resize and recompress covers to WebP/AVIF per card/grid size, serve them with content-hashed immutable URLs, use responsive `next/image` sizes with lazy loading, and add windowed/virtualized rendering for large libraries and the Record Wall so only visible covers are mounted.
 - **New Releases page:** give New Releases a dedicated route with the release window and artist metadata, instead of only the section on Track a Record.
 - **Automated tests:** integration coverage around entries, CSV import/export, accounts, jobs and discovery, plus a browser smoke suite and CI.
 - **Production deployment hardening:** reverse proxy, TLS, and an external deployment runbook. The GHCR image pipeline and Compose deployment are now built.

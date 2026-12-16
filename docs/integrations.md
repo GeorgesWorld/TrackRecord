@@ -77,6 +77,7 @@ TrackRecord requests albums in Lidarr automatically and also offers a manual bul
 - Saving an album's **first entry** also requests it automatically, including albums added through CSV import. The request is queued as a `lidarr.request-album` job, so tracking an album never waits on Lidarr; missing credentials are a no-op and failures retry in the background. See [jobs.md](jobs.md).
 - Errors are returned as inline status text and never block the journal; a request failure leaves the entry untouched.
 - The client lives in `lib/integrations/lidarr.ts`, uses `X-Api-Key`, and gives up after 20 seconds.
+- **Completeness summary:** Settings shows how many eligible library albums are currently in Lidarr (for example `1/57 albums in Lidarr · 56 missing`) and a Refresh control. A background `integrations.check-status` job checks every album read-only; results are stored in `album_integration_status`. Custom albums without MusicBrainz IDs are excluded from the Lidarr denominator.
 
 ### Settings actions
 
@@ -90,6 +91,8 @@ The ListenBrainz and Subsonic/Navidrome blocks each have the same **Test and sav
 ## Subsonic / Navidrome
 
 Album pages check whether the album is already in a Subsonic-compatible music server when its URL, username and password are saved in Settings. The check streams inside a Suspense boundary, so the album page does not wait on the server.
+
+- **Completeness summary:** Settings shows how many library albums were found on the music server (for example `1/57 albums found on your music server · 56 missing`) with a Refresh control. The same background status check used for Lidarr searches each album by artist and title and stores the result.
 
 - Uses the Subsonic `search3.view` endpoint with token authentication (`md5(password + salt)`), server-side only.
 - Searches by artist and title, then accepts only an album whose normalized title matches.

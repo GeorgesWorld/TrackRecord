@@ -12,6 +12,7 @@ import {
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import {
+  albums,
   appSettings,
   collectionItems,
   entries,
@@ -21,6 +22,7 @@ import {
 import { resetDiscovery } from "@/lib/discovery";
 import { encryptSecret } from "@/lib/crypto/credentials";
 import { scheduleSubsonicPlaylistSync } from "@/lib/integrations/subsonic-sync";
+import { scheduleIntegrationStatusCheck } from "@/lib/integrations/status";
 import {
   LidarrError,
   testLidarrConnection,
@@ -43,6 +45,8 @@ const MAX_IMPORT_ROWS = 500;
 const MAX_IMPORT_BYTES = 512 * 1024;
 const MAX_TAGS = 10;
 const MAX_TAG_LENGTH = 40;
+const MAX_GENRES = 8;
+const MAX_GENRE_LENGTH = 40;
 const MAX_REVIEW_LENGTH = 4000;
 const MAX_TRACK_TITLE = 200;
 
@@ -236,6 +240,7 @@ export async function testLidarrSettings(
 
   revalidatePath("/");
   revalidatePath("/settings");
+  await scheduleIntegrationStatusCheck(user.id);
 
   const version = connection.version
     ? `Lidarr ${connection.version}`
@@ -449,6 +454,7 @@ export async function testSubsonicSettings(
   if (subsonicListenLaterPlaylist) {
     await scheduleSubsonicPlaylistSync(user.id);
   }
+  await scheduleIntegrationStatusCheck(user.id);
 
   revalidatePath("/settings");
 
@@ -482,6 +488,23 @@ function parseTags(raw: string): string[] {
   return result;
 }
 
+function parseGenres(raw: string): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const part of raw.split("|")) {
+    const name = part.trim().replace(/\s+/g, " ").slice(0, MAX_GENRE_LENGTH);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(name);
+    if (result.length >= MAX_GENRES) break;
+  }
+
+  return result;
+}
+
 type ParsedRating = { ok: true; value: string | null } | { ok: false };
 
 function parseRating(raw: string): ParsedRating {
@@ -505,6 +528,7 @@ type ParsedImportRow = {
   collection: "none" | "owned" | "wanted";
   review: string | null;
   tags: string[];
+  genres: string[] | null;
   favouriteTracks: string[];
 };
 
@@ -590,6 +614,9 @@ function parseImportRow(row: ImportRow): ParsedImportRow | string {
     .filter(Boolean)
     .slice(0, 3);
 
+  const rawGenres = cell(row, "genres", "genre");
+  const genres = rawGenres ? parseGenres(rawGenres) : null;
+
   return {
     mbid,
     title,
@@ -602,6 +629,7 @@ function parseImportRow(row: ImportRow): ParsedImportRow | string {
     review:
       cell(row, "review", "notes").slice(0, MAX_REVIEW_LENGTH) || null,
     tags: parseTags(cell(row, "tags")),
+    genres,
     favouriteTracks,
   };
 }
@@ -802,6 +830,13 @@ export async function importAlbums(
                 updatedAt: new Date(),
               },
             });
+        }
+
+        if (parsed.genres && parsed.genres.length > 0) {
+          await tx
+            .update(albums)
+            .set({ genres: parsed.genres })
+            .where(eq(albums.id, album.id));
         }
       });
 

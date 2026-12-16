@@ -33,6 +33,8 @@ type EntryFormProps = {
   collectionStatus: "owned" | "wanted" | null;
   desertIslandCount: number;
   trackSuggestions?: string[];
+  allowTracklistFetch?: boolean;
+  genreEditor?: ReactNode;
   children?: ReactNode;
 };
 
@@ -56,6 +58,8 @@ export default function EntryForm({
   collectionStatus,
   desertIslandCount,
   trackSuggestions = [],
+  allowTracklistFetch = true,
+  genreEditor,
   children,
 }: EntryFormProps) {
   const [rating, setRating] = useState(entry?.rating ?? "");
@@ -179,23 +183,27 @@ export default function EntryForm({
                 <span className="text-xs font-medium tracking-[0.16em] text-muted uppercase">
                   Favourite tracks
                 </span>
-                <button
-                  type="button"
-                  onClick={handleFetchTracklist}
-                  disabled={tracklistPending || pending || listenLater}
-                  className="rounded-md border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
-                >
-                  {tracklistPending
-                    ? "Fetching…"
-                    : trackSuggestions.length > 0
-                      ? "Refresh tracklist"
-                      : "Fetch tracklist"}
-                </button>
+                {allowTracklistFetch ? (
+                  <button
+                    type="button"
+                    onClick={handleFetchTracklist}
+                    disabled={tracklistPending || pending || listenLater}
+                    className="rounded-md border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+                  >
+                    {tracklistPending
+                      ? "Fetching…"
+                      : trackSuggestions.length > 0
+                        ? "Refresh tracklist"
+                        : "Fetch tracklist"}
+                  </button>
+                ) : null}
               </div>
               <p className="mb-2 text-[11px] text-muted/80">
-                {trackSuggestions.length > 0
-                  ? "Up to three. Pick from the tracklist or type your own."
-                  : "Up to three. Fetch tracklist first, or enter manually."}
+                {!allowTracklistFetch
+                  ? "Up to three. Enter manually."
+                  : trackSuggestions.length > 0
+                    ? "Up to three. Pick from the tracklist or type your own."
+                    : "Up to three. Fetch tracklist first, or enter manually."}
               </p>
               <div className="grid gap-2 sm:grid-cols-3">
                 {[0, 1, 2].map((index) => (
@@ -265,6 +273,8 @@ export default function EntryForm({
               </div>
             </div>
           </div>
+
+          {genreEditor ? <div>{genreEditor}</div> : null}
 
           <fieldset>
             <legend className={labelClasses}>Vinyl Collection</legend>

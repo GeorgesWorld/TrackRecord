@@ -1,6 +1,6 @@
 {
   "name": "trackrecord",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -12,8 +12,7 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:studio": "drizzle-kit studio",
     "credentials:encrypt": "node scripts/encrypt-credentials.mjs",
-    "admin:password": "node scripts/set-password.mjs",
-    "build:tools": "esbuild scripts/migrate.mjs scripts/set-password.mjs --bundle --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs"
+    "build:migrate": "esbuild scripts/migrate.mjs --bundle --platform=node --format=esm --target=node22 --outfile=dist/migrate.mjs"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",

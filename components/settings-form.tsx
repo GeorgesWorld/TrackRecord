@@ -11,6 +11,7 @@ import {
 import { restoreHiddenSuggestions } from "@/lib/actions/discovery";
 import {
   lookForAlbumsInLidarr,
+  refreshIntegrationStatus,
   type LidarrBulkResult,
   type LidarrBulkScope,
 } from "@/lib/actions/integrations";
@@ -28,6 +29,10 @@ import {
   type SubsonicSyncResult,
 } from "@/lib/actions/subsonic";
 import type { SettingsActionState } from "@/lib/actions/types";
+import type {
+  IntegrationCompleteness,
+  IntegrationStatusSummary,
+} from "@/lib/integrations/status-types";
 import type { PublicSettings, SubsonicSyncMode } from "@/lib/settings";
 import { ThemeSettingControl } from "./theme-setting";
 
@@ -156,14 +161,66 @@ function TestAndSave({
   );
 }
 
+function IntegrationCompletenessNote({
+  summary,
+  label,
+  checking,
+  pending,
+  onRefresh,
+}: {
+  summary: IntegrationStatusSummary | undefined;
+  label: string;
+  checking: boolean;
+  pending: boolean;
+  onRefresh: () => void;
+}) {
+  if (!summary?.configured) return null;
+
+  const checked = summary.ok + summary.missing + summary.errors;
+  const busy = checking || pending;
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/70 bg-ink/30 px-3 py-2 text-[11px] text-muted">
+      <p>
+        {summary.total === 0
+          ? "No albums in your library yet."
+          : checked === 0
+            ? `Not checked yet — ${summary.total} album${
+                summary.total === 1 ? "" : "s"
+              } to check.`
+            : `${summary.ok}/${summary.total} ${label}`}
+        {checked > 0 && summary.missing > 0
+          ? ` · ${summary.missing} missing`
+          : ""}
+        {checked > 0 && summary.errors > 0
+          ? ` · ${summary.errors} error${summary.errors === 1 ? "" : "s"}`
+          : ""}
+        {busy ? " · checking…" : ""}
+      </p>
+      {summary.total > 0 ? (
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={busy}
+          className="rounded-md border border-line px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-50"
+        >
+          {busy ? "Checking…" : "Refresh"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 export function SettingsForm({
   settings,
   hiddenSuggestionCount,
   isAdmin,
+  integrationStatus,
 }: {
   settings: PublicSettings;
   hiddenSuggestionCount: number;
   isAdmin: boolean;
+  integrationStatus: IntegrationCompleteness | null;
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(
@@ -200,12 +257,31 @@ export function SettingsForm({
     null,
   );
   const [syncPending, startSync] = useTransition();
+  const [statusPending, startStatus] = useTransition();
+  const statusChecking = integrationStatus?.checking ?? false;
 
   // Pull the saved settings back from the server so controlled fields and the
   // form do not keep showing pre-save values after a successful submit.
   useEffect(() => {
     if (state.status === "saved") router.refresh();
   }, [state, router]);
+
+  useEffect(() => {
+    if (!statusChecking) return;
+    const interval = setInterval(() => router.refresh(), 3000);
+    const stop = setTimeout(() => clearInterval(interval), 5 * 60 * 1000);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(stop);
+    };
+  }, [statusChecking, router]);
+
+  function handleStatusRefresh() {
+    startStatus(async () => {
+      await refreshIntegrationStatus();
+      router.refresh();
+    });
+  }
 
   function handleRestore() {
     startRestore(async () => {
@@ -520,6 +596,14 @@ export function SettingsForm({
                 searched.
               </p>
 
+              <IntegrationCompletenessNote
+                summary={integrationStatus?.lidarr}
+                label="albums in Lidarr"
+                checking={statusChecking}
+                pending={statusPending}
+                onRefresh={handleStatusRefresh}
+              />
+
               <TestAndSave
                 action={lidarrAction}
                 pending={lidarrPending}
@@ -638,6 +722,14 @@ export function SettingsForm({
                 music server, using the Subsonic search API. Navidrome and other
                 Subsonic-compatible servers are supported.
               </p>
+
+              <IntegrationCompletenessNote
+                summary={integrationStatus?.subsonic}
+                label="albums found on your music server"
+                checking={statusChecking}
+                pending={statusPending}
+                onRefresh={handleStatusRefresh}
+              />
 
               <TestAndSave
                 action={subsonicAction}

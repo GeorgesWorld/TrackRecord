@@ -1,6 +1,7 @@
 "use server";
 
 import { and, asc, eq, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
@@ -14,6 +15,10 @@ import {
   requestAlbumInLidarr,
   type LidarrArtistCache,
 } from "@/lib/integrations/lidarr";
+import {
+  recordIntegrationStatus,
+  scheduleIntegrationStatusCheck,
+} from "@/lib/integrations/status";
 import { getSettings } from "@/lib/settings";
 
 const lidarrBulkScopes = [
@@ -37,6 +42,14 @@ export type LidarrBulkResult = {
   failed?: number;
   skipped?: number;
 };
+
+/** Queues a read-only completeness check for the admin's integrations. */
+export async function refreshIntegrationStatus(): Promise<void> {
+  const user = await requireUser();
+  if (user.role !== "admin") return;
+  await scheduleIntegrationStatusCheck(user.id);
+  revalidatePath("/settings");
+}
 
 /**
  * Checks every album in the chosen library filter once and requests the ones
@@ -96,6 +109,7 @@ export async function lookForAlbumsInLidarr(
 
   const rows = await getDb()
     .select({
+      albumId: albums.id,
       mbid: albums.mbid,
       title: albums.title,
       artist: albums.artist,
@@ -131,26 +145,49 @@ export async function lookForAlbumsInLidarr(
   let skipped = 0;
 
   for (const album of rows) {
-    if (!album.artistMbid) {
+    const mbid = album.mbid;
+    const artistMbid = album.artistMbid;
+    if (!artistMbid || !mbid) {
       skipped += 1;
       continue;
     }
 
     try {
-      const result = await requestAlbumInLidarr(settings, album, cache);
+      const result = await requestAlbumInLidarr(
+        settings,
+        {
+          mbid,
+          title: album.title,
+          artist: album.artist,
+          artistMbid,
+        },
+        cache,
+      );
       if (result.status === "requested") requested += 1;
       else existing += 1;
+      await recordIntegrationStatus(
+        user.id,
+        album.albumId,
+        "lidarr",
+        "ok",
+      ).catch(() => undefined);
     } catch (error) {
       if (!(error instanceof LidarrError)) {
         console.error("Bulk Lidarr request failed", album.artist, error);
       }
-      failures.push(
-        `${album.artist} – ${album.title}: ${
-          error instanceof LidarrError
-            ? error.message
-            : "could not be requested."
-        }`,
-      );
+      const message = `${
+        error instanceof LidarrError
+          ? error.message
+          : "could not be requested."
+      }`;
+      await recordIntegrationStatus(
+        user.id,
+        album.albumId,
+        "lidarr",
+        "error",
+        message,
+      ).catch(() => undefined);
+      failures.push(`${album.artist} — ${album.title}: ${message}`);
     }
   }
 

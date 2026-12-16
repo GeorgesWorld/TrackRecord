@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { and, eq, sql } from "drizzle-orm";
 
+import { AlbumArtControls } from "@/components/album-art-controls";
 import { AlbumCover } from "@/components/album-cover";
 import EntryForm from "@/components/entry-form";
 import { GenreEditor } from "@/components/genre-editor";
@@ -12,6 +13,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SubsonicStatus } from "@/components/subsonic-status";
 import { TracklistPanel } from "@/components/tracklist-panel";
 import { requireUser } from "@/lib/auth/session";
+import { getExistingGenres } from "@/lib/albums";
 import { collectionLabel } from "@/lib/collection";
 import { getDb } from "@/lib/db/client";
 import {
@@ -104,6 +106,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
     : [];
 
   const collectionBadge = collectionLabel(collectionItem?.status);
+  const genreSuggestions = await getExistingGenres();
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-6 sm:px-10">
@@ -118,12 +121,18 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
         </Link>
 
         <div className="mt-5 grid gap-6 sm:grid-cols-[200px_1fr] sm:items-start sm:gap-8">
-          <AlbumCover
-            src={album.coverUrl}
-            alt={`${album.title} cover`}
-            title={album.title}
-            className="aspect-square w-full rounded-xl border border-line"
-          />
+          <div className="min-w-0">
+            <AlbumCover
+              src={album.coverUrl}
+              alt={`${album.title} cover`}
+              title={album.title}
+              className="aspect-square w-full rounded-xl border border-line"
+            />
+            <AlbumArtControls
+              albumId={album.id}
+              hasMbid={album.mbid !== null}
+            />
+          </div>
 
           <div className="min-w-0">
             <p className="text-xs font-medium tracking-[0.22em] text-accent uppercase">
@@ -171,14 +180,16 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-4">
-              <a
-                href={`https://musicbrainz.org/release-group/${album.mbid}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
-              >
-                MusicBrainz ↗
-              </a>
+              {album.mbid ? (
+                <a
+                  href={`https://musicbrainz.org/release-group/${album.mbid}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-muted underline-offset-4 transition-colors hover:text-cream hover:underline"
+                >
+                  MusicBrainz ↗
+                </a>
+              ) : null}
               <a
                 href={`https://www.youtube.com/results?search_query=${encodeURIComponent(
                   `${album.artist} ${album.title}`,
@@ -227,7 +238,9 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                   />
                 </Suspense>
               ) : null}
-              <RefreshMetadataButton albumId={album.id} />
+              {album.mbid ? (
+                <RefreshMetadataButton albumId={album.id} />
+              ) : null}
             </div>
           </div>
         </div>
@@ -256,13 +269,21 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
             }
             desertIslandCount={islandCount?.value ?? 0}
             trackSuggestions={tracklist.map((track) => track.title)}
+            allowTracklistFetch={album.mbid !== null}
+            genreEditor={
+              <GenreEditor
+                albumId={album.id}
+                initialGenres={album.genres}
+                suggestions={genreSuggestions}
+                allowAutofill={album.mbid !== null}
+              />
+            }
           >
             <TracklistPanel
               albumId={album.id}
               tracklist={tracklist}
               fetchedAt={album.tracklistFetchedAt?.toISOString() ?? null}
             />
-            <GenreEditor albumId={album.id} initialGenres={album.genres} />
           </EntryForm>
         </div>
       </main>

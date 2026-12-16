@@ -2,6 +2,31 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [2.1.0] — 2026-12-16
+
+### Added
+
+- **Forgot password** on the sign-in page: emails a single-use reset link that expires after 60 minutes. Tokens are stored hashed in `password_reset_tokens`, and reset links are served on a dedicated public page.
+- **CSV genres:** import and export a pipe-separated `genres` column; non-empty values update the album's genres.
+- **Genre autocomplete:** the album genre field suggests matching genres already used in the database as you type.
+- **Integration completeness summaries:** Settings → Lidarr and Subsonic now show counts such as `1/57 albums in Lidarr · 56 missing`, refreshed by a background read-only check with a Refresh button.
+- **Custom entries:** create an album without MusicBrainz at `/album/new`; custom albums can be given uploaded artwork and are added to Listen Later.
+- **Album artwork controls:** upload a PNG/JPEG/WebP cover (up to 5 MB) for any album, or pick from Cover Art Archive alternatives and restore the MusicBrainz cover. Uploaded artwork is stored in Postgres and served locally.
+- Favourite and Desert Island indicators in the table view; the row list already uses the shared rating badge.
+- `album_art` and `album_integration_status` tables; `albums.mbid` is now nullable for custom entries.
+
+### Changed
+
+- Moved the genre editor into the main album entry callout, between tags and vinyl collection.
+- Custom albums hide MusicBrainz-only controls (metadata refresh, tracklist fetch, autocomplete, MusicBrainz link) while keeping genres, ratings, Subsonic lookup and artwork.
+- Removed the container password-reset script (`scripts/set-password.mjs`, `npm run admin:password`); password recovery now uses the emailed reset flow and requires SMTP.
+- `npm run build:tools` is now `npm run build:migrate` after removing the reset CLI.
+
+### Notes
+
+- Take a backup before upgrading; migration `0014` adds the new tables and makes `albums.mbid` nullable.
+- Password reset is unavailable until `SMTP_HOST` and `SMTP_FROM` are configured.
+
 ## [2.0.0] — 2026-12-14
 
 The packaging and first-run release.

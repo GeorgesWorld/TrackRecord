@@ -8,6 +8,10 @@ import { SiteHeader } from "@/components/site-header";
 import { requireUser } from "@/lib/auth/session";
 import { getHiddenSuggestionCount } from "@/lib/discovery";
 import { isEmailConfigured } from "@/lib/email/config";
+import {
+  getIntegrationCompleteness,
+  scheduleIntegrationStatusCheck,
+} from "@/lib/integrations/status";
 import { getPublicSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -18,10 +22,36 @@ export const metadata: Metadata = {
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const [settings, hiddenSuggestionCount] = await Promise.all([
-    getPublicSettings(user.id),
-    getHiddenSuggestionCount(user.id),
-  ]);
+  const [settings, hiddenSuggestionCount, integrationStatus] =
+    await Promise.all([
+      getPublicSettings(user.id),
+      getHiddenSuggestionCount(user.id),
+      user.role === "admin"
+        ? getIntegrationCompleteness(user.id)
+        : Promise.resolve(null),
+    ]);
+
+  if (user.role === "admin" && integrationStatus && !integrationStatus.checking) {
+    const needsLidarr =
+      integrationStatus.lidarr.configured &&
+      integrationStatus.lidarr.total > 0 &&
+      integrationStatus.lidarr.ok +
+        integrationStatus.lidarr.missing +
+        integrationStatus.lidarr.errors <
+        integrationStatus.lidarr.total;
+    const needsSubsonic =
+      integrationStatus.subsonic.configured &&
+      integrationStatus.subsonic.total > 0 &&
+      integrationStatus.subsonic.ok +
+        integrationStatus.subsonic.missing +
+        integrationStatus.subsonic.errors <
+        integrationStatus.subsonic.total;
+
+    if (needsLidarr || needsSubsonic) {
+      await scheduleIntegrationStatusCheck(user.id);
+      integrationStatus.checking = true;
+    }
+  }
 
   // Lidarr and Subsonic are admin-only, so regular users never receive even
   // the non-secret connection details in the page payload.
@@ -59,6 +89,7 @@ export default async function SettingsPage() {
             settings={visibleSettings}
             hiddenSuggestionCount={hiddenSuggestionCount}
             isAdmin={user.role === "admin"}
+            integrationStatus={integrationStatus}
           />
         </div>
 

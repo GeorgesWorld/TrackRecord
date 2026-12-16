@@ -239,6 +239,19 @@ export async function testLidarrConnection(
   };
 }
 
+/** Read-only check used by the settings completeness summary. */
+export async function checkAlbumInLidarr(
+  settings: Settings,
+  mbid: string,
+): Promise<boolean> {
+  const config = requireConfig(settings.lidarrUrl, settings.lidarrApiKey);
+  const existing = await lidarrFetch<LidarrAlbum[]>(
+    config,
+    `/album?foreignAlbumId=${encodeURIComponent(mbid)}`,
+  );
+  return Boolean(existing[0]);
+}
+
 /**
  * Requests a release group in Lidarr, adding the artist first (unmonitored) when
  * it is not already in the Lidarr library.

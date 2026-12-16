@@ -21,19 +21,24 @@ TrackRecord is a multi-user, self-hosted music journal. It is a Next.js App Rout
 | --- | --- |
 | `/` | My TrackRecord — the home library |
 | `/wall` | Record Wall — full-screen artwork grid and Picture Frame |
-| `/login` | Sign in with a username or email (public) |
+| `/login` | Sign in or first-run admin setup (public) |
+| `/forgot-password` | Request a password reset link (public) |
+| `/reset-password/[token]` | Choose a new password from a reset link (public) |
 | `/invite/[token]` | Accept a single-use invitation (public) |
 | `/admin` | Admin health, accounts, invitations and backups |
 | `/search` | Track a Record — MusicBrainz search and recommendations |
-| `/album/[id]` | Album details, entry form, tracklist, genres |
+| `/album/new` | Create a custom album and artwork |
+| `/album/[id]` | Album details, entry form, tracklist, genres, artwork controls |
 | `/artist/[mbid]` | Albums in the library by one artist |
 | `/settings` | Appearance, home defaults, releases, integrations |
 | `/api/search` | Proxied MusicBrainz release-group search |
 | `/api/albums` | Cache a release group and return the album row |
+| `/api/album-art/[albumId]` | Serve uploaded artwork to signed-in users |
 | `/api/admin/backups/[name]` | Download a backup (admin only) |
+| `/api/notifications/unsubscribe` | Signed unsubscribe link (public) |
 | `/api/health` | Database health check (public) |
 
-`proxy.ts` protects every route except `/login`, `/invite/`, static assets, and `/api/health`.
+`proxy.ts` protects every route except `/login`, `/forgot-password`, `/reset-password/`, `/invite/`, `/api/notifications/unsubscribe`, static assets, and `/api/health`.
 
 ## Request flow
 
@@ -56,6 +61,7 @@ Cover art is built from the Cover Art Archive release-group URL and rendered thr
 - The browser holds an HTTP-only, SameSite=Lax cookie with a 30-day TTL. Cookies are `Secure` in production unless `SESSION_COOKIE_SECURE=false` is set for plain-HTTP LAN access.
 - The first admin is created in the browser from `/login` while the user table is empty. The form creates an admin account transactionally and signs it in; after that, accounts are created in the admin UI or through single-use invite links.
 - Roles are `admin` and `user`. `requireAdmin()` guards admin pages and Server Actions, and the last admin cannot be demoted or deleted.
+- Sign-in accepts a username or email. Requesting a password reset emails a single-use link hashed into `password_reset_tokens`; links expire after one hour and update the account password in a transaction.
 - Lidarr and Subsonic/Navidrome are admin-only. Their Settings blocks, bulk/sync actions and the album-page music-server link are hidden for regular users, and the Server Actions plus automatic sync hooks reject non-admin callers.
 - Failed sign-ins are counted per client address in `login_attempts`; five failures block the address for fifteen minutes.
 - Integration secrets in `app_settings` are encrypted with AES-256-GCM using a key derived from `SESSION_SECRET` (see [integrations.md](integrations.md#credential-storage)).
@@ -103,7 +109,7 @@ lib/settings.ts      account settings defaults and validation
 docs/                architecture, data model, terminology, integrations, CSV import, backups, jobs, notifications, deployment, roadmap
 instrumentation.ts   starts the job worker and discovery/backup/email schedulers when the server boots
 proxy.ts             Next 16 request guard (formerly middleware)
-scripts/             migration runner, password reset, credential encryption
+scripts/             migration runner, credential encryption
 ```
 
 ## Conventions

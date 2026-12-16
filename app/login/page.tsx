@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { FirstRunForm } from "@/components/first-run-form";
@@ -26,6 +27,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const next = safeNextPath(params.next);
   const setupRequired = !(await hasUsers());
+  const passwordReset = params.reset === "1";
 
   return (
     <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col bg-ink px-6 sm:px-10">
@@ -60,7 +62,23 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 <p className="mt-1.5 text-sm leading-relaxed text-muted">
                   Enter your username and password to open your journal.
                 </p>
+                {passwordReset ? (
+                  <p
+                    role="status"
+                    className="mt-4 rounded-lg border border-success/30 bg-success/10 px-3.5 py-2.5 text-sm leading-relaxed text-success"
+                  >
+                    Password updated. Sign in with your new password.
+                  </p>
+                ) : null}
                 <LoginForm next={next === "/" ? undefined : next} />
+                <p className="mt-4 text-center text-xs text-muted">
+                  <Link
+                    href="/forgot-password"
+                    className="underline-offset-4 transition-colors hover:text-cream hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </p>
               </>
             )}
           </div>

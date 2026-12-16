@@ -12,7 +12,7 @@ Download the empty template from `/templates/trackrecord-import.csv`.
 
 ## Export
 
-Settings → Import → **Export CSV** downloads every entry as `trackrecord-export.csv` using the same columns as the import. It is a straight database export: MBIDs, entry values, tags joined with `|`, and favourite tracks joined with `|`. Re-importing the file is the round-trip restore path.
+Settings → Import → **Export CSV** downloads every entry as `trackrecord-export.csv` using the same columns as the import. It is a straight database export: MBIDs, genres, entry values, tags joined with `|`, and favourite tracks joined with `|`. Re-importing the file is the round-trip restore path.
 
 ## Columns
 
@@ -22,6 +22,7 @@ Settings → Import → **Export CSV** downloads every entry as `trackrecord-exp
 | `title` | without `mbid` | album title |
 | `artist` | without `mbid` | artist credit |
 | `year` | no | four-digit year |
+| `genres` | no | pipe-separated, up to 8, max 40 characters each; replaces the album's genres when non-empty |
 | `rating` | no | empty, `0.5`–`5.0`, `6` (Loved), `7` (Desert Island Disk) |
 | `status` | no | `listened` or `want`; blank defaults to `listened` when rated, otherwise `want`. `listened` requires a rating. |
 | `listened_on` | no | `YYYY-MM-DD` |
@@ -36,16 +37,16 @@ Settings → Import → **Export CSV** downloads every entry as `trackrecord-exp
 
 - With `mbid`, the album is fetched from MusicBrainz when it is not already cached. Matching is exact and is the recommended format.
 - Without `mbid`, both `title` and `artist` are required. TrackRecord searches MusicBrainz and uses the best result. This can pick a different pressing or a similarly named album, so prefer MBIDs when you have them.
-- Cover art, year and primary type come from MusicBrainz. Fields in the CSV take precedence for the entry itself (`rating`, `status`, `review`, `listened_on`, `tags`, `collection`, `favourite_tracks`).
+- Cover art, year and primary type come from MusicBrainz. Fields in the CSV take precedence for the entry itself (`rating`, `status`, `review`, `listened_on`, `tags`, `collection`, `favourite_tracks`) and for album genres (`genres`).
 - New albums are looked up at MusicBrainz's one-request-per-second limit. A file full of uncached albums can take several minutes; keep the tab open until the summary appears.
 
 ## Example
 
 ```csv
-mbid,title,artist,year,rating,status,listened_on,collection,review,tags,favourite_tracks
-b3e90477-709b-4979-8b5c-dd967f2e9860,In Rainbows,Radiohead,2007,3.5,listened,2026-03-12,owned,A quiet favourite.,art rock|late night,Weird Fishes/Arpeggi|Reckoner
-,Blue,Jon Brion,2001,4.5,listened,2026-02-01,,,singer-songwriter,
-,Kind of Blue,Miles Davis,1959,7,listened,2025-11-20,wanted,,jazz,So What
+mbid,title,artist,year,genres,rating,status,listened_on,collection,review,tags,favourite_tracks
+b3e90477-709b-4979-8b5c-dd967f2e9860,In Rainbows,Radiohead,2007,art rock|alternative,3.5,listened,2026-03-12,owned,A quiet favourite.,art rock|late night,Weird Fishes/Arpeggi|Reckoner
+,Blue,Jon Brion,2001,indie pop,4.5,listened,2026-02-01,,,singer-songwriter,
+,Kind of Blue,Miles Davis,1959,jazz,7,listened,2025-11-20,wanted,,jazz,So What
 ```
 
 The second row has no MBID, so it is matched by artist and title. The third row is a Desert Island Disk and adds the album to Vinyl Wanted.
@@ -54,5 +55,6 @@ The second row has no MBID, so it is matched by artist and title. The third row 
 
 - The five-Desert-Island-Disk cap still applies. Rows beyond the cap are skipped with an error.
 - Ratings are validated against the same allowed values as the entry form.
-- Imported new albums get no genres or tracklist; fetch those per album when needed.
+- Imported albums keep MusicBrainz metadata; genres are set from the CSV when provided. Tracklists are fetched per album when needed.
+- Custom albums (created without MusicBrainz) export with an empty `mbid`. CSV import still matches by MusicBrainz, so custom albums are not re-created by re-importing an export.
 - Import does not send anything to ListenBrainz, Lidarr, or other integrations.

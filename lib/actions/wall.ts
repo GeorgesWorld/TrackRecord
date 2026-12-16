@@ -24,7 +24,7 @@ export type WallFavouriteTrack = {
 
 export type WallAlbumDetail = {
   albumId: string;
-  mbid: string;
+  mbid: string | null;
   title: string;
   artist: string;
   artistMbid: string | null;
@@ -101,7 +101,7 @@ export async function getWallAlbumDetail(
 
   if (!row) return null;
 
-  if (!row.creditsFetchedAt || !row.tracklistFetchedAt) {
+  if (row.mbid && (!row.creditsFetchedAt || !row.tracklistFetchedAt)) {
     await scheduleAlbumEnrichment(albumId);
   }
 

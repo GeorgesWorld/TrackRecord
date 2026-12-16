@@ -12,6 +12,17 @@ export async function hasUsers(): Promise<boolean> {
   return (row?.count ?? 0) > 0;
 }
 
+export async function findUserByEmail(email: string): Promise<User | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+
+  return (
+    (await getDb().query.users.findFirst({
+      where: sql`lower(${users.email}) = ${normalized}`,
+    })) ?? null
+  );
+}
+
 export async function findUserByLogin(login: string): Promise<User | null> {
   const normalized = login.trim().toLowerCase();
   if (!normalized) return null;

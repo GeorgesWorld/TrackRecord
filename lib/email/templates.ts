@@ -143,6 +143,67 @@ export function renderDigestEmail(input: DigestEmailInput): RenderedEmail {
   return { subject, text: textLines.join("\n"), html };
 }
 
+export function renderPasswordResetEmail(input: {
+  username: string;
+  resetUrl: string;
+  appUrl: string;
+  expiresMinutes: number;
+}): RenderedEmail {
+  const subject = "Reset your TrackRecord password";
+  const logoUrl = `${input.appUrl}/brand/logo-tag-dark.png`;
+  const text = [
+    `Hi ${input.username},`,
+    "",
+    "We received a request to reset your TrackRecord password.",
+    `Open this link to choose a new password (it expires in ${input.expiresMinutes} minutes):`,
+    input.resetUrl,
+    "",
+    "If you did not request this, you can ignore this email and your password will stay the same.",
+    `Open TrackRecord: ${input.appUrl}`,
+  ].join("\n");
+
+  const html = `<!doctype html>
+<html>
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width" /><title>${escapeHtml(
+    subject,
+  )}</title></head>
+<body style="margin:0;padding:24px 12px;background:#f6f5ef;color:#242424;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e6e3d8;border-radius:12px;overflow:hidden">
+        <tr>
+          <td style="background:#242424;padding:18px 26px">
+            <img src="${escapeHtml(
+              logoUrl,
+            )}" width="230" height="58" alt="TrackRecord" style="display:block;width:230px;max-width:100%;height:auto;border:0" />
+          </td>
+        </tr>
+        <tr><td style="padding:26px 28px 28px">
+          <h1 style="margin:0 0 12px;font-size:22px">Reset your password</h1>
+          <p style="margin:0;color:#4a4a45;font-size:14px;line-height:1.6">Hi ${escapeHtml(
+            input.username,
+          )}, we received a request to reset your TrackRecord password. This link expires in ${input.expiresMinutes} minutes.</p>
+          <p style="margin:24px 0 0">
+            <a href="${escapeHtml(
+              input.resetUrl,
+            )}" style="display:inline-block;background:#b23a6b;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 18px;border-radius:10px">Choose a new password</a>
+          </p>
+          <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#6b6b66">If the button does not work, copy this link into your browser:<br /><a href="${escapeHtml(
+            input.resetUrl,
+          )}" style="color:#b23a6b;word-break:break-all">${escapeHtml(
+            input.resetUrl,
+          )}</a></p>
+          <p style="margin:24px 0 0;padding-top:18px;border-top:1px solid #e6e3d8;font-size:12px;line-height:1.6;color:#6b6b66">If you did not request this, you can ignore this email and your password will stay the same.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  return { subject, text, html };
+}
+
 export function renderTestEmail(input: {
   username: string;
   appUrl: string;

@@ -6,6 +6,7 @@ import { enrichAlbumMetadata } from "@/lib/albums";
 import { refreshDiscoveryForUser } from "@/lib/discovery";
 import { sendDigestForUser } from "@/lib/email/digest";
 import { requestAlbumInLidarrForUser } from "@/lib/integrations/lidarr-sync";
+import { checkIntegrationStatusForUser } from "@/lib/integrations/status";
 import {
   syncSubsonicAlbumForUser,
   syncSubsonicPlaylistForUser,
@@ -52,6 +53,12 @@ export async function handleJob(job: ClaimedJob): Promise<void> {
     case "subsonic.sync-playlist": {
       const { userId } = discoveryPayload.parse(job.payload);
       await syncSubsonicPlaylistForUser(userId);
+      return;
+    }
+
+    case "integrations.check-status": {
+      const { userId } = discoveryPayload.parse(job.payload);
+      await checkIntegrationStatusForUser(userId);
       return;
     }
 
