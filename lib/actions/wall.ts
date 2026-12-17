@@ -38,8 +38,7 @@ export type WallAlbumDetail = {
   rating: string | null;
   status: string;
   review: string | null;
-  listenedOn: string | null;
-  ratedAt: string | null;
+  ratedOn: string | null;
   createdAt: string;
   collectionStatus: string | null;
   genres: string[];
@@ -78,8 +77,7 @@ export async function getWallAlbumDetail(
       rating: entries.rating,
       status: entries.status,
       review: entries.review,
-      listenedOn: entries.listenedOn,
-      ratedAt: entries.ratedAt,
+      ratedOn: entries.ratedOn,
       createdAt: entries.createdAt,
       favouriteTracks: entries.favouriteTracks,
       genres: albums.genres,
@@ -134,8 +132,7 @@ export async function getWallAlbumDetail(
     rating: row.rating,
     status: row.status,
     review: row.review,
-    listenedOn: row.listenedOn,
-    ratedAt: row.ratedAt?.toISOString() ?? null,
+    ratedOn: row.ratedOn,
     createdAt: row.createdAt.toISOString(),
     collectionStatus: row.collectionStatus,
     genres: row.genres ?? [],

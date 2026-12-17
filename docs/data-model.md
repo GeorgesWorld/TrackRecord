@@ -129,14 +129,13 @@ One row per user/album pair, enforced by `entries_user_album_unique`.
 | --- | --- | --- |
 | `status` | text | `want` or `listened` |
 | `rating` | numeric(2,1) | see rating tiers |
+| `rated_on` | date | calendar date rated/listened; required when rated, `null` for Listen Later |
 | `review` | text | up to 4000 characters |
-| `listened_on` | date | optional, user-editable |
 | `favourite_tracks` | jsonb | up to three `{ title, position }` |
-| `rated_at` | timestamptz | when the rating last changed; `null` when unrated |
-| `created_at` | timestamptz | when the album was added to the journal |
-| `updated_at` | timestamptz | when the entry was last edited |
+| `created_at` | timestamptz | when the album was added to the journal; shown as **Date Added** |
+| `updated_at` | timestamptz | when the entry was last edited; shown as **Last Updated** |
 
-`status` and `rating` are consistent by construction and by `entries_status_rating_check`: Listen Later (`want`) entries have no rating, and listened entries always have one. The entry form derives the status from the rating.
+`status`, `rating` and `rated_on` are consistent by construction and by `entries_status_rating_check`: Listen Later (`want`) entries have no rating or rated date, and listened entries always have both. The entry form derives the status from the rating. Sorting by Date Rated completely excludes Listen Later entries.
 
 ### Rating tiers
 
@@ -146,7 +145,7 @@ One row per user/album pair, enforced by `entries_user_album_unique`.
 | `6.0` | Loved | five stars plus pink heart |
 | `7.0` | Desert Island Disk | five stars plus gold island badge |
 
-A check constraint allows only these values. A Postgres trigger enforces a maximum of five Desert Island Disks per user. Unrated entries sort as zero in rating order but keep `rating = null` and `rated_at = null`.
+A check constraint allows only these values. A Postgres trigger enforces a maximum of five Desert Island Disks per user. Unrated entries sort as zero in rating order but keep `rating = null` and `rated_on = null`.
 
 ### `collection_items`
 

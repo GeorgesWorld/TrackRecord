@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { collectionLabel } from "@/lib/collection";
-import { formatShortDate } from "@/lib/dates";
+import { formatUtcDate } from "@/lib/dates";
 import type { LibraryAlbum } from "@/lib/library";
 import { AlbumCover } from "./album-cover";
 import { RatingBadge } from "./rating-badge";
@@ -13,7 +13,7 @@ type WallCardProps = {
 
 export function WallCard({ album, highlight }: WallCardProps) {
   const collection = collectionLabel(album.collectionStatus);
-  const added = album.status === "want" ? formatShortDate(album.createdAt) : null;
+  const added = album.status === "want" ? formatUtcDate(album.createdAt) : null;
 
   return (
     <article className="group">

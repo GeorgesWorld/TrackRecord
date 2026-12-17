@@ -14,7 +14,7 @@ import {
 
 function AlbumRow({ album }: { album: LibraryAlbum }) {
   const collection = collectionLabel(album.collectionStatus);
-  const listened = formatDateOnly(album.listenedOn);
+  const rated = formatDateOnly(album.ratedOn);
   const genres = album.genres.slice(0, 3).join(" · ");
 
   return (
@@ -79,7 +79,7 @@ function AlbumRow({ album }: { album: LibraryAlbum }) {
                 {collection}
               </span>
             ) : null}
-            {listened ? <span>Listened {listened}</span> : null}
+            {rated ? <span>Rated {rated}</span> : null}
             {genres ? (
               <span className="max-w-full truncate text-muted/80">
                 {genres}

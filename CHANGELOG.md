@@ -2,6 +2,21 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [2.2.0] — 2026-12-17
+
+### Added
+
+- Table view **Date Rated**, **Date Added** and **Last Updated** columns, plus a **Columns** control to hide or show optional columns (remembered per browser).
+- CSV import `date_added` accepts `YYYY-MM-DD` or an ISO timestamp; export includes `rated_on` and `date_added`.
+
+### Changed
+
+- Merged `listened_on` and `rated_at` into a single required `rated_on` date. Rating an album now requires the date; re-rating preserves it, and Listen Later clears it.
+- Sorting by **Date Rated** now completely excludes Listen Later entries on My TrackRecord and the Record Wall.
+- Table view places **Vinyl Collection** directly after **Genre**.
+- CSV `rated_on` replaces `listened_on`; legacy `listened_on`/`date_listened` headers remain accepted on import.
+- Migration `0015` safely backfills `rated_on` from `listened_on`, otherwise the UTC date of `rated_at`, otherwise `created_at`, before dropping the old columns.
+
 ## [2.1.0] — 2026-12-16
 
 ### Added

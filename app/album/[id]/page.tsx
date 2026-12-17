@@ -255,7 +255,7 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
                     status: entry.status,
                     rating: entry.rating,
                     review: entry.review,
-                    listenedOn: entry.listenedOn,
+                    ratedOn: entry.ratedOn,
                     favouriteTracks,
                     tags: tagRows.map((tag) => tag.name),
                   }

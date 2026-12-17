@@ -50,8 +50,7 @@ export type LibraryAlbum = {
   coverUrl: string | null;
   rating: string | null;
   status: string;
-  listenedOn: string | null;
-  ratedAt: string | null;
+  ratedOn: string | null;
   createdAt: string;
   updatedAt: string;
   collectionStatus: string | null;
@@ -171,6 +170,12 @@ export async function getLibrary(options: {
     conditions.push(eq(albums.artistMbid, options.artistMbid));
   }
 
+  // Rating implies listening: Date Rated only includes rated entries, so
+  // Listen Later is filtered out even from the All view.
+  if (options.sort === "rated") {
+    conditions.push(eq(entries.status, "listened"));
+  }
+
   const direction = options.direction ?? defaultSortDirections[options.sort];
   const ordered = direction === "asc" ? asc : desc;
 
@@ -179,8 +184,8 @@ export async function getLibrary(options: {
     updated: [ordered(entries.updatedAt)],
     rated: [
       direction === "asc"
-        ? sql`${entries.ratedAt} asc nulls first`
-        : sql`${entries.ratedAt} desc nulls last`,
+        ? sql`${entries.ratedOn} asc nulls first`
+        : sql`${entries.ratedOn} desc nulls last`,
       ordered(entries.createdAt),
     ],
     rating: [
@@ -212,8 +217,7 @@ export async function getLibrary(options: {
       coverUrl: albums.coverUrl,
       rating: entries.rating,
       status: entries.status,
-      listenedOn: entries.listenedOn,
-      ratedAt: entries.ratedAt,
+      ratedOn: entries.ratedOn,
       createdAt: entries.createdAt,
       updatedAt: entries.updatedAt,
       collectionStatus: collectionItems.status,
@@ -253,7 +257,6 @@ export async function getLibrary(options: {
 
   const libraryAlbums: LibraryAlbum[] = rows.map((row) => ({
     ...row,
-    ratedAt: row.ratedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     tags: tagsByEntry.get(row.entryId) ?? [],

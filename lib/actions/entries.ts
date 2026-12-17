@@ -32,7 +32,7 @@ const ALLOWED_RATINGS = new Set([
 const entrySchema = z.object({
   rating: z.string().default(""),
   review: z.string().max(4000).default(""),
-  listenedOn: z
+  ratedOn: z
     .string()
     .regex(/^$|^\d{4}-\d{2}-\d{2}$/, "Invalid date")
     .default(""),
@@ -145,18 +145,22 @@ export async function saveEntry(
     }));
 
   const tagNames = parseTags(parsed.data.tags);
-  const listenedOn = parsed.data.listenedOn || null;
 
   const existing = await db.query.entries.findFirst({
     where: and(eq(entries.userId, user.id), eq(entries.albumId, albumId)),
   });
-  const ratingChanged = (existing?.rating ?? null) !== rating.value;
-  const ratedAt =
+
+  const ratedOn =
     rating.value === null
       ? null
-      : ratingChanged
-        ? new Date()
-        : (existing?.ratedAt ?? new Date());
+      : parsed.data.ratedOn || existing?.ratedOn || null;
+
+  if (rating.value !== null && !ratedOn) {
+    return {
+      status: "error",
+      message: "Choose the date you rated this album.",
+    };
+  }
 
   try {
     await db.transaction(async (tx) => {
@@ -167,9 +171,8 @@ export async function saveEntry(
           albumId,
           status: entryStatus,
           rating: rating.value,
-          ratedAt,
+          ratedOn,
           review: parsed.data.review.trim() || null,
-          listenedOn,
           favouriteTracks,
         })
         .onConflictDoUpdate({
@@ -177,9 +180,8 @@ export async function saveEntry(
           set: {
             status: entryStatus,
             rating: rating.value,
-            ratedAt,
+            ratedOn,
             review: parsed.data.review.trim() || null,
-            listenedOn,
             favouriteTracks,
             updatedAt: new Date(),
           },

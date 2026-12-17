@@ -86,7 +86,7 @@ export function sortLibraryAlbums(
         break;
       case "rated":
         result =
-          compareNullableDate(a.ratedAt, b.ratedAt) ||
+          compareNullableDate(a.ratedOn, b.ratedOn) ||
           compareNullableDate(a.createdAt, b.createdAt);
         break;
       case "added":
@@ -108,9 +108,12 @@ export function applyWallFilters(
   albums: LibraryAlbum[],
   state: WallFilterState,
 ): LibraryAlbum[] {
-  return sortLibraryAlbums(
-    filterLibraryAlbums(albums, state.view),
-    state.sort,
-    state.direction,
-  );
+  const filtered = filterLibraryAlbums(albums, state.view);
+  // Date Rated implies a rating, so Listen Later entries are excluded.
+  const eligible =
+    state.sort === "rated"
+      ? filtered.filter((album) => album.status === "listened")
+      : filtered;
+
+  return sortLibraryAlbums(eligible, state.sort, state.direction);
 }

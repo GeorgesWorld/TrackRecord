@@ -517,6 +517,28 @@ function parseRating(raw: string): ParsedRating {
   return { ok: true, value: numeric.toFixed(1) };
 }
 
+function isValidDateOnly(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
+
+function parseDateAdded(
+  raw: string,
+): { ok: true; value: Date | null } | { ok: false } {
+  if (!raw) return { ok: true, value: null };
+  if (isValidDateOnly(raw)) {
+    return { ok: true, value: new Date(`${raw}T00:00:00.000Z`) };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(raw)) return { ok: false };
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return { ok: false };
+  return { ok: true, value: parsed };
+}
+
 type ParsedImportRow = {
   mbid: string;
   title: string;
@@ -524,7 +546,8 @@ type ParsedImportRow = {
   year: number | null;
   rating: string | null;
   status: "want" | "listened";
-  listenedOn: string | null;
+  ratedOn: string | null;
+  dateAdded: Date | null;
   collection: "none" | "owned" | "wanted";
   review: string | null;
   tags: string[];
@@ -585,10 +608,33 @@ function parseImportRow(row: ImportRow): ParsedImportRow | string {
     return 'status must be "listened" or "want".';
   }
 
-  const rawListenedOn = cell(row, "listened_on", "listened", "date_listened");
-  if (rawListenedOn && !/^\d{4}-\d{2}-\d{2}$/.test(rawListenedOn)) {
-    return "listened_on must use YYYY-MM-DD.";
+  const dateAddedResult = parseDateAdded(cell(row, "date_added"));
+  if (!dateAddedResult.ok) {
+    return "date_added must use YYYY-MM-DD or an ISO 8601 timestamp.";
   }
+  const dateAdded = dateAddedResult.value;
+
+  const rawRatedOn = cell(
+    row,
+    "rated_on",
+    "listened_on",
+    "listened",
+    "date_listened",
+  );
+  if (rawRatedOn && !isValidDateOnly(rawRatedOn)) {
+    return "rated_on must use YYYY-MM-DD.";
+  }
+  if (status === "want" && rawRatedOn) {
+    return "a Listen Later entry cannot have a rated date.";
+  }
+
+  const ratedOn =
+    status === "listened"
+      ? rawRatedOn ||
+        (dateAdded
+          ? dateAdded.toISOString().slice(0, 10)
+          : new Date().toISOString().slice(0, 10))
+      : null;
 
   const rawCollection = cell(row, "collection", "vinyl");
   let collection: "none" | "owned" | "wanted";
@@ -624,7 +670,8 @@ function parseImportRow(row: ImportRow): ParsedImportRow | string {
     year,
     rating: rating.value,
     status,
-    listenedOn: rawListenedOn || null,
+    ratedOn,
+    dateAdded,
     collection,
     review:
       cell(row, "review", "notes").slice(0, MAX_REVIEW_LENGTH) || null,
@@ -740,8 +787,6 @@ export async function importAlbums(
       position: positionByTitle.get(title.toLowerCase()) ?? null,
     }));
 
-    const ratedAt = parsed.rating ? new Date() : null;
-
     try {
       const [existingEntry] = await db
         .select({ id: entries.id })
@@ -753,6 +798,16 @@ export async function importAlbums(
       const isNewAlbum = !existingEntry;
 
       await db.transaction(async (tx) => {
+        const updateValues = {
+          status: parsed.status,
+          rating: parsed.rating,
+          ratedOn: parsed.ratedOn,
+          review: parsed.review,
+          favouriteTracks,
+          updatedAt: new Date(),
+          ...(parsed.dateAdded ? { createdAt: parsed.dateAdded } : {}),
+        };
+
         const [entry] = await tx
           .insert(entries)
           .values({
@@ -760,22 +815,14 @@ export async function importAlbums(
             albumId: album.id,
             status: parsed.status,
             rating: parsed.rating,
-            ratedAt,
+            ratedOn: parsed.ratedOn,
+            ...(parsed.dateAdded ? { createdAt: parsed.dateAdded } : {}),
             review: parsed.review,
-            listenedOn: parsed.listenedOn,
             favouriteTracks,
           })
           .onConflictDoUpdate({
             target: [entries.userId, entries.albumId],
-            set: {
-              status: parsed.status,
-              rating: parsed.rating,
-              ratedAt,
-              review: parsed.review,
-              listenedOn: parsed.listenedOn,
-              favouriteTracks,
-              updatedAt: new Date(),
-            },
+            set: updateValues,
           })
           .returning({ id: entries.id });
 

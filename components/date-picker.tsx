@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 
 type DatePickerProps = {
   name: string;
-  defaultValue?: string | null;
+  value: string;
+  onChange: (value: string) => void;
   id?: string;
+  dialogLabel?: string;
 };
 
 const displayFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -76,11 +78,12 @@ function buildMonthCells(month: Date): (number | null)[] {
 
 export function DatePicker({
   name,
-  defaultValue = "",
+  value,
+  onChange,
   id,
+  dialogLabel = "Choose date",
 }: DatePickerProps) {
-  const initial = parseIso(defaultValue ?? "");
-  const [value, setValue] = useState(defaultValue ?? "");
+  const initial = parseIso(value);
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(() =>
     startOfMonth(initial ?? new Date()),
@@ -124,7 +127,7 @@ export function DatePicker({
   }
 
   function select(iso: string) {
-    setValue(iso);
+    onChange(iso);
     setOpen(false);
     triggerRef.current?.focus();
   }
@@ -201,7 +204,7 @@ export function DatePicker({
       {open ? (
         <div
           role="dialog"
-          aria-label="Choose date listened"
+          aria-label={dialogLabel}
           className="absolute top-full left-0 z-40 mt-2 w-72 rounded-xl border border-line bg-surface p-3 shadow-2xl shadow-black/30"
         >
           <div className="flex items-center justify-between gap-2">
@@ -278,32 +281,21 @@ export function DatePicker({
             })}
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-3">
-            <div className="flex gap-1">
-              <button
-                type="button"
-                onClick={() => select(today)}
-                className="rounded-md border border-line px-2.5 py-1.5 text-xs text-muted transition-colors hover:text-cream"
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                onClick={() => select(yesterday)}
-                className="rounded-md border border-line px-2.5 py-1.5 text-xs text-muted transition-colors hover:text-cream"
-              >
-                Yesterday
-              </button>
-            </div>
-            {value ? (
-              <button
-                type="button"
-                onClick={() => select("")}
-                className="text-xs text-muted underline-offset-4 hover:text-cream hover:underline"
-              >
-                Clear
-              </button>
-            ) : null}
+          <div className="mt-3 flex gap-1 border-t border-line/70 pt-3">
+            <button
+              type="button"
+              onClick={() => select(today)}
+              className="rounded-md border border-line px-2.5 py-1.5 text-xs text-muted transition-colors hover:text-cream"
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => select(yesterday)}
+              className="rounded-md border border-line px-2.5 py-1.5 text-xs text-muted transition-colors hover:text-cream"
+            >
+              Yesterday
+            </button>
           </div>
         </div>
       ) : null}

@@ -259,10 +259,9 @@ export const entries = pgTable(
     status: text("status").notNull().default("want"),
     // 0.5–5.0 half stars, 6.0 heart, 7.0 desert island.
     rating: numeric("rating", { precision: 2, scale: 1 }),
-    // When the rating value last changed. Null while the entry is unrated.
-    ratedAt: timestamp("rated_at", { withTimezone: true }),
+    // The calendar date the album was rated/listened. Null for Listen Later.
+    ratedOn: date("rated_on"),
     review: text("review"),
-    listenedOn: date("listened_on"),
     // Up to 3 entries of { title: string, position: number | null }.
     favouriteTracks: jsonb("favourite_tracks")
       .notNull()
@@ -277,6 +276,7 @@ export const entries = pgTable(
   (table) => [
     uniqueIndex("entries_user_album_unique").on(table.userId, table.albumId),
     index("entries_user_idx").on(table.userId),
+    index("entries_user_rated_on_idx").on(table.userId, table.ratedOn),
     check(
       "entries_status_check",
       sql`${table.status} in ('want', 'listened')`,
@@ -287,7 +287,7 @@ export const entries = pgTable(
     ),
     check(
       "entries_status_rating_check",
-      sql`(${table.status} = 'want' and ${table.rating} is null) or (${table.status} = 'listened' and ${table.rating} is not null)`,
+      sql`(${table.status} = 'want' and ${table.rating} is null and ${table.ratedOn} is null) or (${table.status} = 'listened' and ${table.rating} is not null and ${table.ratedOn} is not null)`,
     ),
     check(
       "entries_favourite_tracks_check",

@@ -117,4 +117,4 @@ scripts/             migration runner, credential encryption
 - Server components by default; `"use client"` only for stateful interaction.
 - Validate every Server Action input with Zod and return a typed action state.
 - User-facing copy follows [terminology.md](terminology.md). Avoid retired terms in UI text.
-- Dates are stored as `date` (no timezone) for listened dates and timestamps with timezone for audit fields.
+- Dates are stored as `date` (no timezone) for `rated_on` and timestamps with timezone for audit fields. Table view shows Date Added as a UTC calendar date and Last Updated as a full timestamp; its columns are individually collapsible and remembered in browser storage.

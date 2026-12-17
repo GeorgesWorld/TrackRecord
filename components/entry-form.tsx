@@ -22,7 +22,7 @@ type EntryData = {
   status: string;
   rating: string | null;
   review: string | null;
-  listenedOn: string | null;
+  ratedOn: string | null;
   favouriteTracks: { title: string; position: number | null }[];
   tags: string[];
 };
@@ -52,6 +52,14 @@ const inputClasses =
 const labelClasses =
   "mb-2 block text-xs font-medium tracking-[0.16em] text-muted uppercase";
 
+function todayIso(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export default function EntryForm({
   albumId,
   entry,
@@ -69,6 +77,7 @@ export default function EntryForm({
   const [collection, setCollection] = useState<"none" | "owned" | "wanted">(
     collectionStatus ?? "none",
   );
+  const [ratedOn, setRatedOn] = useState(entry?.ratedOn ?? "");
   const [state, setState] = useState<EntryActionState>(initialState);
   const [pending, startTransition] = useTransition();
   const [tracklistState, setTracklistState] =
@@ -82,12 +91,17 @@ export default function EntryForm({
 
   function handleRating(value: string) {
     setRating(value);
-    if (value) setStatus("listened");
+    if (value) {
+      setStatus("listened");
+      // Default the first rating to today; re-rating keeps the earlier date.
+      setRatedOn((current) => current || todayIso());
+    }
   }
 
   function handleListenLater() {
     setRating("");
     setStatus("want");
+    setRatedOn("");
   }
 
   function handleFetchTracklist() {
@@ -105,6 +119,15 @@ export default function EntryForm({
     // be reset by the browser between renders.
     formData.set("collection", collection);
     formData.set("rating", rating);
+    formData.set("ratedOn", listenLater ? "" : ratedOn);
+
+    if (!listenLater && !ratedOn) {
+      setState({
+        status: "error",
+        message: "Choose the date you rated this album.",
+      });
+      return;
+    }
 
     startTransition(async () => {
       setState(await saveEntry(albumId, formData));
@@ -118,6 +141,7 @@ export default function EntryForm({
       await deleteEntry(albumId);
       setRating("");
       setStatus("want");
+      setRatedOn("");
       setState({ status: "saved", message: "Entry removed." });
     });
   }
@@ -168,7 +192,8 @@ export default function EntryForm({
             />
             {listenLater ? (
               <p className="mt-2 text-xs text-muted">
-                Rate the album to add a review, date, tags or favourite tracks.
+                Rate the album to add a review, rated date, tags or favourite
+                tracks.
               </p>
             ) : null}
           </div>
@@ -246,13 +271,15 @@ export default function EntryForm({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="listenedOn" className={labelClasses}>
-                  Date listened
+                <label htmlFor="ratedOn" className={labelClasses}>
+                  Date rated
                 </label>
                 <DatePicker
-                  id="listenedOn"
-                  name="listenedOn"
-                  defaultValue={entry?.listenedOn ?? ""}
+                  id="ratedOn"
+                  name="ratedOn"
+                  value={ratedOn}
+                  onChange={setRatedOn}
+                  dialogLabel="Choose date rated"
                 />
               </div>
               <div>

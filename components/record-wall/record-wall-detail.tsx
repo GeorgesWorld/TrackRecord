@@ -13,7 +13,7 @@ import {
 import { collectionLabel } from "@/lib/collection";
 import { hashString } from "@/lib/cover-fallback";
 import { coverUrlAtSize } from "@/lib/covers";
-import { formatDateOnly, formatShortDate } from "@/lib/dates";
+import { formatDateOnly } from "@/lib/dates";
 import type { LibraryAlbum } from "@/lib/library";
 import type { Track } from "@/lib/musicbrainz/types";
 import { isDesertIsland, isLoved } from "@/lib/rating";
@@ -188,8 +188,7 @@ export function RecordWallDetail({
   const rating = detail?.rating ?? album.rating;
   const status = detail?.status ?? album.status;
   const review = detail?.review ?? null;
-  const listenedOn = detail?.listenedOn ?? album.listenedOn;
-  const ratedAt = detail?.ratedAt ?? album.ratedAt;
+  const ratedOn = detail?.ratedOn ?? album.ratedOn;
   const collectionStatus =
     detail?.collectionStatus ?? album.collectionStatus;
   const genres = detail?.genres ?? album.genres;
@@ -460,14 +459,9 @@ export function RecordWallDetail({
                             </div>
                           ) : null}
 
-                          {listenedOn ? (
+                          {ratedOn ? (
                             <p className="text-sm text-black/55">
-                              Listened {formatDateOnly(listenedOn)}
-                            </p>
-                          ) : null}
-                          {ratedAt ? (
-                            <p className="text-sm text-black/55">
-                              Rated {formatShortDate(ratedAt)}
+                              Rated {formatDateOnly(ratedOn)}
                             </p>
                           ) : null}
                           {collectionLabel(collectionStatus) ? (

@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v2.1.0**.
+Current release: **v2.2.0**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -12,7 +12,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - **Track a Record** search with MusicBrainz results, mixed artist/album results ordered by relevance, artist discography pop-outs and direct tracking.
 - **Artist pages** for your tracked albums, with a collapsible callout listing full-length albums by that artist that are not yet in your TrackRecord.
 - Ratings from half a star to five stars, plus **Loved** and **Desert Island Disk** tiers with pink and gold accents.
-- Reviews, listened dates with a custom calendar, up to three favourite tracks, and tags.
+- Reviews, a required rated date with a custom calendar, up to three favourite tracks, and tags. Table view shows Date Rated, Date Added, Last Updated and Vinyl Collection, with toggleable columns.
 - Album pages with cover art, tracklist, genres with autocomplete from your existing genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a Subsonic/Navidrome check that links to the album when your music server has it, and automatic Lidarr requests when an album is first tracked.
 - **Custom entries** for albums not on MusicBrainz, created from scratch or with uploadable artwork. Any album's art can be replaced with an upload or chosen from Cover Art Archive alternatives.
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
