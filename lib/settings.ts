@@ -29,6 +29,7 @@ export type EmailFrequency = (typeof emailFrequencies)[number];
 
 export type Settings = {
   homeView: HomeView;
+  homeFullWidth: boolean;
   releaseThreshold: ReleaseThreshold;
   newReleaseWindowMonths: number;
   recommendationMinListens: number;
@@ -55,6 +56,7 @@ export type PublicSettings = Omit<
 
 export const defaultSettings: Settings = {
   homeView: "rating",
+  homeFullWidth: false,
   releaseThreshold: "loved",
   newReleaseWindowMonths: 12,
   recommendationMinListens: 3,
@@ -129,6 +131,7 @@ export async function getSettings(userId: string): Promise<Settings> {
 
   return {
     homeView: isHomeView(row.homeView) ? row.homeView : "rating",
+    homeFullWidth: row.homeFullWidth ?? false,
     releaseThreshold: isReleaseThreshold(row.releaseThreshold)
       ? row.releaseThreshold
       : "loved",

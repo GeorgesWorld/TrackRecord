@@ -139,10 +139,8 @@ export default function EntryForm({
 
     startTransition(async () => {
       await deleteEntry(albumId);
-      setRating("");
-      setStatus("want");
-      setRatedOn("");
-      setState({ status: "saved", message: "Entry removed." });
+      router.push("/");
+      router.refresh();
     });
   }
 
@@ -228,7 +226,7 @@ export default function EntryForm({
                   ? "Up to three. Enter manually."
                   : trackSuggestions.length > 0
                     ? "Up to three. Pick from the tracklist or type your own."
-                    : "Up to three. Fetch tracklist first, or enter manually."}
+                    : "Up to three. The tracklist may still be loading; fetch it now or enter manually."}
               </p>
               <div className="grid gap-2 sm:grid-cols-3">
                 {[0, 1, 2].map((index) => (

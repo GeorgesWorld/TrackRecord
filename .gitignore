@@ -22,3 +22,6 @@ backups/
 
 # bundled migration runner
 dist/
+
+# local Obsidian roadmap board
+docs/roadmap-kanban/

@@ -5,13 +5,13 @@ import { useEffect, useMemo, useState } from "react";
 import { AlbumCover } from "@/components/album-cover";
 import { LogAlbumButton } from "@/components/log-album-button";
 import type {
-  AlbumSearchResult,
   ArtistSearchResult,
+  SearchAlbumResult,
 } from "@/lib/musicbrainz/types";
 
 type DiscographyState = {
   status: "loading" | "success" | "error";
-  releases: AlbumSearchResult[];
+  releases: SearchAlbumResult[];
   error?: string;
 };
 
@@ -39,18 +39,29 @@ export function ArtistDiscographyDialog({
 
     fetch(`/api/artists/${artist.mbid}`, { signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) throw new Error(`Discography failed: ${response.status}`);
-        return (await response.json()) as { releases: AlbumSearchResult[] };
+        const data = (await response.json().catch(() => ({}))) as {
+          releases?: SearchAlbumResult[];
+          error?: string;
+        };
+        if (!response.ok) {
+          throw new Error(
+            data.error ?? "Could not load the discography. Try again in a moment.",
+          );
+        }
+        return data;
       })
       .then((data) => {
-        setState({ status: "success", releases: data.releases });
+        setState({ status: "success", releases: data.releases ?? [] });
       })
-      .catch(() => {
+      .catch((cause) => {
         if (controller.signal.aborted) return;
         setState({
           status: "error",
           releases: [],
-          error: "Could not load the discography. Try again in a moment.",
+          error:
+            cause instanceof Error
+              ? cause.message
+              : "Could not load the discography. Try again in a moment.",
         });
       });
 
@@ -75,7 +86,7 @@ export function ArtistDiscographyDialog({
   }, []);
 
   const groups = useMemo(() => {
-    const grouped = new Map<string, AlbumSearchResult[]>();
+    const grouped = new Map<string, SearchAlbumResult[]>();
 
     for (const release of state.releases) {
       const label = typeLabel(release.primaryType);
@@ -184,7 +195,10 @@ export function ArtistDiscographyDialog({
                               .join(" · ")}
                           </p>
                         </div>
-                        <LogAlbumButton mbid={release.mbid} />
+                        <LogAlbumButton
+                          mbid={release.mbid}
+                          trackedAlbumId={release.trackedAlbumId}
+                        />
                       </li>
                     ))}
                   </ul>

@@ -30,9 +30,10 @@ LABEL org.opencontainers.image.title="TrackRecord" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 
-# pg_dump/pg_restore are used for scheduled backups. Version 17 can dump the
-# Postgres 16 server used by the compose example.
-RUN apk add --no-cache postgresql17-client
+# pg_dump/pg_restore are used for scheduled backups. Version 18 can dump
+# older PostgreSQL servers, including the PostgreSQL 16 server in the compose
+# example, as well as newer versions.
+RUN apk add --no-cache postgresql18-client
 
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs \
     && mkdir -p /app/backups && chown nextjs:nodejs /app/backups

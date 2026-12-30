@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { getDb } from "@/lib/db/client";
-import { albums } from "@/lib/db/schema";
+import { albums, entries } from "@/lib/db/schema";
 import { enqueueJob } from "@/lib/jobs/queue";
 import {
   coverArtUrl,
@@ -79,6 +79,29 @@ export async function enrichAlbumMetadata(albumId: string): Promise<void> {
   }
 
   await db.update(albums).set(update).where(eq(albums.id, albumId));
+}
+
+/** Maps result MBIDs to album ids already tracked by this user. */
+export async function getTrackedAlbumIdsByMbid(
+  userId: string,
+  mbids: string[],
+): Promise<Map<string, string>> {
+  const unique = [...new Set(mbids.filter(Boolean))];
+  if (unique.length === 0) return new Map();
+
+  const rows = await getDb()
+    .select({ mbid: albums.mbid, id: albums.id })
+    .from(entries)
+    .innerJoin(albums, eq(entries.albumId, albums.id))
+    .where(
+      and(eq(entries.userId, userId), inArray(albums.mbid, unique)),
+    );
+
+  const tracked = new Map<string, string>();
+  for (const row of rows) {
+    if (row.mbid) tracked.set(row.mbid, row.id);
+  }
+  return tracked;
 }
 
 /** Distinct genres already used by any album, for autocomplete inputs. */

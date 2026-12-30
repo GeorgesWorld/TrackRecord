@@ -86,8 +86,10 @@ export function TracklistPanel({
         </ol>
       ) : (
         <p className="mt-3 max-w-xl text-xs leading-relaxed text-muted">
-          Tracklists are fetched on demand, never automatically, and cached
-          afterwards. Fetch one to suggest titles for your favourite tracks.
+          Tracklists are fetched automatically when an album is tracked, but
+          this can take a while. You can fetch this one now, or refresh it
+          later. Having the tracklist suggests titles for your favourite
+          tracks.
         </p>
       )}
 

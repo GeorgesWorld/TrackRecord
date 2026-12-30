@@ -2,6 +2,25 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [2.3.0] — 2026-12-30
+
+### Added
+
+- **Use full width** option in Settings → Home for My TrackRecord; Desert Island Disks stay centred. Migration `0016` adds `app_settings.home_full_width`.
+- Fun custom 404 page.
+- Search results and artist discographies now show **Already tracked** links for albums in the signed-in user's journal.
+
+### Changed
+
+- Moved **Custom entry** from My TrackRecord to the top right of Track a Record.
+- Removing an entry now returns to My TrackRecord.
+- Updated tracklist copy to explain automatic background fetching and manual refresh.
+- MusicBrainz search now prioritises interactive requests over background work, shares duplicate in-flight requests, cancels stale searches, honours `Retry-After`, retries busy responses up to six times, and reports rate limits, unavailability, timeouts and network failures separately. Search renders local library matches immediately, loads album results before artist lookups, keeps partial results visible with a notice, falls back to stale cached results and local matches, and offers **Try again** on errors.
+
+### Fixed
+
+- Database backups now use the PostgreSQL 18 client (compatible with PostgreSQL 16 and newer servers), write through a temporary file so failed dumps are not listed, and log the underlying `pg_dump` error.
+
 ## [2.2.0] — 2026-12-17
 
 ### Added
@@ -285,3 +304,19 @@ The accounts and operations release.
 ## [1.0.0] — 2026-12-10 — beta
 
 - First beta release: journal and ratings, vinyl collection, MusicBrainz metadata, ListenBrainz discovery and New Releases, Lidarr requests, Subsonic lookup, CSV import, authentication and Docker deployment.
+
+# Pre-release Milestones
+
+## Completed Milestones
+
+- **Milestone 1 — foundation:** Next.js scaffold, Postgres schema, Docker Compose, health check.
+- **Milestone 2 — metadata:** MusicBrainz search with a one-request-per-second queue, album caching, cover art, `/search`.
+- **Milestone 3 — entries:** album pages, track/edit/delete, half-star ratings plus Loved and Desert Island Disk tiers, review, listened date, favourite tracks, tags, vinyl collection tracking.
+- **Milestone 4 — library:** home cover grid with filters, tag filtering, sorting, Desert Island counter.
+- **Milestone 5 — metadata tools:** genre editor with MusicBrainz auto-fill, on-demand tracklists, metadata refresh, favourite-track suggestions.
+- **Milestone 6 — auth:** single-user password sign-in, encrypted sessions, proxy guard, logout, password hash helper.
+- **Milestone 7 — identity:** monochrome theme, header toggle, brand assets, tag logos on the sign-in page.
+- **Milestone 8 — navigation and language:** hamburger menu, My TrackRecord home, rating/recent/Listen Later presets, gold Desert Island callout, terminology cleanup, pink and gold rating accents.
+- **Milestone 9 — journal workflow:** in-library search, artist pages, rating timestamps, custom date picker, streaming search links, album section order, New Entry copy.
+- **Milestone 10 — settings:** account-level settings table, default home view, release threshold, ListenBrainz/Lidarr/Subsonic credential forms with test and save buttons, Light/Dark/Auto appearance.
+- **Milestone 11 — discovery:** ListenBrainz recommendations and New Releases on the Track a Record page.

@@ -56,6 +56,6 @@ The second row has no MBID, so it is matched by artist and title. The third row 
 
 - The five-Desert-Island-Disk cap still applies. Rows beyond the cap are skipped with an error.
 - Ratings are validated against the same allowed values as the entry form.
-- Imported albums keep MusicBrainz metadata; genres are set from the CSV when provided. Tracklists are fetched per album when needed.
+- Imported albums keep MusicBrainz metadata; genres are set from the CSV when provided. Tracklists are fetched automatically in the background per album; a manual fetch is also available on the album page.
 - Custom albums (created without MusicBrainz) export with an empty `mbid`. CSV import still matches by MusicBrainz, so custom albums are not re-created by re-importing an export.
 - Import does not send anything to ListenBrainz, Lidarr, or other integrations.

@@ -128,7 +128,7 @@ Use a managed Postgres or a separate database container. The image does not incl
 
 ## Backups and restore
 
-See [backups.md](backups.md). The app image includes `pg_dump`/`pg_restore` (PostgreSQL 17 client, compatible with the PostgreSQL 16 server used in the examples).
+See [backups.md](backups.md). The app image includes `pg_dump`/`pg_restore` (PostgreSQL 18 client, compatible with the PostgreSQL 16 server used in the examples and newer PostgreSQL servers).
 
 ## Reverse proxy and TLS
 

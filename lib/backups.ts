@@ -1,7 +1,7 @@
 import "server-only";
 
 import { execFile } from "node:child_process";
-import { mkdir, readdir, stat, unlink } from "node:fs/promises";
+import { mkdir, readdir, rename, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -95,6 +95,7 @@ export async function createBackup(
   const suffix = kind === "manual" ? `-${Date.now()}` : "";
   const name = `${kind}-${date}${suffix}.dump`;
   const target = path.join(BACKUP_DIR, name);
+  const partial = `${target}.partial`;
 
   try {
     await ensureBackupDir();
@@ -105,19 +106,31 @@ export async function createBackup(
       }
     }
 
+    await unlink(partial).catch(() => undefined);
     await execFileAsync(
       process.env.PG_DUMP_PATH?.trim() || "pg_dump",
-      ["--format=custom", `--file=${target}`, "--dbname", databaseUrl],
+      ["--format=custom", `--file=${partial}`, "--dbname", databaseUrl],
       { timeout: 120_000 },
     );
+    await rename(partial, target);
     await pruneBackups();
     return { ok: true, name };
-  } catch {
-    console.error("Database backup failed");
+  } catch (error) {
+    const stderr =
+      typeof error === "object" &&
+      error !== null &&
+      "stderr" in error &&
+      typeof error.stderr === "string"
+        ? error.stderr.trim()
+        : "";
+    console.error(
+      `Database backup failed${stderr ? `: ${stderr}` : ""}`,
+    );
+    await unlink(partial).catch(() => undefined);
     return {
       ok: false,
       message:
-        "Could not create the backup. Check that pg_dump is available in the app container.",
+        "Could not create the backup. Check that pg_dump is available and the backup directory is writable.",
     };
   }
 }

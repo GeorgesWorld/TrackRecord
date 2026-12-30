@@ -32,26 +32,27 @@ export default async function SearchPage() {
           ← Back to your TrackRecord
         </Link>
 
-        <p className="mt-8 mb-4 text-xs font-medium tracking-[0.22em] text-accent uppercase">
-          Add to your TrackRecord
-        </p>
-        <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
-          Track a Record
-        </h1>
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="mb-4 text-xs font-medium tracking-[0.22em] text-accent uppercase">
+              Add to your TrackRecord
+            </p>
+            <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
+              Track a Record
+            </h1>
+          </div>
+          <Link
+            href="/album/new"
+            className="rounded-md border border-line px-4 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent"
+          >
+            Custom entry
+          </Link>
+        </div>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
           Search for an album or artist, or open an artist’s full discography.
           Lookup is rate-limited to one request per second and results are
-          cached for a few minutes.
-        </p>
-        <p className="mt-2 text-xs text-muted">
-          Not on MusicBrainz?{" "}
-          <Link
-            href="/album/new"
-            className="text-accent underline-offset-4 hover:underline"
-          >
-            Add a custom entry
-          </Link>
-          .
+          cached for a few minutes. Not on MusicBrainz? Use{" "}
+          <span className="text-cream">Custom entry</span> to add it manually.
         </p>
 
         <SearchClient />

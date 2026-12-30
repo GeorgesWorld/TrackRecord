@@ -60,17 +60,28 @@ export function ArtistMissingAlbums({
     setState({ status: "loading", releases: [] });
     fetch(`/api/artists/${artistMbid}`)
       .then(async (response) => {
-        if (!response.ok) throw new Error(`Discography failed: ${response.status}`);
-        return (await response.json()) as { releases: AlbumSearchResult[] };
+        const data = (await response.json().catch(() => ({}))) as {
+          releases?: AlbumSearchResult[];
+          error?: string;
+        };
+        if (!response.ok) {
+          throw new Error(
+            data.error ?? "Could not load the discography. Try again in a moment.",
+          );
+        }
+        return data;
       })
       .then((data) => {
-        setState({ status: "success", releases: data.releases });
+        setState({ status: "success", releases: data.releases ?? [] });
       })
-      .catch(() => {
+      .catch((cause) => {
         setState({
           status: "error",
           releases: [],
-          error: "Could not load the discography. Try again in a moment.",
+          error:
+            cause instanceof Error
+              ? cause.message
+              : "Could not load the discography. Try again in a moment.",
         });
       });
   }

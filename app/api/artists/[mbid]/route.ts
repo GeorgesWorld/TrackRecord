@@ -1,5 +1,11 @@
+import { getTrackedAlbumIdsByMbid } from "@/lib/albums";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getArtistDiscography } from "@/lib/musicbrainz/client";
+import {
+  musicBrainzErrorResponse,
+  pickMusicBrainzError,
+} from "@/lib/musicbrainz/errors";
+import type { SearchAlbumResult } from "@/lib/musicbrainz/types";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +20,7 @@ function typeRank(type: string | null): number {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ mbid: string }> },
 ) {
   const user = await getCurrentUser();
@@ -28,19 +34,35 @@ export async function GET(
   }
 
   try {
-    const releases = await getArtistDiscography(mbid);
+    const releases = await getArtistDiscography(mbid, {
+      signal: request.signal,
+    });
     const sorted = [...releases].sort(
       (left, right) =>
         typeRank(left.primaryType) - typeRank(right.primaryType) ||
         (right.releaseDate ?? "").localeCompare(left.releaseDate ?? "") ||
         left.title.localeCompare(right.title),
     );
-    return Response.json({ releases: sorted });
+    const tracked = await getTrackedAlbumIdsByMbid(
+      user.id,
+      sorted.map((release) => release.mbid),
+    );
+    const results: SearchAlbumResult[] = sorted.map((release) => ({
+      ...release,
+      trackedAlbumId: tracked.get(release.mbid) ?? null,
+    }));
+    return Response.json({ releases: results });
   } catch (error) {
-    console.error("Artist discography failed", error);
-    return Response.json(
-      { error: "Could not load the discography" },
-      { status: 502 },
+    const typed = pickMusicBrainzError([error]);
+    if (typed?.kind !== "aborted") {
+      console.error("Artist discography failed", {
+        kind: typed?.kind ?? "unknown",
+        status: typed?.status,
+      });
+    }
+    return musicBrainzErrorResponse(
+      error,
+      "Could not load the discography. Try again in a moment.",
     );
   }
 }

@@ -162,7 +162,9 @@ async function loadRecommendations(
   const discovered: DiscoveryAlbum[] = [];
   for (const [mbid, count] of candidates) {
     try {
-      const details = await getReleaseGroup(mbid);
+      const details = await getReleaseGroup(mbid, {
+        priority: "background",
+      });
       discovered.push({
         mbid: details.mbid,
         title: details.title,

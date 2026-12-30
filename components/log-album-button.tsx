@@ -1,12 +1,30 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function LogAlbumButton({ mbid }: { mbid: string }) {
+export function LogAlbumButton({
+  mbid,
+  trackedAlbumId,
+}: {
+  mbid: string;
+  trackedAlbumId?: string | null;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (trackedAlbumId) {
+    return (
+      <Link
+        href={`/album/${trackedAlbumId}`}
+        className="rounded-md border border-line bg-surface/60 px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-accent/40 hover:text-cream"
+      >
+        Already tracked
+      </Link>
+    );
+  }
 
   async function handleClick() {
     setBusy(true);

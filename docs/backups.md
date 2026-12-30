@@ -1,6 +1,6 @@
 # Backups and restore
 
-TrackRecord runs a `pg_dump` daily inside the app container and stores custom-format dumps in the `backups_data` Docker volume, mounted at `/app/backups`. The image includes PostgreSQL 17 client tools; `pg_dump` 17 can dump the PostgreSQL 16 server used by the example Compose files.
+TrackRecord runs a `pg_dump` daily inside the app container and stores custom-format dumps in the `backups_data` Docker volume, mounted at `/app/backups`. The image includes PostgreSQL 18 client tools; `pg_dump` 18 can dump the PostgreSQL 16 server used by the example Compose files and newer PostgreSQL servers.
 
 - Daily copies: last 7.
 - Weekly copies (Sundays): last 4.

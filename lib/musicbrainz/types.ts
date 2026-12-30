@@ -12,6 +12,10 @@ export type AlbumSearchResult = {
   score: number;
 };
 
+export type SearchAlbumResult = AlbumSearchResult & {
+  trackedAlbumId: string | null;
+};
+
 export type ArtistSearchResult = {
   mbid: string;
   name: string;
@@ -24,7 +28,7 @@ export type ArtistSearchResult = {
 
 export type SearchResult =
   | { kind: "artist"; artist: ArtistSearchResult }
-  | { kind: "album"; album: AlbumSearchResult };
+  | { kind: "album"; album: SearchAlbumResult };
 
 export type ReleaseGroupDetails = {
   mbid: string;

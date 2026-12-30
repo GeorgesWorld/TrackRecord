@@ -386,6 +386,22 @@ export function SettingsForm({
             })}
           </div>
         </fieldset>
+
+        <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 transition-colors hover:border-line/80">
+          <input
+            type="checkbox"
+            name="homeFullWidth"
+            defaultChecked={settings.homeFullWidth}
+            className="mt-0.5 size-4 accent-accent"
+          />
+          <span>
+            <span className="block text-sm text-cream">Use full width</span>
+            <span className="mt-1 block text-[11px] leading-relaxed text-muted">
+              Let My TrackRecord fill the screen. Desert Island Disks remain
+              centred.
+            </span>
+          </span>
+        </label>
       </Section>
 
       <Section

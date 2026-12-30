@@ -1,0 +1,1 @@
+ALTER TABLE "app_settings" ADD COLUMN "home_full_width" boolean DEFAULT false NOT NULL;

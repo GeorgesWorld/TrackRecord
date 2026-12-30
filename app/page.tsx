@@ -111,7 +111,11 @@ export default async function Home({ searchParams }: HomeProps) {
     : albums;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-6 sm:px-10">
+    <div
+      className={`mx-auto flex min-h-dvh w-full flex-col px-6 sm:px-10 ${
+        settings.homeFullWidth ? "max-w-none" : "max-w-6xl"
+      }`}
+    >
       <SiteHeader />
 
       <main className="flex flex-1 flex-col pb-24">
@@ -216,12 +220,6 @@ export default async function Home({ searchParams }: HomeProps) {
 
               <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  href="/album/new"
-                  className="rounded-md border border-line px-4 py-2 text-sm text-cream transition-colors hover:border-accent/50 hover:text-accent"
-                >
-                  Custom entry
-                </Link>
-                <Link
                   href="/search"
                   className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90"
                 >
@@ -251,7 +249,9 @@ export default async function Home({ searchParams }: HomeProps) {
             {layout === "gallery" ? (
               <>
                 {islands.length > 0 ? (
-                  <IslandCallout albums={islands} />
+                  <div className="mx-auto w-full max-w-6xl">
+                    <IslandCallout albums={islands} />
+                  </div>
                 ) : null}
 
                 {remaining.length > 0 ? (

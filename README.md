@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v2.2.0**.
+Current release: **v2.3.0**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -16,7 +16,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - Album pages with cover art, tracklist, genres with autocomplete from your existing genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a Subsonic/Navidrome check that links to the album when your music server has it, and automatic Lidarr requests when an album is first tracked.
 - **Custom entries** for albums not on MusicBrainz, created from scratch or with uploadable artwork. Any album's art can be replaced with an upload or chosen from Cover Art Archive alternatives.
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
-- **Settings** for Light/Dark/Auto appearance, the default home view, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. Lidarr and Subsonic show small library-completeness summaries with a refresh action. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**. Lidarr and Subsonic/Navidrome are admin-only: regular users do not see their settings or the album-page music-server link.
+- **Settings** for Light/Dark/Auto appearance, the default home view, full-width My TrackRecord, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. Lidarr and Subsonic show small library-completeness summaries with a refresh action. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**. Lidarr and Subsonic/Navidrome are admin-only: regular users do not see their settings or the album-page music-server link.
 - **CSV import and export** for albums and entries, including pipe-separated genres, with a documented format, downloadable template and a full-library export.
 - ListenBrainz recommendations and New Releases from artists you rate highly, shown on the Track a Record page and refreshed in the background and on a schedule so the page stays fast.
 - **Durable background jobs:** Lidarr requests, Subsonic syncs and discovery refreshes run through a Postgres-backed worker with retries, deduplication and failed-job retry in Admin.

@@ -84,6 +84,7 @@ export async function saveSettings(
   const user = await requireUser();
 
   const homeView = readField(formData, "homeView");
+  const homeFullWidth = readField(formData, "homeFullWidth") === "on";
   const releaseThreshold = readField(formData, "releaseThreshold");
 
   if (!isHomeView(homeView)) {
@@ -117,6 +118,7 @@ export async function saveSettings(
 
   const values = {
     homeView,
+    homeFullWidth,
     releaseThreshold,
     newReleaseWindowMonths,
     subsonicSyncMode,

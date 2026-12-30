@@ -20,10 +20,14 @@ TrackRecord is local-first. Integrations are optional, configured in **Settings*
 ## MusicBrainz
 
 - Base URL: `https://musicbrainz.org/ws/2`
-- User agent: `TrackRecord/1.0 (https://github.com/GeorgesWorld/TrackRecord)`
-- Rate limit: one request per second, enforced by a process-wide queue in `lib/musicbrainz/client.ts`.
-- Search results are cached in memory for five minutes; album metadata and tracklists are cached in Postgres.
-- Track a Record searches artists and release groups together and interleaves them in one list ordered by MusicBrainz relevance. Equal-relevance album results keep the album-before-EP/single ordering.
+- User agent: `TrackRecord/2.2 (https://github.com/GeorgesWorld/TrackRecord)`
+- Rate limit: one request per second, enforced by a process-wide queue in `lib/musicbrainz/client.ts`. Interactive requests take priority over background enrichment, discovery and new-release work.
+- Search results are cached in memory for five minutes with a 24-hour stale fallback when MusicBrainz is unavailable; concurrent identical searches share one in-flight request. Album metadata and tracklists are cached in Postgres.
+- Stale searches are cancelled when the browser aborts them; queued requests are skipped and running requests are aborted once no other caller is waiting.
+- `429`/`503` responses honour `Retry-After` with a shared cooldown. Interactive searches retry up to six times (transport failures retry twice with an 8-second timeout); background work uses a longer timeout and four attempts.
+- Track a Record renders matching local albums immediately while MusicBrainz is queried. Album results are fetched first so their retries are not delayed behind artist lookups; artist results are then appended and merged by MusicBrainz relevance. Equal-relevance album results keep the album-before-EP/single ordering.
+- If the artist lookup fails, album results remain visible with a notice. If the album lookup fails, local matches remain visible; if none exist, the page reports whether MusicBrainz is rate-limiting, unavailable, timed out or unreachable. The error state includes a **Try again** button.
+- Album results already in the signed-in user's journal show **Already tracked** as a link to that album in both search results and the artist discography pop-out. Other users' albums do not count.
 - Artist entries open a pop-out discography; individuals are labelled **Artist** and groups **Group**.
 - Discographies group **Albums** first, then **EPs**, **Singles** and other release types, newest first inside each group (up to 500 release groups).
 - Artist pages add a collapsible **Full-length albums** callout listing studio albums by that artist that are not already in the journal. Live, compilation, remix and similar secondary types are excluded from that callout.

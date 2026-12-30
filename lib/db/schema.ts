@@ -374,6 +374,7 @@ export const appSettings = pgTable(
       .primaryKey()
       .references(() => users.id, { onDelete: "cascade" }),
     homeView: text("home_view").notNull().default("rating"),
+    homeFullWidth: boolean("home_full_width").notNull().default(false),
     releaseThreshold: text("release_threshold").notNull().default("loved"),
     newReleaseWindowMonths: integer("new_release_window_months")
       .notNull()
