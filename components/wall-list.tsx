@@ -29,6 +29,7 @@ function AlbumRow({ album }: { album: LibraryAlbum }) {
             src={album.coverUrl}
             alt={`${album.title} cover`}
             title={album.title}
+            sizes="(min-width: 640px) 80px, 64px"
             className="size-16 rounded-lg border border-line/60 sm:size-20"
           />
         </Link>

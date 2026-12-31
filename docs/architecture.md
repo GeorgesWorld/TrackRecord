@@ -34,6 +34,7 @@ TrackRecord is a multi-user, self-hosted music journal. It is a Next.js App Rout
 | `/api/search` | Proxied MusicBrainz release-group search |
 | `/api/albums` | Cache a release group and return the album row |
 | `/api/album-art/[albumId]` | Serve uploaded artwork to signed-in users |
+| `/api/covers/[hash]/[width]` | Resize, cache and serve cover art to signed-in users |
 | `/api/admin/backups/[name]` | Download a backup (admin only) |
 | `/api/notifications/unsubscribe` | Signed unsubscribe link (public) |
 | `/api/health` | Database health check (public) |
@@ -53,7 +54,7 @@ TrackRecord is a multi-user, self-hosted music journal. It is a Next.js App Rout
 
 `lib/musicbrainz/client.ts` serialises every request through one queue so the whole process never exceeds MusicBrainz's one-request-per-second guideline, including concurrent searches. Interactive requests (search, discography, direct album lookups) take priority over background enrichment and discovery work. Identical in-flight searches are coalesced, and when every caller aborts, the queued or running request is cancelled. It honours `Retry-After` with a shared cooldown, retries `429`/`503` responses up to six times for interactive searches (transport failures retry twice with an 8-second timeout), caches search results for five minutes with a 24-hour stale fallback when MusicBrainz is unavailable, and distinguishes rate-limit, unavailable, timeout and network failures for the UI. Search loads local TrackRecord matches immediately while the album search runs, then loads artist matches separately so album results are never delayed behind artist retries. If MusicBrainz still fails, the local matches remain visible as a fallback. Tracklists are fetched automatically by the background album-enrichment job and stored on the album row; the album page and Record Wall also offer a manual fetch or refresh.
 
-Cover art is built from the Cover Art Archive release-group URL and rendered through `AlbumCover`, which falls back to initials.
+Cover art is built from the Cover Art Archive release-group URL or uploaded artwork and rendered through `AlbumCover` using `next/image` with a custom loader. The loader points to `/api/covers/<source-hash>/<bucket>?src=…`, which validates CAA/archive.org or local uploaded-art sources, fetches the best upstream size, resizes with `sharp` to WebP or AVIF, and serves content-hashed immutable URLs from a disposable filesystem cache (`COVER_CACHE_DIR`, or the `covers_data` volume in Docker). Only near-viewport covers mount their image element, a delayed loading ring replaces the initials placeholder while the image loads, and the initials remain as the error fallback. The Record Wall virtualises its canvas to the visible tile range plus a row/column overscan.
 
 ## Auth
 

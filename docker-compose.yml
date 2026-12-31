@@ -28,6 +28,7 @@ services:
       - "3000:3000"
     volumes:
       - backups_data:/app/backups
+      - covers_data:/app/cover-cache
     environment:
       DATABASE_URL: postgres://trackrecord:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/trackrecord
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
@@ -68,3 +69,4 @@ services:
 volumes:
   db_data:
   backups_data:
+  covers_data:

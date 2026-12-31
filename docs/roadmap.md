@@ -2,7 +2,6 @@
 
 ## Planned Features
 
-- **Album art loading and caching:** add a local image proxy/cache for Cover Art Archive artwork, resize and recompress covers to WebP/AVIF per card/grid size, serve them with content-hashed immutable URLs, use responsive `next/image` sizes with lazy loading, and add windowed/virtualized rendering for large libraries and the Record Wall so only visible covers are mounted.
 - **New Releases page:** give New Releases a dedicated route with the release window and artist metadata, instead of only the section on Track a Record.
 - **Automated tests:** integration coverage around entries, CSV import/export, accounts, jobs and discovery, plus a browser smoke suite and CI.
 - **Production deployment hardening:** reverse proxy, TLS, and an external deployment runbook. The GHCR image pipeline and Compose deployment are now built.

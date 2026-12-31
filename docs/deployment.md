@@ -95,7 +95,7 @@ Then run `node migrate.mjs` (or an equivalent one-shot job) before starting the 
    docker compose -f docker-compose.ghcr.yml up -d
    ```
 
-Migrations run automatically. The `db_data` and `backups_data` volumes are preserved.
+Migrations run automatically. The `db_data`, `backups_data` and disposable `covers_data` cache volumes are preserved.
 
 ## Image tags
 
@@ -118,13 +118,14 @@ docker run -d \
   --name trackrecord \
   -p 3000:3000 \
   -v trackrecord-backups:/app/backups \
+  -v trackrecord-covers:/app/cover-cache \
   -e DATABASE_URL=postgres://trackrecord:password@db-host:5432/trackrecord \
   -e SESSION_SECRET="$(openssl rand -hex 32)" \
   -e APP_URL=https://music.example.com \
   ghcr.io/georgesworld/trackrecord:v2.0.0
 ```
 
-Use a managed Postgres or a separate database container. The image does not include Postgres.
+Use a managed Postgres or a separate database container. The image does not include Postgres. The cover cache volume is optional; without it, resized covers are rebuilt inside the container after each replacement. Set `COVER_CACHE_DIR` or `COVER_CACHE_MAX_MB` to change the cache location or cap (default 512 MB).
 
 ## Backups and restore
 

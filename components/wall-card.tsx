@@ -31,6 +31,7 @@ export function WallCard({ album, highlight }: WallCardProps) {
             src={album.coverUrl}
             alt={`${album.title} cover`}
             title={album.title}
+            sizes="(min-width: 1280px) 210px, (min-width: 1024px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
             className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.04]"
           />
         </Link>

@@ -23,5 +23,8 @@ backups/
 # bundled migration runner
 dist/
 
+# local cover image cache
+.cache/
+
 # local Obsidian roadmap board
 docs/roadmap-kanban/

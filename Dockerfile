@@ -21,7 +21,8 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
-    AUTO_MIGRATE=true
+    AUTO_MIGRATE=true \
+    COVER_CACHE_DIR=/app/cover-cache
 
 LABEL org.opencontainers.image.title="TrackRecord" \
       org.opencontainers.image.description="Self-hosted music journal" \
@@ -36,7 +37,8 @@ LABEL org.opencontainers.image.title="TrackRecord" \
 RUN apk add --no-cache postgresql18-client
 
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs \
-    && mkdir -p /app/backups && chown nextjs:nodejs /app/backups
+    && mkdir -p /app/backups /app/cover-cache \
+    && chown nextjs:nodejs /app/backups /app/cover-cache
 
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./

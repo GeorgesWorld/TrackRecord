@@ -155,6 +155,7 @@ export function ArtistMissingAlbums({
                     src={release.coverUrl}
                     alt={`${release.title} cover`}
                     title={release.title}
+                    sizes="44px"
                     className="size-11 shrink-0 rounded-lg border border-line/60"
                   />
                   <div className="min-w-0 flex-1">

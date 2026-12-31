@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 
-import { coverUrlAtSize } from "@/lib/covers";
+import { coverProxyUrl, coverUrlAtSize } from "@/lib/covers";
 import type { LibraryAlbum } from "@/lib/library";
 import {
   pictureFrameDimensions,
@@ -277,7 +277,9 @@ function PictureFrameGrid({
         <>
           <div
             className="absolute inset-0 scale-110 bg-cover bg-center opacity-35 blur-3xl"
-            style={{ backgroundImage: `url(${singleCover})` }}
+            style={{
+              backgroundImage: `url(${coverProxyUrl(singleCover, 1280)})`,
+            }}
             aria-hidden="true"
           />
           <div className="absolute inset-0 bg-ink/30" aria-hidden="true" />

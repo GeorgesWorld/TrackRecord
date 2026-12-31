@@ -293,6 +293,7 @@ export default function SearchClient() {
                       src={album.coverUrl}
                       alt={`${album.title} cover`}
                       title={album.title}
+                      sizes="64px"
                       className="size-16 shrink-0 rounded-lg border border-line/60"
                     />
 

@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v2.3.0**.
+Current release: **v2.4.0**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -13,7 +13,7 @@ Use TrackRecord to rate the albums you love (or don't), keep a journal of what y
 - **Artist pages** for your tracked albums, with a collapsible callout listing full-length albums by that artist that are not yet in your TrackRecord.
 - Ratings from half a star to five stars, plus **Loved** and **Desert Island Disk** tiers with pink and gold accents.
 - Reviews, a required rated date with a custom calendar, up to three favourite tracks, and tags. Table view shows Date Rated, Date Added, Last Updated and Vinyl Collection, with toggleable columns.
-- Album pages with cover art, tracklist, genres with autocomplete from your existing genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a Subsonic/Navidrome check that links to the album when your music server has it, and automatic Lidarr requests when an album is first tracked.
+- Album pages with locally proxied and resized cover art, tracklist, genres with autocomplete from your existing genres, streaming search links for YouTube, Spotify and Apple Music, a field-by-field MusicBrainz refresh preview, a Subsonic/Navidrome check that links to the album when your music server has it, and automatic Lidarr requests when an album is first tracked.
 - **Custom entries** for albums not on MusicBrainz, created from scratch or with uploadable artwork. Any album's art can be replaced with an upload or chosen from Cover Art Archive alternatives.
 - **In Vinyl Collection** and **Vinyl Wanted** tracking.
 - **Settings** for Light/Dark/Auto appearance, the default home view, full-width My TrackRecord, the new-release threshold and window, ListenBrainz recommendation tuning, and ListenBrainz, Lidarr and Subsonic credentials. Each integration has its own **Test and save** button that validates the credentials before storing them. Lidarr and Subsonic show small library-completeness summaries with a refresh action. New albums sync automatically to Lidarr when first tracked, a manual **Look for albums in Lidarr** action bulk-requests the library or a chosen filter, and Subsonic can sync album ratings and favourite tracks on save or via **Sync now**. Lidarr and Subsonic/Navidrome are admin-only: regular users do not see their settings or the album-page music-server link.
@@ -59,6 +59,8 @@ The database lives in the `db_data` volume. `POSTGRES_PASSWORD` is required; Com
 Migrations run automatically before the server starts. If a migration fails, the container exits with a clear log instead of serving a half-migrated database.
 
 Daily backups are written to the `backups_data` volume and can be created or downloaded from **Admin → Backups**. Restore is a documented CLI operation in [docs/backups.md](docs/backups.md).
+
+Resized cover art is served from the local proxy into the disposable `covers_data` volume; it is safe to delete and rebuilds as needed.
 
 Check it is alive at <http://localhost:3000/api/health>. Full deployment notes are in [docs/deployment.md](docs/deployment.md).
 

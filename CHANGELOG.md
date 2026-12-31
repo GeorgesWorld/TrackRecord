@@ -2,6 +2,18 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [2.4.0] — 2026-12-31
+
+### Added
+
+- Local cover proxy/cache in `/api/covers`, resizing Cover Art Archive and uploaded artwork to WebP/AVIF buckets with content-hashed immutable URLs and a disposable `covers_data` cache volume.
+- Loading placeholders and delayed loading rings for cover images, with near-viewport image mounting.
+
+### Changed
+
+- Cover art uses responsive `next/image` sizes through the local proxy.
+- Record Wall renders only the visible tile range plus a small overscan, so large libraries no longer mount every cover at once.
+
 ## [2.3.0] — 2026-12-30
 
 ### Added

@@ -33,6 +33,7 @@ export function SuggestionRow({ album }: { album: DiscoveryAlbum }) {
         src={album.coverUrl}
         alt={`${album.title} cover`}
         title={album.title}
+        sizes="56px"
         className="size-14 shrink-0 rounded-lg border border-line/60"
       />
 

@@ -126,6 +126,8 @@ export default async function AlbumPage({ params }: AlbumPageProps) {
               src={album.coverUrl}
               alt={`${album.title} cover`}
               title={album.title}
+              sizes="(min-width: 640px) 200px, 100vw"
+              eager
               className="aspect-square w-full rounded-xl border border-line"
             />
             <AlbumArtControls

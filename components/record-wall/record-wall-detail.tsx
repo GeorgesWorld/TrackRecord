@@ -274,6 +274,7 @@ export function RecordWallDetail({
                 alt={`${album.title} cover`}
                 title={album.title}
                 size={1200}
+                sizes="(min-width: 1024px) 480px, 80vw"
                 eager
                 className="size-full"
               />

@@ -491,6 +491,39 @@ export function RecordWallCanvas({
 
   if (viewportWidth === 0 || viewportHeight === 0) return null;
 
+  const overscan = 1;
+  const cellStride = metrics.tileSize + GAP;
+  const firstColumn = Math.max(
+    0,
+    Math.floor(-displayedPan.x / cellStride) - overscan,
+  );
+  const lastColumn = Math.min(
+    metrics.columns - 1,
+    Math.ceil((viewportWidth - displayedPan.x) / cellStride) + overscan,
+  );
+  const firstRow = Math.max(
+    0,
+    Math.floor(-displayedPan.y / cellStride) - overscan,
+  );
+  const lastRow = Math.min(
+    metrics.rows - 1,
+    Math.ceil((viewportHeight - displayedPan.y) / cellStride) + overscan,
+  );
+  const visibleTiles: {
+    album: LibraryAlbum;
+    index: number;
+    column: number;
+    row: number;
+  }[] = [];
+
+  for (let row = firstRow; row <= lastRow; row += 1) {
+    for (let column = firstColumn; column <= lastColumn; column += 1) {
+      const index = row * metrics.columns + column;
+      const album = albums[index];
+      if (album) visibleTiles.push({ album, index, column, row });
+    }
+  }
+
   return (
     <div
       ref={containerRef}
@@ -514,9 +547,13 @@ export function RecordWallCanvas({
           transform: `translate3d(${displayedPan.x}px, ${displayedPan.y}px, 0)`,
         }}
       >
-        {albums.map((album, index) => (
+        {visibleTiles.map(({ album, index, column, row }) => (
           <li
             key={album.albumId}
+            style={{
+              gridColumnStart: column + 1,
+              gridRowStart: row + 1,
+            }}
             className="group relative overflow-hidden bg-surface"
           >
             <button
@@ -533,7 +570,8 @@ export function RecordWallCanvas({
                 alt={`${album.title} cover`}
                 title={album.title}
                 size={metrics.tileSize >= 200 ? 500 : 250}
-                eager={index < 24}
+                sizes={`${Math.ceil(metrics.tileSize)}px`}
+                eager={index < metrics.columns * 2}
                 className="size-full transition-transform duration-300 group-hover:scale-[1.035] group-hover:brightness-105"
               />
             </button>
