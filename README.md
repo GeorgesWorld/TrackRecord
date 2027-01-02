@@ -2,7 +2,7 @@
 
 Your music journal: a self-hosted Letterboxd/Goodreads for music. (Disclaimer: Vibecoded 🤖)
 
-Current release: **v2.4.0**.
+Current release: **v2.5.0**.
 
 Use TrackRecord to rate the albums you love (or don't), keep a journal of what you have listened to, track your vinyl collection, and revisit your favourite cover art in a clean, minimal UI.
 
@@ -61,6 +61,8 @@ Migrations run automatically before the server starts. If a migration fails, the
 Daily backups are written to the `backups_data` volume and can be created or downloaded from **Admin → Backups**. Restore is a documented CLI operation in [docs/backups.md](docs/backups.md).
 
 Resized cover art is served from the local proxy into the disposable `covers_data` volume; it is safe to delete and rebuilds as needed.
+
+Docker Compose can also read the database password and session secret from Compose secret files instead of `.env`, and the app container's runtime UID/GID can be set with `PUID`/`PGID`; see [docs/deployment.md](docs/deployment.md#docker-compose-secrets) and [Runtime UID/GID](docs/deployment.md#runtime-uidgid).
 
 Check it is alive at <http://localhost:3000/api/health>. Full deployment notes are in [docs/deployment.md](docs/deployment.md).
 

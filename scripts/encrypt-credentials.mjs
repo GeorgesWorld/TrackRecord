@@ -1,13 +1,22 @@
 import "dotenv/config";
 
 import { createCipheriv, createHash, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import postgres from "postgres";
 
 const PREFIX = "enc:v1:";
 const IV_BYTES = 12;
 
+function readSecret(name) {
+  const filePath = process.env[`${name}_FILE`]?.trim();
+  if (filePath) {
+    return readFileSync(filePath, "utf8").replace(/[\r\n]+$/, "");
+  }
+  return process.env[name];
+}
+
 function key() {
-  const secret = process.env.SESSION_SECRET?.trim();
+  const secret = readSecret("SESSION_SECRET")?.trim();
   if (!secret || secret.length < 32) {
     throw new Error("SESSION_SECRET must be at least 32 characters");
   }
@@ -27,7 +36,21 @@ function encrypt(value) {
   return `${PREFIX}${iv.toString("base64url")}.${cipher.getAuthTag().toString("base64url")}.${encrypted.toString("base64url")}`;
 }
 
-const databaseUrl = process.env.DATABASE_URL;
+function resolveDatabaseUrl() {
+  const password = readSecret("DATABASE_PASSWORD");
+  if (password !== undefined) {
+    const host = process.env.DATABASE_HOST?.trim() || "db";
+    const port = process.env.DATABASE_PORT?.trim() || "5432";
+    const user = process.env.DATABASE_USER?.trim() || "trackrecord";
+    const database = process.env.DATABASE_NAME?.trim() || "trackrecord";
+    return `postgres://${encodeURIComponent(user)}:${encodeURIComponent(
+      password,
+    )}@${host}:${port}/${encodeURIComponent(database)}`;
+  }
+  return readSecret("DATABASE_URL")?.trim();
+}
+
+const databaseUrl = resolveDatabaseUrl();
 if (!databaseUrl) throw new Error("DATABASE_URL is not set");
 
 const sql = postgres(databaseUrl, { max: 1 });

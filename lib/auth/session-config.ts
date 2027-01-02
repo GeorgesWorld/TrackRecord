@@ -1,5 +1,7 @@
 import type { SessionOptions } from "iron-session";
 
+import { readTrimmedSecret } from "@/lib/secrets";
+
 export const sessionCookieName = "trackrecord_session";
 
 export type SessionData = {
@@ -22,7 +24,7 @@ function isSecureCookie(): boolean {
  * runtime request that needs a session fails loudly with a useful message.
  */
 export function getSessionOptions(): SessionOptions {
-  const password = process.env.SESSION_SECRET?.trim();
+  const password = readTrimmedSecret("SESSION_SECRET");
 
   if (!password || password.length < MIN_SECRET_LENGTH) {
     throw new Error(

@@ -7,11 +7,13 @@ import {
   randomBytes,
 } from "node:crypto";
 
+import { readTrimmedSecret } from "@/lib/secrets";
+
 const PREFIX = "enc:v1:";
 const IV_BYTES = 12;
 
 function encryptionKey(): Buffer {
-  const secret = process.env.SESSION_SECRET?.trim();
+  const secret = readTrimmedSecret("SESSION_SECRET");
   if (!secret || secret.length < 32) {
     throw new Error("SESSION_SECRET must be at least 32 characters");
   }

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -12,7 +13,29 @@ try {
   // .env is optional, especially inside the container where env vars are set.
 }
 
-const databaseUrl = process.env.DATABASE_URL?.trim();
+function readSecret(name) {
+  const filePath = process.env[`${name}_FILE`]?.trim();
+  if (filePath) {
+    return readFileSync(filePath, "utf8").replace(/[\r\n]+$/, "");
+  }
+  return process.env[name];
+}
+
+function resolveDatabaseUrl() {
+  const password = readSecret("DATABASE_PASSWORD");
+  if (password !== undefined) {
+    const host = process.env.DATABASE_HOST?.trim() || "db";
+    const port = process.env.DATABASE_PORT?.trim() || "5432";
+    const user = process.env.DATABASE_USER?.trim() || "trackrecord";
+    const database = process.env.DATABASE_NAME?.trim() || "trackrecord";
+    return `postgres://${encodeURIComponent(user)}:${encodeURIComponent(
+      password,
+    )}@${host}:${port}/${encodeURIComponent(database)}`;
+  }
+  return readSecret("DATABASE_URL")?.trim();
+}
+
+const databaseUrl = resolveDatabaseUrl();
 if (!databaseUrl) {
   console.error("DATABASE_URL is not set; cannot apply migrations.");
   process.exit(1);

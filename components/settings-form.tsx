@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import {
   useActionState,
   useEffect,
+  useRef,
   useState,
   useTransition,
 } from "react";
@@ -19,10 +20,11 @@ import {
   clearLidarrApiKey,
   clearListenBrainzToken,
   clearSubsonicPassword,
-  saveSettings,
   testLidarrSettings,
   testListenBrainzSettings,
   testSubsonicSettings,
+  updatePreference,
+  type PreferenceUpdate,
 } from "@/lib/actions/settings";
 import {
   syncSubsonicLibrary,
@@ -33,10 +35,20 @@ import type {
   IntegrationCompleteness,
   IntegrationStatusSummary,
 } from "@/lib/integrations/status-types";
-import type { PublicSettings, SubsonicSyncMode } from "@/lib/settings";
+import type {
+  HomeView,
+  PublicSettings,
+  ReleaseThreshold,
+  SubsonicSyncMode,
+} from "@/lib/settings";
 import { ThemeSettingControl } from "./theme-setting";
 
 const initialState: SettingsActionState = { status: "idle" };
+
+type PreferenceSaveState = {
+  status: "idle" | "saving" | "saved" | "error";
+  message?: string;
+};
 
 const lidarrBulkFilters: { value: LidarrBulkScope; label: string }[] = [
   { value: "all", label: "All tracked albums" },
@@ -51,7 +63,7 @@ const lidarrBulkFilters: { value: LidarrBulkScope; label: string }[] = [
 
 const emptyBulkResult: LidarrBulkResult = { status: "idle", message: "" };
 
-const homeViewLabels: { value: string; label: string; hint: string }[] = [
+const homeViewLabels: { value: HomeView; label: string; hint: string }[] = [
   {
     value: "rating",
     label: "Rating (Descending)",
@@ -69,7 +81,7 @@ const homeViewLabels: { value: string; label: string; hint: string }[] = [
   },
 ];
 
-const thresholdLabels: { value: string; label: string }[] = [
+const thresholdLabels: { value: ReleaseThreshold; label: string }[] = [
   { value: "3", label: "3 stars and above" },
   { value: "4", label: "4 stars and above" },
   { value: "5", label: "5 stars and above" },
@@ -223,10 +235,6 @@ export function SettingsForm({
   integrationStatus: IntegrationCompleteness | null;
 }) {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState(
-    saveSettings,
-    initialState,
-  );
   const [lidarrState, lidarrAction, lidarrPending] = useActionState(
     testLidarrSettings,
     initialState,
@@ -242,6 +250,10 @@ export function SettingsForm({
     emptyBulkResult,
   );
   const [bulkPending, startBulk] = useTransition();
+  const [homeView, setHomeView] = useState<HomeView>(settings.homeView);
+  const [homeFullWidth, setHomeFullWidth] = useState(settings.homeFullWidth);
+  const [releaseThreshold, setReleaseThreshold] =
+    useState<ReleaseThreshold>(settings.releaseThreshold);
   const [minListens, setMinListens] = useState(
     settings.recommendationMinListens,
   );
@@ -253,6 +265,13 @@ export function SettingsForm({
   const [subsonicSyncMode, setSubsonicSyncMode] = useState<SubsonicSyncMode>(
     settings.subsonicSyncMode,
   );
+  const [listenLaterPlaylist, setListenLaterPlaylist] = useState(
+    settings.subsonicListenLaterPlaylist,
+  );
+  const [preferenceState, setPreferenceState] =
+    useState<PreferenceSaveState>({ status: "idle" });
+  const preferenceQueueRef = useRef(Promise.resolve());
+  const preferenceVersionRef = useRef(0);
   const [syncResult, setSyncResult] = useState<SubsonicSyncResult | null>(
     null,
   );
@@ -260,11 +279,32 @@ export function SettingsForm({
   const [statusPending, startStatus] = useTransition();
   const statusChecking = integrationStatus?.checking ?? false;
 
-  // Pull the saved settings back from the server so controlled fields and the
-  // form do not keep showing pre-save values after a successful submit.
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
+  function savePreference(update: PreferenceUpdate) {
+    const version = ++preferenceVersionRef.current;
+    setPreferenceState({ status: "saving" });
+    preferenceQueueRef.current = preferenceQueueRef.current
+      .then(async () => {
+        let result: SettingsActionState;
+        try {
+          result = await updatePreference(update);
+        } catch {
+          result = {
+            status: "error",
+            message: "Could not save that preference.",
+          };
+        }
+        if (version !== preferenceVersionRef.current) return;
+        setPreferenceState(
+          result.status === "error"
+            ? {
+                status: "error",
+                message: result.message ?? "Could not save that preference.",
+              }
+            : { status: "saved" },
+        );
+      })
+      .catch(() => undefined);
+  }
 
   useEffect(() => {
     if (!statusChecking) return;
@@ -327,20 +367,18 @@ export function SettingsForm({
           : "text-success";
 
   return (
-    <form action={formAction} className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90 disabled:opacity-60"
-        >
-          {pending ? "Saving…" : "Save settings"}
-        </button>
-        {state.status === "saved" ? (
-          <p className="text-xs text-success">{state.message}</p>
+    <form className="space-y-5">
+      <div aria-live="polite" className="min-h-5 text-xs">
+        {preferenceState.status === "saving" ? (
+          <p className="text-muted">Saving…</p>
         ) : null}
-        {state.status === "error" ? (
-          <p className="text-xs text-danger">{state.message}</p>
+        {preferenceState.status === "saved" ? (
+          <p className="text-success">Saved</p>
+        ) : null}
+        {preferenceState.status === "error" ? (
+          <p className="text-danger">
+            {preferenceState.message ?? "Could not save that preference."}
+          </p>
         ) : null}
       </div>
 
@@ -357,7 +395,7 @@ export function SettingsForm({
           <legend className="sr-only">Default home view</legend>
           <div className="grid gap-2 sm:grid-cols-3">
             {homeViewLabels.map((option) => {
-              const active = settings.homeView === option.value;
+              const active = homeView === option.value;
 
               return (
                 <label
@@ -372,7 +410,11 @@ export function SettingsForm({
                     type="radio"
                     name="homeView"
                     value={option.value}
-                    defaultChecked={active}
+                    checked={active}
+                    onChange={() => {
+                      setHomeView(option.value);
+                      savePreference({ key: "homeView", value: option.value });
+                    }}
                     className="sr-only"
                   />
                   <span className="block text-sm text-cream">
@@ -391,14 +433,19 @@ export function SettingsForm({
           <input
             type="checkbox"
             name="homeFullWidth"
-            defaultChecked={settings.homeFullWidth}
+            checked={homeFullWidth}
+            onChange={(event) => {
+              const checked = event.target.checked;
+              setHomeFullWidth(checked);
+              savePreference({ key: "homeFullWidth", value: checked });
+            }}
             className="mt-0.5 size-4 accent-accent"
           />
           <span>
             <span className="block text-sm text-cream">Use full width</span>
             <span className="mt-1 block text-[11px] leading-relaxed text-muted">
-              Let My TrackRecord fill the screen. Desert Island Disks remain
-              centred.
+              Let My TrackRecord fill the screen, including the Desert Island
+              Disks callout, so every card is laid out at the same width.
             </span>
           </span>
         </label>
@@ -417,7 +464,12 @@ export function SettingsForm({
             <select
               id="releaseThreshold"
               name="releaseThreshold"
-              defaultValue={settings.releaseThreshold}
+              value={releaseThreshold}
+              onChange={(event) => {
+                const value = event.target.value as ReleaseThreshold;
+                setReleaseThreshold(value);
+                savePreference({ key: "releaseThreshold", value });
+              }}
               className={inputClasses}
             >
               {thresholdLabels.map((option) => (
@@ -435,7 +487,11 @@ export function SettingsForm({
               id="newReleaseWindowMonths"
               name="newReleaseWindowMonths"
               value={windowMonths}
-              onChange={(event) => setWindowMonths(Number(event.target.value))}
+              onChange={(event) => {
+                const value = Number(event.target.value);
+                setWindowMonths(value);
+                savePreference({ key: "newReleaseWindowMonths", value });
+              }}
               className={inputClasses}
             >
               {releaseWindowOptions.map((months) => (
@@ -497,7 +553,6 @@ export function SettingsForm({
             <TestAndSave
               action={listenbrainzAction}
               pending={listenbrainzPending}
-              disabled={pending}
               state={listenbrainzState}
             />
             {settings.listenbrainzTokenSet ? (
@@ -530,9 +585,14 @@ export function SettingsForm({
                     id="recommendationMinListens"
                     name="recommendationMinListens"
                     value={minListens}
-                    onChange={(event) =>
-                      setMinListens(Number(event.target.value))
-                    }
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      setMinListens(value);
+                      savePreference({
+                        key: "recommendationMinListens",
+                        value,
+                      });
+                    }}
                     className={inputClasses}
                   >
                     {Array.from({ length: 10 }, (_, index) => index + 1).map(
@@ -623,7 +683,6 @@ export function SettingsForm({
               <TestAndSave
                 action={lidarrAction}
                 pending={lidarrPending}
-                disabled={pending}
                 state={lidarrState}
               />
               {settings.lidarrApiKeySet ? (
@@ -750,7 +809,6 @@ export function SettingsForm({
               <TestAndSave
                 action={subsonicAction}
                 pending={subsonicPending}
-                disabled={pending}
                 state={subsonicState}
               />
               {settings.subsonicPasswordSet ? (
@@ -781,10 +839,13 @@ export function SettingsForm({
                       name="subsonicSyncMode"
                       value={subsonicSyncMode}
                       onChange={(event) => {
-                        setSubsonicSyncMode(
-                          event.target.value as SubsonicSyncMode,
-                        );
+                        const value = event.target.value as SubsonicSyncMode;
+                        setSubsonicSyncMode(value);
                         setSyncResult(null);
+                        savePreference({
+                          key: "subsonicSyncMode",
+                          value,
+                        });
                       }}
                       className={inputClasses}
                     >
@@ -828,7 +889,15 @@ export function SettingsForm({
                   <input
                     type="checkbox"
                     name="subsonicListenLaterPlaylist"
-                    defaultChecked={settings.subsonicListenLaterPlaylist}
+                    checked={listenLaterPlaylist}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      setListenLaterPlaylist(checked);
+                      savePreference({
+                        key: "subsonicListenLaterPlaylist",
+                        value: checked,
+                      });
+                    }}
                     className="mt-0.5 accent-accent"
                   />
                   Keep a “Listen Later” playlist in sync

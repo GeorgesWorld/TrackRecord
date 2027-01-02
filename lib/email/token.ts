@@ -2,8 +2,10 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { readTrimmedSecret } from "@/lib/secrets";
+
 function secret(): string {
-  const value = process.env.SESSION_SECRET?.trim();
+  const value = readTrimmedSecret("SESSION_SECRET");
   if (!value) {
     throw new Error("SESSION_SECRET is not set");
   }

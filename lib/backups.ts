@@ -5,6 +5,8 @@ import { mkdir, readdir, rename, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
+import { getDatabaseUrl } from "@/lib/secrets";
+
 const execFileAsync = promisify(execFile);
 
 export type BackupKind = "daily" | "weekly" | "manual";
@@ -86,7 +88,7 @@ async function pruneBackups(): Promise<void> {
 export async function createBackup(
   kind: BackupKind = "manual",
 ): Promise<{ ok: true; name: string } | { ok: false; message: string }> {
-  const databaseUrl = process.env.DATABASE_URL;
+  const databaseUrl = getDatabaseUrl();
   if (!databaseUrl) {
     return { ok: false, message: "DATABASE_URL is not configured." };
   }

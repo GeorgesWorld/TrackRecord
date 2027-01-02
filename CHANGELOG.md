@@ -2,6 +2,19 @@
 
 All notable changes to TrackRecord are documented here. Releases are beta unless stated otherwise.
 
+## [2.5.0] — 2027-01-02
+
+### Added
+
+- Runtime `PUID`/`PGID` support for the app container (defaults `100`/`101`). The entrypoint updates `backups_data`/`covers_data` ownership, then drops privileges before migrations and the server run.
+- Docker Compose secrets support via `docker-compose.secrets.yml`, with app support for `DATABASE_URL_FILE`, `DATABASE_PASSWORD_FILE`, `SESSION_SECRET_FILE` and `SMTP_PASSWORD_FILE` while keeping `.env` mode compatible.
+
+### Changed
+
+- Album entries auto-save as fields change, with the **Track record** and **Discard entry** actions moved to the top of new entries; existing entries use inline save status and keep explicit **Remove entry**.
+- Settings preferences (home view, full width, release threshold/window, minimum scrobbles, Subsonic sync mode and Listen Later playlist) now save immediately on change. Credential, profile, password, email and admin actions keep their explicit buttons.
+- With **Use full width** enabled, the Desert Island Disks callout now spans the full width and its cards match the regular grid card size.
+
 ## [2.4.0] — 2026-12-31
 
 ### Added

@@ -293,3 +293,76 @@ export async function deleteEntry(albumId: string): Promise<void> {
   revalidatePath(`/album/${albumId}`);
   revalidatePath("/");
 }
+
+/**
+ * Removes an auto-saved new entry and restores the collection state that
+ * existed before the user started the new-entry draft.
+ */
+export async function discardEntry(
+  albumId: string,
+  initialCollectionStatus: "owned" | "wanted" | null,
+): Promise<EntryActionState> {
+  if (!UUID_PATTERN.test(albumId)) {
+    return { status: "error", message: "Album not found." };
+  }
+  if (
+    initialCollectionStatus !== null &&
+    initialCollectionStatus !== "owned" &&
+    initialCollectionStatus !== "wanted"
+  ) {
+    return { status: "error", message: "Could not discard the entry." };
+  }
+
+  const db = getDb();
+  const user = await requireUser();
+  let deletedWant = false;
+
+  try {
+    await db.transaction(async (tx) => {
+      const [deleted] = await tx
+        .delete(entries)
+        .where(and(eq(entries.userId, user.id), eq(entries.albumId, albumId)))
+        .returning({ status: entries.status });
+      deletedWant = deleted?.status === "want";
+
+      if (initialCollectionStatus === null) {
+        await tx
+          .delete(collectionItems)
+          .where(
+            and(
+              eq(collectionItems.userId, user.id),
+              eq(collectionItems.albumId, albumId),
+            ),
+          );
+      } else {
+        await tx
+          .insert(collectionItems)
+          .values({
+            userId: user.id,
+            albumId,
+            status: initialCollectionStatus,
+            format: "vinyl",
+          })
+          .onConflictDoUpdate({
+            target: [collectionItems.userId, collectionItems.albumId],
+            set: {
+              status: initialCollectionStatus,
+              format: "vinyl",
+              updatedAt: new Date(),
+            },
+          });
+      }
+    });
+  } catch (error) {
+    console.error("Failed to discard entry", error);
+    return { status: "error", message: "Could not discard the entry." };
+  }
+
+  if (deletedWant) {
+    await scheduleSubsonicPlaylistSync(user.id);
+  }
+
+  revalidatePath(`/album/${albumId}`);
+  revalidatePath("/");
+  return { status: "saved", message: "Entry discarded." };
+}

@@ -77,78 +77,122 @@ function normalizeUrl(value: string): string | null {
   }
 }
 
-export async function saveSettings(
-  _previousState: SettingsActionState,
-  formData: FormData,
+export type PreferenceUpdate =
+  | { key: "homeView"; value: string }
+  | { key: "homeFullWidth"; value: boolean }
+  | { key: "releaseThreshold"; value: string }
+  | { key: "newReleaseWindowMonths"; value: number }
+  | { key: "recommendationMinListens"; value: number }
+  | { key: "subsonicSyncMode"; value: string }
+  | { key: "subsonicListenLaterPlaylist"; value: boolean };
+
+/** Saves one preference at a time for auto-saving Settings controls. */
+export async function updatePreference(
+  update: PreferenceUpdate,
 ): Promise<SettingsActionState> {
   const user = await requireUser();
-
-  const homeView = readField(formData, "homeView");
-  const homeFullWidth = readField(formData, "homeFullWidth") === "on";
-  const releaseThreshold = readField(formData, "releaseThreshold");
-
-  if (!isHomeView(homeView)) {
-    return { status: "error", message: "Choose a valid default home view." };
-  }
-
-  if (!isReleaseThreshold(releaseThreshold)) {
-    return { status: "error", message: "Choose a valid release threshold." };
-  }
-
-  const newReleaseWindowMonths = Number.parseInt(
-    readField(formData, "newReleaseWindowMonths"),
-    10,
-  );
-
-  if (
-    !Number.isInteger(newReleaseWindowMonths) ||
-    newReleaseWindowMonths < 1 ||
-    newReleaseWindowMonths > 60
-  ) {
-    return {
-      status: "error",
-      message: "Choose a release window between 1 and 60 months.",
-    };
-  }
-
-  const subsonicSyncMode = readField(formData, "subsonicSyncMode") || "off";
-  if (!isSubsonicSyncMode(subsonicSyncMode)) {
-    return { status: "error", message: "Choose a valid sync mode." };
-  }
-
-  const values = {
-    homeView,
-    homeFullWidth,
-    releaseThreshold,
-    newReleaseWindowMonths,
-    subsonicSyncMode,
-    updatedAt: new Date(),
-  };
-
-  // Suggestions are built from these fields, so a stored snapshot would be
-  // out of date as soon as they change.
   const previous = await getSettings(user.id);
-  const discoveryChanged =
-    previous.releaseThreshold !== values.releaseThreshold ||
-    previous.newReleaseWindowMonths !== values.newReleaseWindowMonths;
+  let patch: Partial<typeof appSettings.$inferInsert>;
+  let resetSearch = false;
+  let syncPlaylist = false;
 
+  switch (update.key) {
+    case "homeView":
+      if (!isHomeView(update.value)) {
+        return { status: "error", message: "Choose a valid default home view." };
+      }
+      patch = { homeView: update.value };
+      break;
+    case "homeFullWidth":
+      if (typeof update.value !== "boolean") {
+        return { status: "error", message: "Choose a valid home width." };
+      }
+      patch = { homeFullWidth: update.value };
+      break;
+    case "releaseThreshold":
+      if (!isReleaseThreshold(update.value)) {
+        return { status: "error", message: "Choose a valid release threshold." };
+      }
+      patch = { releaseThreshold: update.value };
+      resetSearch = previous.releaseThreshold !== update.value;
+      break;
+    case "newReleaseWindowMonths":
+      if (
+        !Number.isInteger(update.value) ||
+        update.value < 1 ||
+        update.value > 60
+      ) {
+        return {
+          status: "error",
+          message: "Choose a release window between 1 and 60 months.",
+        };
+      }
+      patch = { newReleaseWindowMonths: update.value };
+      resetSearch = previous.newReleaseWindowMonths !== update.value;
+      break;
+    case "recommendationMinListens":
+      if (
+        !Number.isInteger(update.value) ||
+        update.value < 1 ||
+        update.value > 10
+      ) {
+        return {
+          status: "error",
+          message: "Choose between 1 and 10 listens for recommendations.",
+        };
+      }
+      patch = { recommendationMinListens: update.value };
+      resetSearch = previous.recommendationMinListens !== update.value;
+      break;
+    case "subsonicSyncMode":
+      if (user.role !== "admin") {
+        return {
+          status: "error",
+          message: "Subsonic / Navidrome is available to admin accounts only.",
+        };
+      }
+      if (!isSubsonicSyncMode(update.value)) {
+        return { status: "error", message: "Choose a valid sync mode." };
+      }
+      patch = { subsonicSyncMode: update.value };
+      break;
+    case "subsonicListenLaterPlaylist":
+      if (user.role !== "admin") {
+        return {
+          status: "error",
+          message: "Subsonic / Navidrome is available to admin accounts only.",
+        };
+      }
+      if (typeof update.value !== "boolean") {
+        return { status: "error", message: "Choose a valid playlist setting." };
+      }
+      patch = { subsonicListenLaterPlaylist: update.value };
+      syncPlaylist = update.value;
+      break;
+    default:
+      return { status: "error", message: "Unknown setting." };
+  }
+
+  const updatedAt = new Date();
   await getDb()
     .insert(appSettings)
-    .values({ userId: user.id, ...values })
+    .values({ userId: user.id, ...patch, updatedAt })
     .onConflictDoUpdate({
       target: appSettings.userId,
-      set: values,
+      set: { ...patch, updatedAt },
     });
 
-  revalidatePath("/");
-  revalidatePath("/settings");
-
-  if (discoveryChanged) {
+  if (resetSearch) {
     await resetDiscovery(user.id);
     revalidatePath("/search");
   }
+  if (syncPlaylist) {
+    await scheduleSubsonicPlaylistSync(user.id);
+  }
 
-  return { status: "saved", message: "Preferences saved." };
+  revalidatePath("/");
+  revalidatePath("/settings");
+  return { status: "saved", message: "Saved." };
 }
 
 /**

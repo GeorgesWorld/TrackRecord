@@ -26,5 +26,8 @@ dist/
 # local cover image cache
 .cache/
 
+# local Docker Compose secret files
+secrets/
+
 # local Obsidian roadmap board
 docs/roadmap-kanban/

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import {
+  useEffect,
+  useRef,
   useState,
   useTransition,
   type FormEvent,
@@ -10,7 +12,7 @@ import {
 
 import { fetchTracklist } from "@/lib/actions/album";
 import type { AlbumActionResult } from "@/lib/actions/album";
-import { deleteEntry, saveEntry } from "@/lib/actions/entries";
+import { deleteEntry, discardEntry, saveEntry } from "@/lib/actions/entries";
 import type { EntryActionState } from "@/lib/actions/types";
 import { collectionStatusLabels } from "@/lib/collection";
 import { DatePicker } from "./date-picker";
@@ -38,7 +40,23 @@ type EntryFormProps = {
   children?: ReactNode;
 };
 
-const initialState: EntryActionState = { status: "idle" };
+type CollectionValue = "none" | "owned" | "wanted";
+type EntryStatus = "want" | "listened";
+
+type EntryFormValues = {
+  rating: string;
+  status: EntryStatus;
+  collection: CollectionValue;
+  ratedOn: string;
+  review: string;
+  tags: string;
+  favouriteTracks: [string, string, string];
+};
+
+type AutoSaveState = {
+  status: "idle" | "saving" | "saved" | "error";
+  message?: string;
+};
 
 const collectionOptions = [
   { value: "none", label: "Not in collection" },
@@ -60,6 +78,31 @@ function todayIso(): string {
   return `${year}-${month}-${day}`;
 }
 
+function initialValues(
+  entry: EntryData | null,
+  collectionStatus: "owned" | "wanted" | null,
+): EntryFormValues {
+  const status: EntryStatus = entry?.rating
+    ? "listened"
+    : entry?.status === "listened"
+      ? "listened"
+      : "want";
+
+  return {
+    rating: entry?.rating ?? "",
+    status,
+    collection: collectionStatus ?? "none",
+    ratedOn: entry?.ratedOn ?? "",
+    review: entry?.review ?? "",
+    tags: entry?.tags.join(", ") ?? "",
+    favouriteTracks: [
+      entry?.favouriteTracks[0]?.title ?? "",
+      entry?.favouriteTracks[1]?.title ?? "",
+      entry?.favouriteTracks[2]?.title ?? "",
+    ],
+  };
+}
+
 export default function EntryForm({
   albumId,
   entry,
@@ -70,38 +113,151 @@ export default function EntryForm({
   genreEditor,
   children,
 }: EntryFormProps) {
-  const [rating, setRating] = useState(entry?.rating ?? "");
-  const [status, setStatus] = useState(
-    entry?.rating ? "listened" : (entry?.status ?? "want"),
+  const router = useRouter();
+  const [values, setValues] = useState<EntryFormValues>(() =>
+    initialValues(entry, collectionStatus),
   );
-  const [collection, setCollection] = useState<"none" | "owned" | "wanted">(
-    collectionStatus ?? "none",
+  const valuesRef = useRef(values);
+  const [newEntryMode, setNewEntryMode] = useState(!entry);
+  const [hasEntry, setHasEntry] = useState(Boolean(entry));
+  const hasEntryRef = useRef(Boolean(entry));
+  const [autoSave, setAutoSave] = useState<AutoSaveState>({ status: "idle" });
+  const [finishing, setFinishing] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const saveTimerRef = useRef<number | null>(null);
+  const pendingValuesRef = useRef<EntryFormValues | null>(null);
+  const saveChainRef = useRef<Promise<EntryActionState>>(
+    Promise.resolve({ status: "idle" }),
   );
-  const [ratedOn, setRatedOn] = useState(entry?.ratedOn ?? "");
-  const [state, setState] = useState<EntryActionState>(initialState);
-  const [pending, startTransition] = useTransition();
   const [tracklistState, setTracklistState] =
     useState<AlbumActionResult | null>(null);
   const [tracklistPending, startTracklistTransition] = useTransition();
-  const router = useRouter();
+
+  useEffect(
+    () => () => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    },
+    [],
+  );
 
   const islandDisabled =
-    desertIslandCount >= 5 && rating !== "7" && rating !== "7.0";
-  const listenLater = status === "want";
+    desertIslandCount >= 5 &&
+    values.rating !== "7" &&
+    values.rating !== "7.0";
+  const listenLater = values.status === "want";
+  const busy =
+    autoSave.status === "saving" || finishing || discarding || tracklistPending;
+
+  function toFormData(snapshot: EntryFormValues): FormData {
+    const formData = new FormData();
+    formData.set("rating", snapshot.rating);
+    formData.set("review", snapshot.review);
+    formData.set("ratedOn", snapshot.status === "want" ? "" : snapshot.ratedOn);
+    formData.set("favouriteTrack1", snapshot.favouriteTracks[0]);
+    formData.set("favouriteTrack2", snapshot.favouriteTracks[1]);
+    formData.set("favouriteTrack3", snapshot.favouriteTracks[2]);
+    formData.set("tags", snapshot.tags);
+    formData.set("collection", snapshot.collection);
+    return formData;
+  }
+
+  function enqueueSave(snapshot: EntryFormValues): Promise<EntryActionState> {
+    setAutoSave({ status: "saving" });
+    const task = async (): Promise<EntryActionState> => {
+      try {
+        const result = await saveEntry(albumId, toFormData(snapshot));
+        if (result.status === "error") {
+          setAutoSave({
+            status: "error",
+            message: result.message ?? "Could not save your entry.",
+          });
+          return result;
+        }
+        if (!hasEntryRef.current) {
+          hasEntryRef.current = true;
+          setHasEntry(true);
+        }
+        setAutoSave({ status: "saved", message: "Saved." });
+        return result;
+      } catch {
+        const result: EntryActionState = {
+          status: "error",
+          message: "Could not save your entry.",
+        };
+        setAutoSave({ status: "error", message: result.message });
+        return result;
+      }
+    };
+
+    const queued = saveChainRef.current.then(task, task);
+    saveChainRef.current = queued.then(
+      (result) => result,
+      (): EntryActionState => ({
+        status: "error",
+        message: "Could not save your entry.",
+      }),
+    );
+    return queued;
+  }
+
+  function flushSave(): Promise<EntryActionState> {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const snapshot = pendingValuesRef.current;
+    pendingValuesRef.current = null;
+    if (!snapshot) return saveChainRef.current;
+    return enqueueSave(snapshot);
+  }
+
+  function scheduleSave(snapshot: EntryFormValues, immediate: boolean) {
+    pendingValuesRef.current = snapshot;
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (immediate) {
+      void flushSave();
+      return;
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      void flushSave();
+    }, 700);
+  }
+
+  function applyChange(
+    patch: Partial<EntryFormValues>,
+    immediate: boolean,
+  ) {
+    const next = { ...valuesRef.current, ...patch };
+    valuesRef.current = next;
+    setValues(next);
+    scheduleSave(next, immediate);
+  }
 
   function handleRating(value: string) {
-    setRating(value);
-    if (value) {
-      setStatus("listened");
-      // Default the first rating to today; re-rating keeps the earlier date.
-      setRatedOn((current) => current || todayIso());
+    if (!value) {
+      // Wait for a new rating or Listen Later before changing the saved state.
+      const next = { ...valuesRef.current, rating: "" };
+      valuesRef.current = next;
+      setValues(next);
+      return;
     }
+
+    applyChange(
+      {
+        rating: value,
+        status: "listened",
+        ratedOn: valuesRef.current.ratedOn || todayIso(),
+      },
+      true,
+    );
   }
 
   function handleListenLater() {
-    setRating("");
-    setStatus("want");
-    setRatedOn("");
+    applyChange({ rating: "", status: "want", ratedOn: "" }, true);
   }
 
   function handleFetchTracklist() {
@@ -112,74 +268,144 @@ export default function EntryForm({
     });
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    // The controlled selections are the source of truth; the native inputs can
-    // be reset by the browser between renders.
-    formData.set("collection", collection);
-    formData.set("rating", rating);
-    formData.set("ratedOn", listenLater ? "" : ratedOn);
+  async function handleFinish() {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    pendingValuesRef.current = null;
+    setFinishing(true);
+    const result = await enqueueSave(valuesRef.current);
+    setFinishing(false);
+    if (result.status === "saved") {
+      setNewEntryMode(false);
+      router.refresh();
+    }
+  }
 
-    if (!listenLater && !ratedOn) {
-      setState({
+  async function handleDiscard() {
+    if (!window.confirm("Discard this entry?")) return;
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    pendingValuesRef.current = null;
+    setDiscarding(true);
+    await saveChainRef.current;
+    const result = await discardEntry(albumId, collectionStatus);
+    setDiscarding(false);
+    if (result.status === "error") {
+      setAutoSave({
         status: "error",
-        message: "Choose the date you rated this album.",
+        message: result.message ?? "Could not discard the entry.",
       });
       return;
     }
-
-    startTransition(async () => {
-      setState(await saveEntry(albumId, formData));
-    });
+    router.push("/");
+    router.refresh();
   }
 
-  function handleDelete() {
+  async function handleDelete() {
     if (!window.confirm("Remove this entry?")) return;
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    pendingValuesRef.current = null;
+    setDiscarding(true);
+    await saveChainRef.current;
+    await deleteEntry(albumId);
+    setDiscarding(false);
+    router.push("/");
+    router.refresh();
+  }
 
-    startTransition(async () => {
-      await deleteEntry(albumId);
-      router.push("/");
-      router.refresh();
-    });
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (newEntryMode) void handleFinish();
   }
 
   return (
-    <form key={entry?.id ?? "new"} onSubmit={handleSubmit} className="space-y-5">
+    <form
+      key={entry?.id ?? "new"}
+      onSubmit={handleSubmit}
+      onBlurCapture={() => {
+        if (pendingValuesRef.current) void flushSave();
+      }}
+      className="space-y-5"
+    >
+      {newEntryMode ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => void handleFinish()}
+            disabled={finishing || discarding}
+            className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90 disabled:opacity-60"
+          >
+            {finishing ? "Saving…" : "Track record"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDiscard()}
+            disabled={finishing || discarding}
+            className="text-xs text-muted underline-offset-4 transition-colors hover:text-danger hover:underline disabled:opacity-60"
+          >
+            {discarding ? "Discarding…" : "Discard entry"}
+          </button>
+        </div>
+      ) : null}
+
       <section className="rounded-2xl border border-line bg-surface/50 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold tracking-[0.22em] uppercase">
-            New Entry
+            {newEntryMode ? "New Entry" : "Entry"}
           </h2>
-          <span className="text-xs text-muted">
-            {desertIslandCount}/5 Desert Island Disks used
-          </span>
+          <div className="flex items-center gap-3">
+            {autoSave.status === "saving" ? (
+              <span className="text-[11px] text-muted">Saving…</span>
+            ) : null}
+            {autoSave.status === "saved" && hasEntry ? (
+              <span className="text-[11px] text-success">Saved</span>
+            ) : null}
+            <span className="text-xs text-muted">
+              {desertIslandCount}/5 Desert Island Disks used
+            </span>
+          </div>
         </div>
 
+        {autoSave.status === "error" ? (
+          <p
+            role="alert"
+            className="mt-3 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
+          >
+            {autoSave.message ?? "Could not save your entry."}
+          </p>
+        ) : null}
+
         <div className="mt-6 space-y-6">
-          <input type="hidden" name="rating" value={rating} />
+          <input type="hidden" name="rating" value={values.rating} />
 
           <div>
             <span className={labelClasses}>Rating</span>
             <StarRating
-              value={rating}
+              value={values.rating}
               onChange={handleRating}
               islandDisabled={islandDisabled}
               actions={
                 <button
                   type="button"
                   onClick={handleListenLater}
-                  disabled={Boolean(rating)}
-                  aria-pressed={status === "want"}
+                  disabled={Boolean(values.rating)}
+                  aria-pressed={listenLater}
                   title={
-                    rating
+                    values.rating
                       ? "Remove the rating to mark this album as Listen Later"
                       : "Listen Later"
                   }
                   className={`min-w-44 flex-1 rounded-lg border px-4 py-2.5 text-sm transition-colors ${
-                    rating
+                    values.rating
                       ? "cursor-not-allowed border-line/60 text-muted/40"
-                      : status === "want"
+                      : listenLater
                         ? "border-accent/50 bg-accent/10 text-cream"
                         : "border-line text-muted hover:text-cream"
                   }`}
@@ -210,7 +436,7 @@ export default function EntryForm({
                   <button
                     type="button"
                     onClick={handleFetchTracklist}
-                    disabled={tracklistPending || pending || listenLater}
+                    disabled={tracklistPending || busy || listenLater}
                     className="rounded-md border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
                   >
                     {tracklistPending
@@ -233,7 +459,16 @@ export default function EntryForm({
                   <TrackPicker
                     key={index}
                     name={`favouriteTrack${index + 1}`}
-                    defaultValue={entry?.favouriteTracks[index]?.title ?? ""}
+                    value={values.favouriteTracks[index]}
+                    onChange={(value) => {
+                      const nextTracks = [...valuesRef.current.favouriteTracks] as [
+                        string,
+                        string,
+                        string,
+                      ];
+                      nextTracks[index] = value;
+                      applyChange({ favouriteTracks: nextTracks }, false);
+                    }}
                     suggestions={trackSuggestions}
                     placeholder={`Track ${index + 1}`}
                   />
@@ -261,7 +496,10 @@ export default function EntryForm({
                 name="review"
                 rows={3}
                 maxLength={4000}
-                defaultValue={entry?.review ?? ""}
+                value={values.review}
+                onChange={(event) =>
+                  applyChange({ review: event.target.value }, false)
+                }
                 placeholder="A few thoughts…"
                 className={`${inputClasses} resize-y`}
               />
@@ -275,8 +513,8 @@ export default function EntryForm({
                 <DatePicker
                   id="ratedOn"
                   name="ratedOn"
-                  value={ratedOn}
-                  onChange={setRatedOn}
+                  value={values.ratedOn}
+                  onChange={(value) => applyChange({ ratedOn: value }, true)}
                   dialogLabel="Choose date rated"
                 />
               </div>
@@ -288,7 +526,10 @@ export default function EntryForm({
                   id="tags"
                   name="tags"
                   maxLength={500}
-                  defaultValue={entry?.tags.join(", ") ?? ""}
+                  value={values.tags}
+                  onChange={(event) =>
+                    applyChange({ tags: event.target.value }, false)
+                  }
                   placeholder="jazz, late night"
                   className={inputClasses}
                 />
@@ -308,7 +549,7 @@ export default function EntryForm({
                 <label
                   key={option.value}
                   className={`cursor-pointer rounded-lg border px-3 py-2 text-center text-sm transition-colors ${
-                    collection === option.value
+                    values.collection === option.value
                       ? "border-accent/50 bg-accent/10 text-cream"
                       : "border-line text-muted hover:text-cream"
                   }`}
@@ -317,8 +558,10 @@ export default function EntryForm({
                     type="radio"
                     name="collection"
                     value={option.value}
-                    checked={collection === option.value}
-                    onChange={() => setCollection(option.value)}
+                    checked={values.collection === option.value}
+                    onChange={() =>
+                      applyChange({ collection: option.value }, true)
+                    }
                     className="sr-only"
                   />
                   {option.label}
@@ -331,39 +574,18 @@ export default function EntryForm({
 
       {children}
 
-      <section className="rounded-2xl border border-line bg-surface/50 px-5 py-4 sm:px-6">
-        {state.status === "saved" ? (
-          <p className="mb-3 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
-            {state.message}
-          </p>
-        ) : null}
-        {state.status === "error" ? (
-          <p className="mb-3 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
-            {state.message}
-          </p>
-        ) : null}
-
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      {!newEntryMode ? (
+        <div className="flex justify-end">
           <button
-            type="submit"
-            disabled={pending}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent/90 disabled:opacity-60"
+            type="button"
+            onClick={() => void handleDelete()}
+            disabled={discarding}
+            className="text-xs text-muted underline-offset-4 transition-colors hover:text-danger hover:underline disabled:opacity-60"
           >
-            {pending ? "Saving…" : entry ? "Save changes" : "Track record"}
+            Remove entry
           </button>
-
-          {entry ? (
-            <button
-              type="button"
-              onClick={handleDelete}
-              disabled={pending}
-              className="text-xs text-muted underline-offset-4 transition-colors hover:text-danger hover:underline disabled:opacity-60"
-            >
-              Remove entry
-            </button>
-          ) : null}
         </div>
-      </section>
+      ) : null}
     </form>
   );
 }

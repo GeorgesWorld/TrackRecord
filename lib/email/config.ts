@@ -1,5 +1,7 @@
 import "server-only";
 
+import { readSecret } from "@/lib/secrets";
+
 export type EmailConfig = {
   host: string;
   port: number;
@@ -29,7 +31,7 @@ export function getEmailConfig(): EmailConfig | null {
 
   const port = parsePort(process.env.SMTP_PORT);
   const user = process.env.SMTP_USER?.trim() || null;
-  const password = process.env.SMTP_PASSWORD ?? null;
+  const password = readSecret("SMTP_PASSWORD") ?? null;
   const replyTo = process.env.SMTP_REPLY_TO?.trim() || null;
 
   return {

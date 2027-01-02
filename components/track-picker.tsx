@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 type TrackPickerProps = {
   name: string;
-  defaultValue?: string;
+  value: string;
+  onChange: (value: string) => void;
   suggestions: string[];
   placeholder?: string;
 };
@@ -14,11 +15,11 @@ const inputClasses =
 
 export function TrackPicker({
   name,
-  defaultValue = "",
+  value,
+  onChange,
   suggestions,
   placeholder,
 }: TrackPickerProps) {
-  const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -44,7 +45,7 @@ export function TrackPicker({
     : uniqueSuggestions;
 
   function choose(title: string) {
-    setValue(title);
+    onChange(title);
     setOpen(false);
   }
 
@@ -58,7 +59,7 @@ export function TrackPicker({
         placeholder={placeholder}
         autoComplete="off"
         onChange={(event) => {
-          setValue(event.target.value);
+          onChange(event.target.value);
           setOpen(true);
         }}
         onClick={() => setOpen(true)}
@@ -116,7 +117,7 @@ export function TrackPicker({
           {value ? (
             <button
               type="button"
-              onClick={() => setValue("")}
+              onClick={() => onChange("")}
               className="mt-1 block w-full rounded-md border-t border-line/70 px-2.5 py-2 text-left text-xs text-muted transition-colors hover:text-cream"
             >
               Clear

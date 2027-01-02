@@ -249,8 +249,17 @@ export default async function Home({ searchParams }: HomeProps) {
             {layout === "gallery" ? (
               <>
                 {islands.length > 0 ? (
-                  <div className="mx-auto w-full max-w-6xl">
-                    <IslandCallout albums={islands} />
+                  <div
+                    className={
+                      settings.homeFullWidth
+                        ? "w-full"
+                        : "mx-auto w-full max-w-6xl"
+                    }
+                  >
+                    <IslandCallout
+                      albums={islands}
+                      fullWidth={settings.homeFullWidth}
+                    />
                   </div>
                 ) : null}
 

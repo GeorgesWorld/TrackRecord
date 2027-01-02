@@ -34,7 +34,7 @@ LABEL org.opencontainers.image.title="TrackRecord" \
 # pg_dump/pg_restore are used for scheduled backups. Version 18 can dump
 # older PostgreSQL servers, including the PostgreSQL 16 server in the compose
 # example, as well as newer versions.
-RUN apk add --no-cache postgresql18-client
+RUN apk add --no-cache postgresql18-client su-exec
 
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs \
     && mkdir -p /app/backups /app/cover-cache \
@@ -48,7 +48,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/dist/migrate.mjs ./migrate.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/docker-entrypoint.sh ./scripts/docker-entrypoint.sh
 RUN chmod +x /app/scripts/docker-entrypoint.sh
 
-USER nextjs
+# The entrypoint starts as root only long enough to sync volume ownership with
+# PUID/PGID, then drops privileges before migrations and the server start.
 EXPOSE 3000
 STOPSIGNAL SIGTERM
 

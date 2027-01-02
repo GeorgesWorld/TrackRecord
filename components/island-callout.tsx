@@ -2,7 +2,13 @@ import type { LibraryAlbum } from "@/lib/library";
 
 import { WallCard } from "./wall-card";
 
-export function IslandCallout({ albums }: { albums: LibraryAlbum[] }) {
+export function IslandCallout({
+  albums,
+  fullWidth = false,
+}: {
+  albums: LibraryAlbum[];
+  fullWidth?: boolean;
+}) {
   if (albums.length === 0) return null;
 
   return (
@@ -23,7 +29,11 @@ export function IslandCallout({ albums }: { albums: LibraryAlbum[] }) {
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      <div
+        className={`mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 ${
+          fullWidth ? "-mx-4 sm:-mx-5" : ""
+        }`}
+      >
         {albums.map((album) => (
           <WallCard key={album.albumId} album={album} highlight="island" />
         ))}
